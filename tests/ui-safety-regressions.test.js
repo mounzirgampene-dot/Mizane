@@ -84,5 +84,13 @@ assert.doesNotMatch(companyStorage, /removeItem\(["']mizane_v1["']\)/);
 assert.match(portal, /\["admin","accountant"\]\.includes\(lockedMembership\.role\)/);
 assert.match(portal, /unlockCompanyStorage\(session\.user\.id,sessionLock\.companyId,\{authorizedCompanyMember:true\}\)/);
 assert.match(app, /storageStatus\.reason === "session-locked"/);
+assert.match(portal, /async function associateLocalAccounting\(button\)/);
+assert.match(portal, /data-action="associate-local"/);
+assert.match(portal, /syncAccounting\(supabase,activeCompanyId,active\.role\)/);
+assert.match(portal, /bindCompanyStorage\(activeCompanyId,session\.user\.id\)/);
+assert.match(portal, /Les données locales et cloud seront comparées/);
+assert.match(portal, /Aucune restauration destructive ne sera effectuée/);
+assert.match(portal, /status\.reason==="mismatch"\|\|status\.reason==="session-locked"/);
+
 
 console.log("✓ Bascule des vues, suppression synchronisée, coffre documentaire, verrouillage de session et protection pays/plan validés.");

@@ -14,6 +14,21 @@ export function resolveAccountingDocumentMimeType(file){
  if(Object.values(MIME_BY_EXTENSION).includes(supplied))return supplied;
  return MIME_BY_EXTENSION[String(file?.name||"").split(".").pop().toLowerCase()]||"";
 }
+export async function verifyAccountingDocumentFile(file){
+ const declared=resolveAccountingDocumentMimeType(file);
+ if(!declared)throw new Error("Format refusé : utilisez PDF, JPEG, PNG ou WebP.");
+ if(typeof file?.slice!=="function")throw new Error("Impossible de vérifier le contenu réel du fichier.");
+ const bytes=new Uint8Array(await file.slice(0,1024).arrayBuffer());
+ const starts=(values)=>values.every((value,index)=>bytes[index]===value);
+ let detected="";
+ if(bytes.length>=5&&new TextDecoder().decode(bytes).includes("%PDF-"))detected="application/pdf";
+ else if(starts([0xff,0xd8,0xff]))detected="image/jpeg";
+ else if(starts([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]))detected="image/png";
+ else if(bytes.length>=12&&new TextDecoder().decode(bytes.slice(0,4))==="RIFF"&&new TextDecoder().decode(bytes.slice(8,12))==="WEBP")detected="image/webp";
+ if(!detected)throw new Error("Le contenu du fichier ne correspond pas à un PDF, JPEG, PNG ou WebP valide.");
+ if(detected!==declared)throw new Error("Le contenu réel du fichier ne correspond pas à son type déclaré. Pièce refusée.");
+ return detected;
+}
 export function createAccountingDocumentMetadata({id,file,entryIds,metadata={},uploadedAt=new Date().toISOString()}={}){
  const errors=[],fileName=String(file?.name||"").trim(),size=Number(file?.size),mimeType=resolveAccountingDocumentMimeType(file);
  const ids=[...new Set((Array.isArray(entryIds)?entryIds:[]).map(Number))];
@@ -38,6 +53,7 @@ function runTransaction(db,mode,action){
  });
 }
 export async function putLocalAccountingDocument({id,file,entryIds,metadata={}}={}){
+ await verifyAccountingDocumentFile(file);
  const checked=createAccountingDocumentMetadata({id,file,entryIds,metadata});if(!checked.ok)throw new Error(checked.errors.join(" "));
  const db=await openDb();try{await runTransaction(db,"readwrite",store=>store.put({...checked.document,blob:file}));}finally{db.close();}
  return checked.document;

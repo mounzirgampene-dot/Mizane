@@ -93,8 +93,8 @@ assert.match(portal, /if\(!result\?\.restored\|\|!Number\(result\.entries\)\)/);
 
 assert.match(portal, /bindCompanyStorage\(activeCompanyId,session\.user\.id\)/);
 assert.match(portal, /window\.location\.assign\("\/index\.html"\)/);
-assert.match(portal, /Les données locales et cloud seront comparées/);
-assert.match(portal, /Aucune restauration destructive ne sera effectuée/);
+assert.match(portal, /Les données locales et cloud seront comparées/);\nassert.match(portal, /récupérera la comptabilité cloud complète/);
+assert.match(portal, /Aucune donnée comptable locale n\x27est présente/);
 assert.match(portal, /status\.reason==="mismatch"\|\|status\.reason==="session-locked"/);
 
 

@@ -34,10 +34,19 @@ export async function uploadCloudAccountingDocument({file,entryLocalIds,metadata
   if(expected.size===localIds.length&&(existingLinks||[]).some(link=>expected.has(link.entry_id)))return{id:existing.id,fileName:existing.file_name,mimeType:existing.mime_type,size:Number(existing.file_size),uploadedAt:existing.created_at,storage:"supabase_storage",alreadyUploaded:true};
   throw new Error("Un justificatif portant déjà cet identifiant existe dans le coffre, mais son association ne correspond pas à cette écriture. Aucune copie supplémentaire n'a été créée.");
  }
+ const readLocalClientUids=()=>{
+  let localStore;
+  try{localStore=JSON.parse(localStorage.getItem("mizane_v1")||"null");}catch{throw new Error("Les données locales sont illisibles : impossible d'identifier l'écriture à associer.");}
+  const entries=Array.isArray(localStore?.entries)?localStore.entries:[];
+  return new Map(localIds.map(localId=>[localId,String(entries.find(entry=>Number(entry.id)===localId)?.client_uid||"")]).filter(([,uid])=>uid));
+ };
  const findEntries=async()=>{
-  const {data,error}=await ctx.supabase.from("accounting_entries").select("id,source_local_id").eq("company_id",ctx.companyId).in("source_local_id",localIds);
+  const clientUids=readLocalClientUids();
+  if(clientUids.size!==localIds.length)return new Map();
+  const {data,error}=await ctx.supabase.from("accounting_entries").select("id,client_uid").eq("company_id",ctx.companyId).in("client_uid",[...clientUids.values()]);
   if(error)throw error;
-  return new Map((data||[]).map(row=>[Number(row.source_local_id),row.id]));
+  const byUid=new Map((data||[]).map(row=>[String(row.client_uid),row.id]));
+  return new Map([...clientUids].filter(([,uid])=>byUid.has(uid)).map(([localId,uid])=>[localId,byUid.get(uid)]));
  };
  let byLocalId=await findEntries(),missing=localIds.filter(value=>!byLocalId.has(value));
  if(missing.length){
@@ -45,7 +54,7 @@ export async function uploadCloudAccountingDocument({file,entryLocalIds,metadata
   try{await syncAccounting(ctx.supabase,ctx.companyId,ctx.role);}
   catch(error){throw new Error("La synchronisation préalable a échoué : "+(error?.message||"erreur inconnue")+". Votre justificatif est conservé sur cet appareil. Corrigez le problème puis réessayez.");}
   byLocalId=await findEntries();missing=localIds.filter(value=>!byLocalId.has(value));
-  if(missing.length)throw new Error("L'écriture n'a pas été retrouvée dans le cloud après synchronisation. Votre justificatif est conservé sur cet appareil.");
+  if(missing.length)throw new Error("L'écriture n'a pas été retrouvée dans le cloud après synchronisation. Son identifiant client n'est pas présent dans la comptabilité cloud. Votre justificatif est conservé sur cet appareil.");
  }
  onStatus("Écriture synchronisée. Dépôt du justificatif dans le coffre privé…");
  const path=ctx.companyId+"/"+id+"/"+safeFileName(file.name);

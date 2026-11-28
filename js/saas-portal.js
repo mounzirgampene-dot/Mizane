@@ -172,8 +172,8 @@ async function associateLocalAccounting(button){
  try{
   const result=await syncAccounting(supabase,activeCompanyId,active.role);
   bindCompanyStorage(activeCompanyId,session.user.id);
-  await refresh();
   toast("Appareil associé après vérification : "+result.pushed+" opération(s) envoyée(s), "+result.pulled+" élément(s) récupéré(s).");
+  window.location.assign("/index.html");
  }finally{busy(button,false)}
 }
 async function restoreCloudToThisDevice(button){

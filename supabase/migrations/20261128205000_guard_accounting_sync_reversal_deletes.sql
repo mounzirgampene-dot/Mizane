@@ -263,8 +263,7 @@ begin
   values(p_company_id,p_operation_uid,v_result);
   return v_result;
 end;
-$function$
-
+$function$;
 
 revoke all on function public.push_accounting_changes_internal(uuid,uuid,uuid,jsonb)
   from public, anon, authenticated, service_role;

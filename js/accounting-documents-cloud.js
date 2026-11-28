@@ -1,7 +1,7 @@
 // MIZANE — Coffre privé des justificatifs comptables, partagé par entreprise.
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2";
 import {SUPABASE_URL,SUPABASE_ANON_KEY} from "./supabase-config.js";
-import {createAccountingDocumentMetadata} from "./accounting-documents.js";
+import {createAccountingDocumentMetadata,verifyAccountingDocumentFile} from "./accounting-documents.js";
 const ACTIVE_COMPANY_KEY="mizane_active_company_v1",BUCKET="accounting-evidence";
 let clientPromise;
 async function client(){if(!clientPromise)clientPromise=Promise.resolve(createClient(SUPABASE_URL,SUPABASE_ANON_KEY));return clientPromise;}
@@ -17,6 +17,7 @@ function safeFileName(value){return String(value||"justificatif").split(/[\\/]/)
 function mapDocument(row){return{id:row.id,fileName:row.file_name,mimeType:row.mime_type,size:Number(row.file_size),uploadedAt:row.created_at,storage:"supabase_storage",type:row.document_type||"other",documentDate:row.document_date||"",counterparty:row.counterparty||"",reference:row.document_reference||"",journal:row.journal_code||"",notes:row.notes||""};}
 export async function uploadCloudAccountingDocument({file,entryLocalIds,metadata={}}={}){
  const ctx=await context();if(!ctx)return null;if(!ctx.canWrite)throw new Error("Le rôle Lecteur ne permet pas de joindre des pièces comptables.");
+ await verifyAccountingDocumentFile(file);
  const localIds=[...new Set((entryLocalIds||[]).map(Number))],id=globalThis.crypto?.randomUUID?.();
  const checked=createAccountingDocumentMetadata({id,file,entryIds:localIds,metadata});if(!checked.ok)throw new Error(checked.errors.join(" "));
  const {data:entries,error:entryError}=await ctx.supabase.from("accounting_entries").select("id,source_local_id").eq("company_id",ctx.companyId).in("source_local_id",localIds);if(entryError)throw entryError;
@@ -26,10 +27,20 @@ export async function uploadCloudAccountingDocument({file,entryLocalIds,metadata
  const {error:uploadError}=await ctx.supabase.storage.from(BUCKET).upload(path,file,{contentType:checked.document.mimeType,upsert:false,cacheControl:"0"});if(uploadError)throw uploadError;
  const row={id,company_id:ctx.companyId,file_name:checked.document.fileName,mime_type:checked.document.mimeType,file_size:checked.document.size,storage_path:path,uploaded_by:ctx.user.id,document_type:checked.document.type,document_date:checked.document.documentDate||null,counterparty:checked.document.counterparty||null,document_reference:checked.document.reference||null,journal_code:checked.document.journal||null,notes:checked.document.notes||null};
  const {error:insertError}=await ctx.supabase.from("accounting_documents").insert(row);
- if(insertError){await ctx.supabase.storage.from(BUCKET).remove([path]);throw insertError;}
+ if(insertError){
+  const cleanup=await ctx.supabase.storage.from(BUCKET).remove([path]);
+  if(cleanup.error)throw new Error("Enregistrement de la pièce impossible : "+insertError.message+". Le nettoyage du fichier a également échoué : "+cleanup.error.message+". Conservez la référence de ce fichier pour une vérification administrateur.");
+  throw insertError;
+ }
  const links=[...byLocalId.values()].map(entryId=>({company_id:ctx.companyId,document_id:id,entry_id:entryId,uploaded_by:ctx.user.id}));
  const {error:linkError}=await ctx.supabase.from("accounting_document_entry_links").insert(links);
- if(linkError){await ctx.supabase.from("accounting_documents").delete().eq("company_id",ctx.companyId).eq("id",id);await ctx.supabase.storage.from(BUCKET).remove([path]);throw linkError;}
+ if(linkError){
+  const metadataCleanup=await ctx.supabase.from("accounting_documents").delete().eq("company_id",ctx.companyId).eq("id",id);
+  const fileCleanup=await ctx.supabase.storage.from(BUCKET).remove([path]);
+  const cleanupErrors=[metadataCleanup.error?.message,fileCleanup.error?.message].filter(Boolean);
+  if(cleanupErrors.length)throw new Error("Association de la pièce aux écritures impossible : "+linkError.message+". Nettoyage incomplet : "+cleanupErrors.join(" ; ")+". Une vérification administrateur est nécessaire.");
+  throw linkError;
+ }
  return{id,fileName:row.file_name,mimeType:row.mime_type,size:row.file_size,uploadedAt:new Date().toISOString(),storage:"supabase_storage"};
 }
 export async function listCloudAccountingDocumentsForEntry(entryLocalId){

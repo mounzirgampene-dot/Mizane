@@ -69,7 +69,10 @@ export async function uploadCloudAccountingDocument({file,entryLocalIds,metadata
 }
 export async function listCloudAccountingDocumentsForEntry(entryLocalId){
  const ctx=await context();if(!ctx)return null;
- const {data:entry,error:entryError}=await ctx.supabase.from("accounting_entries").select("id").eq("company_id",ctx.companyId).eq("source_local_id",Number(entryLocalId)).maybeSingle();if(entryError)throw entryError;if(!entry)return[];
+ let localStore;try{localStore=JSON.parse(localStorage.getItem("mizane_v1")||"null");}catch{throw new Error("Les données locales sont illisibles : impossible d'identifier l'écriture.");}
+ const clientUid=String((localStore?.entries||[]).find(item=>Number(item.id)===Number(entryLocalId))?.client_uid||"");
+ if(!clientUid)return[];
+ const {data:entry,error:entryError}=await ctx.supabase.from("accounting_entries").select("id").eq("company_id",ctx.companyId).eq("client_uid",clientUid).maybeSingle();if(entryError)throw entryError;if(!entry)return[];
  const {data:links,error:linkError}=await ctx.supabase.from("accounting_document_entry_links").select("document_id").eq("company_id",ctx.companyId).eq("entry_id",entry.id);if(linkError)throw linkError;
  const ids=[...new Set((links||[]).map(row=>row.document_id))];if(!ids.length)return[];
  const {data:documents,error:documentError}=await ctx.supabase.from("accounting_documents").select("id,file_name,mime_type,file_size,created_at,document_type,document_date,counterparty,document_reference,journal_code,notes").eq("company_id",ctx.companyId).in("id",ids).order("created_at",{ascending:false});if(documentError)throw documentError;

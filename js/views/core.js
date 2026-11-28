@@ -374,7 +374,7 @@ export function viewEntries(readOnly = false) {
          '<div><label for="accounting-doc-date">Date du document</label><input id="accounting-doc-date" type="date"></div></div>'+
          '<div class="row"><div><label for="accounting-doc-counterparty">Tiers / fournisseur / client</label><input id="accounting-doc-counterparty" maxlength="160" placeholder="Nom du tiers"></div><div><label for="accounting-doc-reference">Référence du document</label><input id="accounting-doc-reference" maxlength="120" placeholder="N° de facture ou reçu"></div></div>'+
          '<label for="accounting-doc-notes">Note (facultatif)</label><input id="accounting-doc-notes" maxlength="500" placeholder="Précision utile">'+
-         '<label for="accounting-doc-storage">Emplacement de stockage</label><select id="accounting-doc-storage"><option value="device">Sur cet appareil uniquement</option><option value="cloud">Coffre privé de l’entreprise (nécessite connexion et synchronisation de l’écriture)</option></select>'+
+         '<label for="accounting-doc-storage">Emplacement de stockage</label><select id="accounting-doc-storage"><option value="device">Sur cet appareil uniquement</option><option value="cloud">Coffre privé de l’entreprise (synchronisation automatique de l’écriture)</option></select>'+
          '<div class="actions"><button id="accounting-doc-upload">Joindre le justificatif</button></div><div id="accounting-doc-upload-status" class="muted" aria-live="polite"></div></section>'+
          (warning?'<p class="warn">'+esc(warning)+'</p>':'')+
          (rows.length?'<h3>Documents déjà associés</h3><div class="table-wrap"><table><thead><tr><th>Fichier</th><th>Stockage</th><th>Taille</th><th>Ajouté le</th><th>Actions</th></tr></thead><tbody>'+

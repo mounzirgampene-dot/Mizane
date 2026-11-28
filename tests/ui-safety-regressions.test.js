@@ -87,6 +87,10 @@ assert.match(app, /storageStatus\.reason === "session-locked"/);
 assert.match(portal, /async function associateLocalAccounting\(button\)/);
 assert.match(portal, /data-action="associate-local"/);
 assert.match(portal, /syncAccounting\(supabase,activeCompanyId,active\.role\)/);
+assert.match(portal, /const emptyLocal=entries===0&&thirds===0&&assets===0&&customAccounts===0/);
+assert.match(portal, /restoreAccountingFromCloud\(supabase,activeCompanyId\)/);
+assert.match(portal, /if\(!result\?\.restored\|\|!Number\(result\.entries\)\)/);
+
 assert.match(portal, /bindCompanyStorage\(activeCompanyId,session\.user\.id\)/);
 assert.match(portal, /window\.location\.assign\("\/index\.html"\)/);
 assert.match(portal, /Les données locales et cloud seront comparées/);

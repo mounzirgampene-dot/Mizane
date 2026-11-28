@@ -60,6 +60,12 @@ assert.match(cloudDocuments, /canWrite:\["admin","accountant"\]\.includes\(membe
 assert.match(cloudDocuments, /if\(!ctx\.canWrite\)throw new Error/);
 assert.match(cloudDocuments, /upsert:false/);
 assert.match(cloudDocuments, /createAccountingDocumentMetadata/);
+assert.match(cloudDocuments, /verifyAccountingDocumentFile\(file\)/);
+assert.match(cloudDocuments, /Nettoyage incomplet/);
+const documentSource = read("../js/accounting-documents.js");
+assert.match(documentSource, /export async function verifyAccountingDocumentFile/);
+assert.match(documentSource, /Le contenu réel du fichier ne correspond pas à son type déclaré/);
+assert.match(documentSource, /await verifyAccountingDocumentFile\(file\)/);
 
 
 const settings = read("../js/views/assistant.js");
@@ -100,3 +106,10 @@ assert.match(portal, /status\.reason==="mismatch"\|\|status\.reason==="session-l
 
 
 console.log("✓ Bascule des vues, suppression synchronisée, coffre documentaire, verrouillage de session et protection pays/plan validés.");
+const validPdf = new Uint8Array([37,80,68,70,45,49,46,55]);
+const invalidPng = new Uint8Array([37,80,68,70,45,49,46,55]);
+const mockFile = (bytes, type, name) => ({type,name,slice:()=>({arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)})});
+const { verifyAccountingDocumentFile } = await import("../js/accounting-documents.js");
+assert.equal(await verifyAccountingDocumentFile(mockFile(validPdf,"application/pdf","piece.pdf")),"application/pdf");
+await assert.rejects(()=>verifyAccountingDocumentFile(mockFile(invalidPng,"image/png","piece.png")),/ne correspond pas/);
+console.log("✓ Signature réelle PDF vérifiée et type MIME falsifié refusé.");

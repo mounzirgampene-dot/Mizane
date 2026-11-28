@@ -146,17 +146,22 @@ async function associateLocalAccounting(button){
  const entries=Array.isArray(parsed.entries)?parsed.entries.length:0;
  const thirds=Array.isArray(parsed.thirds)?parsed.thirds.length:0;
  const assets=Array.isArray(parsed.assets)?parsed.assets.length:0;
+ const customAccounts=Array.isArray(parsed.settings?.customAccounts)?parsed.settings.customAccounts.length:0;
+ const emptyLocal=entries===0&&thirds===0&&assets===0&&customAccounts===0;
  const details=[
-  "MIZANE va vérifier et associer les données locales existantes à l'entreprise cloud sélectionnée.",
+  "MIZANE va vérifier et associer cet appareil à l'entreprise cloud sélectionnée.",
   "",
   "Entreprise : "+active.company.legal_name,
   "Écritures locales : "+entries,
   "Tiers locaux : "+thirds,
   "Immobilisations locales : "+assets,
+  "Comptes personnalisés locaux : "+customAccounts,
   "",
-  "Une sauvegarde JSON sera téléchargée avant toute synchronisation.",
-  "Les données locales et cloud seront comparées. Les éléments locaux absents du cloud pourront être envoyés ; les éléments cloud absents localement seront récupérés.",
-  "En cas de divergence ou de conflit, l'opération sera interrompue sans association. Aucune restauration destructive ne sera effectuée.",
+  "Une sauvegarde JSON sera téléchargée avant l'opération.",
+  emptyLocal
+   ? "Aucune donnée comptable locale n'est présente. MIZANE récupérera la comptabilité cloud complète sur cet appareil, puis établira l'association."
+   : "Les données locales et cloud seront comparées et synchronisées sans écrasement des éléments divergents.",
+  "En cas de conflit, l'opération sera interrompue.",
   "",
   "Continuer ?"
  ].join("\\n");
@@ -170,9 +175,17 @@ async function associateLocalAccounting(button){
  setTimeout(()=>URL.revokeObjectURL(url),5000);
  busy(button,true);
  try{
-  const result=await syncAccounting(supabase,activeCompanyId,active.role);
-  bindCompanyStorage(activeCompanyId,session.user.id);
-  toast("Appareil associé après vérification : "+result.pushed+" opération(s) envoyée(s), "+result.pulled+" élément(s) récupéré(s).");
+  let result;
+  if(emptyLocal){
+   result=await restoreAccountingFromCloud(supabase,activeCompanyId);
+   if(!result?.restored||!Number(result.entries))throw new Error("La comptabilité cloud n'a pas fourni d'écritures à récupérer. L'association n'a pas été établie.");
+   bindCompanyStorage(activeCompanyId,session.user.id);
+   toast("Comptabilité cloud récupérée : "+result.entries+" écriture(s), "+result.thirds+" tiers. Appareil associé.");
+  }else{
+   result=await syncAccounting(supabase,activeCompanyId,active.role);
+   bindCompanyStorage(activeCompanyId,session.user.id);
+   toast("Appareil associé après vérification : "+result.pushed+" opération(s) envoyée(s), "+result.pulled+" élément(s) récupéré(s).");
+  }
   window.location.assign("/index.html");
  }finally{busy(button,false)}
 }

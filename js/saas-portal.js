@@ -50,7 +50,7 @@ function dashboardView(){
  <section class="panel"><div class="topline"><h2>Mes entreprises</h2><button data-action="show-create">＋ Créer une entreprise</button></div><div class="company-list">${memberships.length?memberships.map(({company,role,status})=>`<article class="company ${company.id===activeCompanyId?"active":""}"><div class="topline"><h3>${esc(company.legal_name)}</h3><span class="role">${esc(roleLabel(role))}</span></div><p class="company-meta">${esc(company.country_code)} · ${esc(company.base_currency)} · ${esc(company.accounting_standard)}</p><p class="company-meta">Statut : ${esc(status==="active"?"Actif":"Suspendu")}</p><button class="${company.id===activeCompanyId?"":"secondary"}" data-action="select-company" data-id="${company.id}" ${status!=="active"?"disabled":""}>${company.id===activeCompanyId?"Entreprise active":"Ouvrir cet espace"}</button></article>`).join(""):`<div class="empty">Aucune entreprise associée à ce compte. Créez votre premier espace ou acceptez une invitation.</div>`}</div></section>
  ${active?`<section class="panel"><p class="eyebrow">Espace sélectionné</p><h2>${esc(active.company.legal_name)}</h2><p>Votre rôle : <strong>${esc(roleLabel(active.role))}</strong>. La sélection est mémorisée sur cet appareil.</p><div class="actions"><a class="button" href="/index.html">Ouvrir la comptabilité locale</a><button class="secondary" data-action="show-invite" ${active.role!=="admin"?"disabled":""}>Inviter un collaborateur</button></div><section class="sync-panel" aria-labelledby="sync-heading"><div class="topline"><h3 id="sync-heading">Synchronisation comptable</h3><span class="role">${accountingCloudReady ? "Cloud initialisé" : "Import initial requis"}</span></div>
  <p class="muted">${accountingCloudReady ? "Votre comptabilité est reliée au cloud. Vous pouvez envoyer vos changements locaux et récupérer ceux des autres appareils." : "L'espace cloud existe, mais il ne contient pas encore votre comptabilité. Lancez l'import initial depuis l'appareil qui contient vos données."}</p>
- ${accountingCloudReady && ["admin","accountant","reader"].includes(active.role) ? `<div class="actions"><button data-action="sync-accounting">⇄ Synchroniser maintenant</button><button class="secondary" data-action="restore-cloud">Récupérer les données du cloud sur cet appareil</button></div><p class="muted">La récupération remplace les données comptables locales de cet appareil par la copie cloud. Une sauvegarde JSON locale sera téléchargée avant l’opération. Cette action ne transmet aucune donnée locale au cloud.</p><p class="muted">Les modifications simultanées sont signalées sans écrasement automatique.</p>` : ""}
+ ${accountingCloudReady && ["admin","accountant","reader"].includes(active.role) ? `${["admin","accountant"].includes(active.role) && !getCompanyStorageStatus().ok && !["mismatch","session-locked"].includes(getCompanyStorageStatus().reason) ? `<div class="actions"><button data-action="associate-local">Vérifier et associer les données locales de cet appareil</button></div><p class="muted">Cette vérification conserve les données locales, crée une sauvegarde et compare les deux côtés avant toute synchronisation. En cas de conflit, elle s’arrête sans écrasement.</p>` : ""}<div class="actions"><button data-action="sync-accounting">⇄ Synchroniser maintenant</button><button class="secondary" data-action="restore-cloud">Récupérer les données du cloud sur cet appareil</button></div><p class="muted">La récupération remplace les données comptables locales de cet appareil par la copie cloud. Une sauvegarde JSON locale sera téléchargée avant l’opération. Cette action ne transmet aucune donnée locale au cloud.</p><p class="muted">Les modifications simultanées sont signalées sans écrasement automatique.</p>` : ""}
  ${!accountingCloudReady && ["admin","accountant"].includes(active.role) ? `<div class="actions"><button data-action="import-accounting">Préparer l'import initial de cette comptabilité</button></div>` : ""}
  ${!accountingCloudReady && active.role==="reader" ? `<p class="muted">Un administrateur ou un comptable doit effectuer le premier import.</p>` : ""}
  </section>
@@ -131,6 +131,49 @@ async function importAccountingSnapshot(button){
   bindCompanyStorage(activeCompanyId, session.user.id);
   toast("Import initial terminé et espace local associé : "+data.entries+" écriture(s), "+data.lines+" ligne(s), "+data.thirds+" tiers et "+data.assets+" immobilisation(s).");
   return initialSync;
+ }finally{busy(button,false)}
+}
+async function associateLocalAccounting(button){
+ const active=memberships.find(m=>m.company.id===activeCompanyId);
+ if(!active||active.status!=="active"||!["admin","accountant"].includes(active.role))throw new Error("Seul un administrateur ou un comptable actif peut associer cet appareil.");
+ const status=getCompanyStorageStatus();
+ if(status.reason==="mismatch"||status.reason==="session-locked")throw new Error("Les données locales sont associées à une autre entreprise ou à une autre session. L'association automatique est bloquée.");
+ const raw=localStorage.getItem("mizane_v1");
+ if(!raw)throw new Error("Aucune comptabilité locale n'a été trouvée sur cet appareil.");
+ let parsed;
+ try{parsed=JSON.parse(raw);}catch{throw new Error("Les données locales sont illisibles. Aucune association n'a été effectuée.");}
+ if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))throw new Error("La structure de la comptabilité locale est invalide.");
+ const entries=Array.isArray(parsed.entries)?parsed.entries.length:0;
+ const thirds=Array.isArray(parsed.thirds)?parsed.thirds.length:0;
+ const assets=Array.isArray(parsed.assets)?parsed.assets.length:0;
+ const details=[
+  "MIZANE va vérifier et associer les données locales existantes à l'entreprise cloud sélectionnée.",
+  "",
+  "Entreprise : "+active.company.legal_name,
+  "Écritures locales : "+entries,
+  "Tiers locaux : "+thirds,
+  "Immobilisations locales : "+assets,
+  "",
+  "Une sauvegarde JSON sera téléchargée avant toute synchronisation.",
+  "Les données locales et cloud seront comparées. Les éléments locaux absents du cloud pourront être envoyés ; les éléments cloud absents localement seront récupérés.",
+  "En cas de divergence ou de conflit, l'opération sera interrompue sans association. Aucune restauration destructive ne sera effectuée.",
+  "",
+  "Continuer ?"
+ ].join("\\n");
+ if(!confirm(details))return;
+ const blob=new Blob([raw],{type:"application/json"});
+ const url=URL.createObjectURL(blob);
+ const link=document.createElement("a");
+ link.href=url;
+ link.download="mizane-sauvegarde-avant-association-"+new Date().toISOString().slice(0,10)+".json";
+ document.body.appendChild(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),5000);
+ busy(button,true);
+ try{
+  const result=await syncAccounting(supabase,activeCompanyId,active.role);
+  bindCompanyStorage(activeCompanyId,session.user.id);
+  await refresh();
+  toast("Appareil associé après vérification : "+result.pushed+" opération(s) envoyée(s), "+result.pulled+" élément(s) récupéré(s).");
  }finally{busy(button,false)}
 }
 async function restoreCloudToThisDevice(button){
@@ -311,6 +354,7 @@ root.addEventListener("click",async(e)=>{
    if(localStatus.reason==="mismatch")throw new Error("Les données locales sont déjà associées à une autre entreprise ou à un autre compte. Récupérez d'abord les données cloud de l'entreprise sélectionnée ; l'import croisé est bloqué pour éviter tout mélange.");
    await importAccountingSnapshot(button);return;
   }
+  if(action==="associate-local"){await associateLocalAccounting(button);return;}
   if(action==="restore-cloud"){await restoreCloudToThisDevice(button);return;}
   if(action==="sync-accounting"){
    const localStatus=getCompanyStorageStatus();

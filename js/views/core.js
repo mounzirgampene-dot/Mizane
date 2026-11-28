@@ -391,9 +391,11 @@ export function viewEntries(readOnly = false) {
             await putLocalAccountingDocument({id,file,entryIds:[entryId],metadata});
             if(storage==="cloud"){
               await uploadCloudAccountingDocument({file,documentId:id,entryLocalIds:[entryId],metadata,onStatus:message=>{status.textContent=message+" La copie locale est sécurisée."; }});
+              const verifiedCloudDocuments=await listCloudAccountingDocumentsForEntry(entryId)||[];
+              if(!verifiedCloudDocuments.some(doc=>String(doc.id)===String(id)))throw new Error("Le serveur n'a pas confirmé la présence du justificatif dans le coffre partagé. La copie locale est conservée ; aucun succès n'est annoncé.");
               try{await deleteLocalAccountingDocument(id);}catch(cleanupError){console.warn("Copie locale conservée après dépôt cloud :",cleanupError?.message||cleanupError);}
             }
-            toast(storage==="cloud"?"Pièce justificative synchronisée et déposée dans le coffre privé.":"Pièce justificative conservée sur cet appareil.");
+            toast(storage==="cloud"?"Pièce justificative vérifiée dans le coffre privé de l’entreprise.":"Pièce justificative conservée sur cet appareil.");
             await openDocuments();
           }catch(error){
             status.textContent=(error?.message||"Ajout impossible.")+" Le fichier original reste conservé localement.";

@@ -43,9 +43,19 @@ begin
   if exists (
     select 1 from public.companies
     where id = v_company_id
-      and (legal_name <> 'MIZANE TEST' or country_code <> 'GN' or base_currency <> 'GNF' or accounting_standard <> 'CGNC')
+      and (legal_name <> 'MIZANE TEST' or country_code <> 'MA' or base_currency <> 'MAD' or accounting_standard <> 'IFRS')
   ) then
     raise exception 'Migration stopped: company source configuration changed since audit';
+  end if;
+
+  if not exists (
+    select 1 from public.accounting_settings
+    where company_id = v_company_id
+      and settings->>'country' = 'GN'
+      and settings->>'currency' = 'GNF'
+      and settings->>'plan' = 'cgnc'
+  ) then
+    raise exception 'Migration stopped: accounting settings source configuration changed since audit';
   end if;
 
   insert into private.company_migration_snapshots(company_id, migration_key, snapshot)

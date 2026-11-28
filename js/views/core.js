@@ -385,16 +385,20 @@ export function viewEntries(readOnly = false) {
           if(!file){toast("Sélectionnez d’abord un fichier.");return;}
           const metadata={type:document.getElementById("accounting-doc-type").value,documentDate:document.getElementById("accounting-doc-date").value,counterparty:document.getElementById("accounting-doc-counterparty").value,reference:document.getElementById("accounting-doc-reference").value,journal:entry.journal,notes:document.getElementById("accounting-doc-notes").value};
           const storage=document.getElementById("accounting-doc-storage").value;
-          action.disabled=true;status.textContent="Enregistrement du justificatif…";
+          const id=globalThis.crypto?.randomUUID?.()||("doc-"+Date.now()+"-"+Math.random().toString(36).slice(2));
+          action.disabled=true;status.textContent="Conservation sécurisée du justificatif sur cet appareil…";
           try{
+            await putLocalAccountingDocument({id,file,entryIds:[entryId],metadata});
             if(storage==="cloud"){
-              await uploadCloudAccountingDocument({file,entryLocalIds:[entryId],metadata});
-            }else{
-              const id=globalThis.crypto?.randomUUID?.()||("doc-"+Date.now()+"-"+Math.random().toString(36).slice(2));
-              await putLocalAccountingDocument({id,file,entryIds:[entryId],metadata});
+              await uploadCloudAccountingDocument({file,documentId:id,entryLocalIds:[entryId],metadata,onStatus:message=>{status.textContent=message+" La copie locale est sécurisée."; }});
+              try{await deleteLocalAccountingDocument(id);}catch(cleanupError){console.warn("Copie locale conservée après dépôt cloud :",cleanupError?.message||cleanupError);}
             }
-            toast("Pièce justificative ajoutée.");await openDocuments();
-          }catch(error){status.textContent=error?.message||"Ajout impossible.";action.disabled=false;}
+            toast(storage==="cloud"?"Pièce justificative synchronisée et déposée dans le coffre privé.":"Pièce justificative conservée sur cet appareil.");
+            await openDocuments();
+          }catch(error){
+            status.textContent=(error?.message||"Ajout impossible.")+" Le fichier original reste conservé localement.";
+            action.disabled=false;
+          }
         });
         document.querySelectorAll("[data-accounting-doc-download]").forEach(action=>action.addEventListener("click",async()=>{
          try{const result=action.dataset.kind==="cloud"?await downloadCloudAccountingDocument(action.dataset.accountingDocDownload):await getLocalAccountingDocument(action.dataset.accountingDocDownload);if(!result?.blob)throw new Error("Fichier introuvable.");downloadBlob(result.blob,result.fileName||"justificatif");}

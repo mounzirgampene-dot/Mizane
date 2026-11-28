@@ -2,6 +2,7 @@
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2";
 import {SUPABASE_URL,SUPABASE_ANON_KEY} from "./supabase-config.js";
 import {createAccountingDocumentMetadata,verifyAccountingDocumentFile} from "./accounting-documents.js";
+import {syncAccounting} from "./accounting-sync.js";
 const ACTIVE_COMPANY_KEY="mizane_active_company_v1",BUCKET="accounting-evidence";
 let clientPromise;
 async function client(){if(!clientPromise)clientPromise=Promise.resolve(createClient(SUPABASE_URL,SUPABASE_ANON_KEY));return clientPromise;}
@@ -15,32 +16,46 @@ async function context(){
 }
 function safeFileName(value){return String(value||"justificatif").split(/[\\/]/).pop().replace(/[^a-zA-Z0-9._-]+/g,"_").slice(0,120)||"justificatif";}
 function mapDocument(row){return{id:row.id,fileName:row.file_name,mimeType:row.mime_type,size:Number(row.file_size),uploadedAt:row.created_at,storage:"supabase_storage",type:row.document_type||"other",documentDate:row.document_date||"",counterparty:row.counterparty||"",reference:row.document_reference||"",journal:row.journal_code||"",notes:row.notes||""};}
-export async function uploadCloudAccountingDocument({file,entryLocalIds,metadata={}}={}){
- const ctx=await context();if(!ctx)return null;if(!ctx.canWrite)throw new Error("Le rôle Lecteur ne permet pas de joindre des pièces comptables.");
+export async function uploadCloudAccountingDocument({file,entryLocalIds,metadata={},documentId,onStatus=()=>{}}={}){
+ const ctx=await context();if(!ctx)throw new Error("Aucune entreprise cloud active. Connectez-vous et sélectionnez une entreprise.");
+ if(!ctx.canWrite)throw new Error("Le rôle Lecteur ne permet pas de joindre des pièces comptables.");
  await verifyAccountingDocumentFile(file);
- const localIds=[...new Set((entryLocalIds||[]).map(Number))],id=globalThis.crypto?.randomUUID?.();
+ const localIds=[...new Set((entryLocalIds||[]).map(Number))],id=documentId||globalThis.crypto?.randomUUID?.();
  const checked=createAccountingDocumentMetadata({id,file,entryIds:localIds,metadata});if(!checked.ok)throw new Error(checked.errors.join(" "));
- const {data:entries,error:entryError}=await ctx.supabase.from("accounting_entries").select("id,source_local_id").eq("company_id",ctx.companyId).in("source_local_id",localIds);if(entryError)throw entryError;
- const byLocalId=new Map((entries||[]).map(row=>[Number(row.source_local_id),row.id]));
- const missing=localIds.filter(value=>!byLocalId.has(value));if(missing.length)throw new Error("Certaines écritures ne sont pas encore synchronisées dans l’espace professionnel. La pièce reste conservée localement.");
+ if(!localIds.length)throw new Error("Aucune écriture valide à associer au justificatif.");
+ const {data:existing,error:existingError}=await ctx.supabase.from("accounting_documents").select("id,file_name,mime_type,file_size,created_at").eq("company_id",ctx.companyId).eq("id",id).maybeSingle();
+ if(existingError)throw existingError;
+ if(existing){
+  const {data:existingLinks,error:existingLinksError}=await ctx.supabase.from("accounting_document_entry_links").select("entry_id").eq("company_id",ctx.companyId).eq("document_id",id);
+  if(existingLinksError)throw existingLinksError;
+  const {data:linkedEntries,error:linkedEntriesError}=await ctx.supabase.from("accounting_entries").select("id").eq("company_id",ctx.companyId).in("source_local_id",localIds);
+  if(linkedEntriesError)throw linkedEntriesError;
+  const expected=new Set((linkedEntries||[]).map(row=>row.id));
+  if(expected.size===localIds.length&&(existingLinks||[]).some(link=>expected.has(link.entry_id)))return{id:existing.id,fileName:existing.file_name,mimeType:existing.mime_type,size:Number(existing.file_size),uploadedAt:existing.created_at,storage:"supabase_storage",alreadyUploaded:true};
+  throw new Error("Un justificatif portant déjà cet identifiant existe dans le coffre, mais son association ne correspond pas à cette écriture. Aucune copie supplémentaire n'a été créée.");
+ }
+ const findEntries=async()=>{
+  const {data,error}=await ctx.supabase.from("accounting_entries").select("id,source_local_id").eq("company_id",ctx.companyId).in("source_local_id",localIds);
+  if(error)throw error;
+  return new Map((data||[]).map(row=>[Number(row.source_local_id),row.id]));
+ };
+ let byLocalId=await findEntries(),missing=localIds.filter(value=>!byLocalId.has(value));
+ if(missing.length){
+  onStatus("Synchronisation de l'écriture avec l'espace professionnel…");
+  try{await syncAccounting(ctx.supabase,ctx.companyId,ctx.role);}
+  catch(error){throw new Error("La synchronisation préalable a échoué : "+(error?.message||"erreur inconnue")+". Votre justificatif est conservé sur cet appareil. Corrigez le problème puis réessayez.");}
+  byLocalId=await findEntries();missing=localIds.filter(value=>!byLocalId.has(value));
+  if(missing.length)throw new Error("L'écriture n'a pas été retrouvée dans le cloud après synchronisation. Votre justificatif est conservé sur cet appareil.");
+ }
+ onStatus("Écriture synchronisée. Dépôt du justificatif dans le coffre privé…");
  const path=ctx.companyId+"/"+id+"/"+safeFileName(file.name);
  const {error:uploadError}=await ctx.supabase.storage.from(BUCKET).upload(path,file,{contentType:checked.document.mimeType,upsert:false,cacheControl:"0"});if(uploadError)throw uploadError;
  const row={id,company_id:ctx.companyId,file_name:checked.document.fileName,mime_type:checked.document.mimeType,file_size:checked.document.size,storage_path:path,uploaded_by:ctx.user.id,document_type:checked.document.type,document_date:checked.document.documentDate||null,counterparty:checked.document.counterparty||null,document_reference:checked.document.reference||null,journal_code:checked.document.journal||null,notes:checked.document.notes||null};
  const {error:insertError}=await ctx.supabase.from("accounting_documents").insert(row);
- if(insertError){
-  const cleanup=await ctx.supabase.storage.from(BUCKET).remove([path]);
-  if(cleanup.error)throw new Error("Enregistrement de la pièce impossible : "+insertError.message+". Le nettoyage du fichier a également échoué : "+cleanup.error.message+". Conservez la référence de ce fichier pour une vérification administrateur.");
-  throw insertError;
- }
+ if(insertError){const cleanup=await ctx.supabase.storage.from(BUCKET).remove([path]);if(cleanup.error)throw new Error("Enregistrement impossible : "+insertError.message+". Nettoyage également impossible : "+cleanup.error.message+". Votre copie locale est conservée.");throw insertError;}
  const links=[...byLocalId.values()].map(entryId=>({company_id:ctx.companyId,document_id:id,entry_id:entryId,uploaded_by:ctx.user.id}));
  const {error:linkError}=await ctx.supabase.from("accounting_document_entry_links").insert(links);
- if(linkError){
-  const metadataCleanup=await ctx.supabase.from("accounting_documents").delete().eq("company_id",ctx.companyId).eq("id",id);
-  const fileCleanup=await ctx.supabase.storage.from(BUCKET).remove([path]);
-  const cleanupErrors=[metadataCleanup.error?.message,fileCleanup.error?.message].filter(Boolean);
-  if(cleanupErrors.length)throw new Error("Association de la pièce aux écritures impossible : "+linkError.message+". Nettoyage incomplet : "+cleanupErrors.join(" ; ")+". Une vérification administrateur est nécessaire.");
-  throw linkError;
- }
+ if(linkError){const metadataCleanup=await ctx.supabase.from("accounting_documents").delete().eq("company_id",ctx.companyId).eq("id",id);const fileCleanup=await ctx.supabase.storage.from(BUCKET).remove([path]);const cleanupErrors=[metadataCleanup.error?.message,fileCleanup.error?.message].filter(Boolean);if(cleanupErrors.length)throw new Error("Association impossible : "+linkError.message+". Nettoyage incomplet : "+cleanupErrors.join(" ; ")+". Votre copie locale est conservée et une vérification administrateur est nécessaire.");throw linkError;}
  return{id,fileName:row.file_name,mimeType:row.mime_type,size:row.file_size,uploadedAt:new Date().toISOString(),storage:"supabase_storage"};
 }
 export async function listCloudAccountingDocumentsForEntry(entryLocalId){

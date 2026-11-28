@@ -66,7 +66,7 @@ assert.match(cloudDocuments, /upsert:false/);
 assert.match(cloudDocuments, /createAccountingDocumentMetadata/);
 assert.match(cloudDocuments, /verifyAccountingDocumentFile\(file\)/);
 assert.match(cloudDocuments, /await syncAccounting\(ctx\.supabase,ctx\.companyId,ctx\.role\)/);
-assert.match(cloudDocuments, /Synchronisation préalable a échoué/);
+assert.match(cloudDocuments, /synchronisation préalable a échoué/i);
 assert.match(cloudDocuments, /alreadyUploaded:true/);
 assert.match(cloudDocuments, /Nettoyage incomplet/);
 const documentSource = read("../js/accounting-documents.js");

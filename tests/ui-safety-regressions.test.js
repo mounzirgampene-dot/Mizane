@@ -88,6 +88,7 @@ assert.match(portal, /async function associateLocalAccounting\(button\)/);
 assert.match(portal, /data-action="associate-local"/);
 assert.match(portal, /syncAccounting\(supabase,activeCompanyId,active\.role\)/);
 assert.match(portal, /bindCompanyStorage\(activeCompanyId,session\.user\.id\)/);
+assert.match(portal, /window\.location\.assign\("\/index\.html"\)/);
 assert.match(portal, /Les données locales et cloud seront comparées/);
 assert.match(portal, /Aucune restauration destructive ne sera effectuée/);
 assert.match(portal, /status\.reason==="mismatch"\|\|status\.reason==="session-locked"/);

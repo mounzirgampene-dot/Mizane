@@ -28,7 +28,10 @@ export async function uploadCloudAccountingDocument({file,entryLocalIds,metadata
  if(existing){
   const {data:existingLinks,error:existingLinksError}=await ctx.supabase.from("accounting_document_entry_links").select("entry_id").eq("company_id",ctx.companyId).eq("document_id",id);
   if(existingLinksError)throw existingLinksError;
-  const {data:linkedEntries,error:linkedEntriesError}=await ctx.supabase.from("accounting_entries").select("id").eq("company_id",ctx.companyId).in("source_local_id",localIds);
+  let existingLocalStore;try{existingLocalStore=JSON.parse(localStorage.getItem("mizane_v1")||"null");}catch{throw new Error("Les données locales sont illisibles : impossible de vérifier le rattachement du justificatif.");}
+  const expectedUids=localIds.map(localId=>String((existingLocalStore?.entries||[]).find(entry=>Number(entry.id)===localId)?.client_uid||"")).filter(Boolean);
+  if(expectedUids.length!==localIds.length)throw new Error("Identifiant client manquant pour vérifier le justificatif déjà déposé.");
+  const {data:linkedEntries,error:linkedEntriesError}=await ctx.supabase.from("accounting_entries").select("id").eq("company_id",ctx.companyId).in("client_uid",expectedUids);
   if(linkedEntriesError)throw linkedEntriesError;
   const expected=new Set((linkedEntries||[]).map(row=>row.id));
   if(expected.size===localIds.length&&(existingLinks||[]).some(link=>expected.has(link.entry_id)))return{id:existing.id,fileName:existing.file_name,mimeType:existing.mime_type,size:Number(existing.file_size),uploadedAt:existing.created_at,storage:"supabase_storage",alreadyUploaded:true};

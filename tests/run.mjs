@@ -45,6 +45,7 @@ import { buildSalesStockCostJournalEntry, postSalesStockCostJournalEntry, buildS
 
 let passed = 0, failed = 0;
 const invitationMigration = readFileSync(new URL("../supabase/migrations/20261122100000_atomic_company_invitations.sql", import.meta.url), "utf8");
+const accountingSyncDeleteGuardMigration = readFileSync(new URL("../supabase/migrations/20261128205000_guard_accounting_sync_reversal_deletes.sql", import.meta.url), "utf8");
 const notificationsMigration = readFileSync(new URL("../supabase/migrations/20261123203000_accounting_notifications.sql", import.meta.url), "utf8");
 const accountingAnomalyReportingMigration = readFileSync(new URL("../supabase/migrations/20261123210000_accounting_anomaly_reporting.sql", import.meta.url), "utf8");
 const notificationsSource = readFileSync(new URL("../js/notifications.js", import.meta.url), "utf8");
@@ -764,6 +765,14 @@ test("isolation locale : une comptabilité est liée à un utilisateur et une en
 
 console.log("— Synchronisation comptable —");
 
+test("synchronisation serveur : protège les écritures contrepassées contre une suppression directe", () => {
+  assert.match(accountingSyncDeleteGuardMigration, /coalesce\(v_entry_is_reversed,false\)\s+or\s+v_reverse_of_entry_id\s+is not null/);
+  assert.match(accountingSyncDeleteGuardMigration, /where company_id=p_company_id and reverse_of_entry_id=v_current_id/);
+  assert.match(accountingSyncDeleteGuardMigration, /for update/);
+  assert.match(accountingSyncDeleteGuardMigration, /Suppression interdite/);
+  assert.doesNotMatch(accountingSyncDeleteGuardMigration, /update public\.accounting_entries set reverse_of_entry_id=null\s+where company_id=p_company_id and reverse_of_entry_id=v_current_id/i);
+});
+
 const sourceUid = "11111111-1111-4111-8111-111111111111";
 const reverseUid = "22222222-2222-4222-8222-222222222222";
 test("nettoyage des secrets : clés sensibles supprimées récursivement", () => {
@@ -918,6 +927,7 @@ function makeCloud(companyId, thirds = [], options = {}) {
   };
   let pushes = 0;
   let failAfterApply = !!options.failAfterApply;
+  let failBeforeApplyAtPush = Number(options.failBeforeApplyAtPush) || 0;
   const client = { functions: { invoke: async (name, { body }) => {
     if (name === "read-accounting") {
       const response = structuredClone(state);
@@ -934,6 +944,10 @@ function makeCloud(companyId, thirds = [], options = {}) {
     }
     if (name === "push-accounting-changes") {
       pushes++;
+      if (failBeforeApplyAtPush > 0 && pushes === failBeforeApplyAtPush) {
+        failBeforeApplyAtPush = 0;
+        return { data: null, error: { message: "Lot refusé avant écriture cloud", context: { status: 422 } } };
+      }
       for (const op of body.operations) {
         if (op.entity_type === "third") {
           const index = state.thirds.findIndex(x => x.client_uid === op.client_uid);
@@ -1187,6 +1201,33 @@ await testAsync("gros volume : 250 tiers sont envoyés en trois lots sans doublo
     else globalThis.localStorage = previousStorage;
   }
 });
+await testAsync("lots partiels : une reprise continue après l'acceptation du premier lot sans doublons", async () => {
+  const companyId = "company-partial-batch-resume-test";
+  const thirds = Array.from({ length: 250 }, (_, index) => ({
+    client_uid: `e0000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
+    name: `Tiers reprise ${index + 1}`, type: index % 2 ? "fournisseur" : "client", phone: "", email: "",
+  }));
+  const storage = memoryStorage();
+  storage.setItem("mizane_v1", JSON.stringify(makeSyncStore(thirds)));
+  seedShadow(storage, companyId);
+  const cloud = makeCloud(companyId, [], { failBeforeApplyAtPush: 2 });
+  const previousStorage = globalThis.localStorage;
+  try {
+    globalThis.localStorage = storage;
+    await assert.rejects(syncAccounting(cloud.client, companyId, "admin"), /Lot refusé avant écriture cloud/);
+    assert.equal(cloud.state.thirds.length, 100, "seul le premier lot doit avoir été accepté");
+    assert.equal(JSON.parse(storage.getItem("mizane_v1")).thirds.length, 250, "les 250 éléments locaux restent intacts");
+    const resumed = await syncAccounting(cloud.client, companyId, "admin");
+    assert.equal(resumed.pushed, 150, "la reprise n'envoie que les éléments non encore acceptés");
+    assert.equal(cloud.state.thirds.length, 250);
+    assert.equal(cloud.pushes, 4, "deux lots supplémentaires complètent la reprise");
+    assert.equal(new Set(cloud.state.thirds.map(x => x.client_uid)).size, 250, "aucun doublon n'est créé");
+  } finally {
+    if (previousStorage === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = previousStorage;
+  }
+});
+
 await testAsync("pagination cloud : 250 écritures sont toutes récupérées sur trois pages", async () => {
   const companyId = "company-pagination-entries-test";
   const entries = Array.from({ length: 250 }, (_, index) => ({

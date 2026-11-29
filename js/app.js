@@ -250,7 +250,9 @@ window.addEventListener("mizane:cloud-synced", (event) => {
   try {
     initStore(loadStore(allAccounts("syscohada")));
     renderNav();
-    render();
+    // Ne pas reconstruire l’écran Paramètres pendant une interaction de fichier
+    // (ex. retour du sélecteur de photos mobile) : cela détruirait l’aperçu en attente.
+    if (currentRoute !== "settings") render();
     toast("Données actualisées depuis le cloud.");
   } catch (error) {
     toast("Données cloud reçues, mais actualisation impossible : " + (error?.message || "erreur inconnue"), 5000);
@@ -267,7 +269,9 @@ async function syncWhenActive() {
   try { await refreshUnreadCount(); } catch (error) { console.warn("Actualisation des notifications impossible :", error?.message || error); }
   if (isReader() && readerRestrictedRoutes.includes(currentRoute)) setRoute("dashboard");
   renderNav();
-  render();
+  // Le retour du sélecteur de fichiers déclenche focus/visibilitychange sur mobile.
+  // Garder le DOM des Paramètres intact pour préserver le logo temporairement sélectionné.
+  if (currentRoute !== "settings") render();
   try {
     await syncCloudIfReady();
   } catch (error) {

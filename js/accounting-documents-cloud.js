@@ -60,15 +60,24 @@ export async function uploadCloudAccountingDocument({file,entryLocalIds,metadata
   if(missing.length)throw new Error("L'écriture n'a pas été retrouvée dans le cloud après synchronisation. Son identifiant client n'est pas présent dans la comptabilité cloud. Votre justificatif est conservé sur cet appareil.");
  }
  onStatus("Écriture synchronisée. Dépôt du justificatif dans le coffre privé…");
- const path=ctx.companyId+"/"+id+"/"+safeFileName(file.name);
- const {error:uploadError}=await ctx.supabase.storage.from(BUCKET).upload(path,file,{contentType:checked.document.mimeType,upsert:false,cacheControl:"0"});if(uploadError)throw uploadError;
- const row={id,company_id:ctx.companyId,file_name:checked.document.fileName,mime_type:checked.document.mimeType,file_size:checked.document.size,storage_path:path,uploaded_by:ctx.user.id,document_type:checked.document.type,document_date:checked.document.documentDate||null,counterparty:checked.document.counterparty||null,document_reference:checked.document.reference||null,journal_code:checked.document.journal||null,notes:checked.document.notes||null};
- const {error:insertError}=await ctx.supabase.from("accounting_documents").insert(row);
- if(insertError){const cleanup=await ctx.supabase.storage.from(BUCKET).remove([path]);if(cleanup.error)throw new Error("Enregistrement impossible : "+insertError.message+". Nettoyage également impossible : "+cleanup.error.message+". Votre copie locale est conservée.");throw insertError;}
- const links=[...byLocalId.values()].map(entryId=>({company_id:ctx.companyId,document_id:id,entry_id:entryId,uploaded_by:ctx.user.id}));
- const {error:linkError}=await ctx.supabase.from("accounting_document_entry_links").insert(links);
- if(linkError){const metadataCleanup=await ctx.supabase.from("accounting_documents").delete().eq("company_id",ctx.companyId).eq("id",id);const fileCleanup=await ctx.supabase.storage.from(BUCKET).remove([path]);const cleanupErrors=[metadataCleanup.error?.message,fileCleanup.error?.message].filter(Boolean);if(cleanupErrors.length)throw new Error("Association impossible : "+linkError.message+". Nettoyage incomplet : "+cleanupErrors.join(" ; ")+". Votre copie locale est conservée et une vérification administrateur est nécessaire.");throw linkError;}
- return{id,fileName:row.file_name,mimeType:row.mime_type,size:row.file_size,uploadedAt:new Date().toISOString(),storage:"supabase_storage"};
+ const form=new FormData();
+ form.append("file",file,file.name);
+ form.append("metadata",JSON.stringify({
+  id,
+  company_id:ctx.companyId,
+  entry_ids:[...byLocalId.values()],
+  document_type:checked.document.type,
+  document_date:checked.document.documentDate||null,
+  counterparty:checked.document.counterparty||null,
+  document_reference:checked.document.reference||null,
+  journal_code:checked.document.journal||null,
+  notes:checked.document.notes||null
+ }));
+ onStatus("Vérification du fichier et dépôt sécurisé dans le coffre privé…");
+ const {data,error:uploadError}=await ctx.supabase.functions.invoke("upload-accounting-document",{body:form});
+ if(uploadError)throw new Error(uploadError.message||"Le dépôt sécurisé du justificatif a échoué.");
+ if(!data||data.id!==id||data.storage!=="supabase_storage")throw new Error("Le serveur n’a pas confirmé l’enregistrement du justificatif. Votre copie locale est conservée.");
+ return data;
 }
 export async function listCloudAccountingDocumentsForEntry(entryLocalId){
  const ctx=await context();if(!ctx)return null;

@@ -459,7 +459,7 @@ export function viewEntries(readOnly = false) {
         <div class="actions"><button id="inv-print">🖨 Imprimer</button><button class="secondary" data-close>Fermer</button></div>
       `);
       document.getElementById("inv-print").addEventListener("click", () =>
-        printHTML(`${entry.reference || "Pièce #" + entry.id} — ${store.settings.companyName}`, invoiceHTML(store, entry)));
+        printHTML(`${entry.reference || "Pièce #" + entry.id} — ${store.settings.companyName}`, invoiceHTML(store, entry), { kind: entry.lines.some((line) => (Number(line.credit) || 0) > 0 && String(line.account).startsWith("7")) ? "invoice" : "report" });
     });
   });
   const pj = document.getElementById("print-entries");

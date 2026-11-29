@@ -573,3 +573,44 @@ main.workspace.has-work-sidebar {
     margin-left: auto !important;
   }
 }
+
+
+/* Identité visuelle des documents — moteur central d'impression. */
+.document-logo-settings-preview{display:flex;align-items:center;justify-content:center;min-height:110px;max-width:260px;margin:10px 0;padding:12px;border:1px dashed var(--border);border-radius:10px;background:var(--bg)}
+.document-logo-settings-preview img{display:block;max-width:100%;max-height:100px;object-fit:contain}
+.document-logo-settings-preview span{color:var(--muted);font-size:.82rem}
+.document-brand-header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px;padding:0 0 12px;border-bottom:3px solid var(--document-accent)}
+.document-brand-identity{display:flex;align-items:center;gap:14px;min-width:0}
+.document-logo{display:block;width:var(--document-logo-width);max-width:30%;max-height:90px;object-fit:contain}
+.document-logo-placeholder{display:flex;align-items:center;justify-content:center;width:58px;height:58px;flex:0 0 58px;border-radius:8px;background:var(--document-accent);color:#fff;font-size:20px;font-weight:800}
+.document-company-details{display:flex;flex-direction:column;gap:4px;min-width:0}
+.document-company-details>strong{font-size:17px}
+.document-company-contacts{font-size:9px;line-height:1.45;color:#444;overflow-wrap:anywhere}
+.document-contact-separator{padding:0 2px}
+.document-brand-accent{display:block;width:38px;height:5px;flex:0 0 38px;border-radius:4px;background:var(--document-accent)}
+.brand-align-center .document-brand-identity{margin-inline:auto;flex-direction:column;text-align:center}
+.brand-align-center .document-brand-accent{display:none}
+.brand-align-right .document-brand-identity{margin-inline-start:auto;flex-direction:row-reverse;text-align:end}
+.doc-template-modern .document-brand-header{padding:12px 14px;background:#f1f5f9;border:0;border-inline-start:5px solid var(--document-accent)}
+.doc-template-elegant .document-brand-header{border-bottom:1px double var(--document-accent);padding-bottom:16px}
+.doc-template-elegant .document-company-details>strong{letter-spacing:.06em;text-transform:uppercase}
+.doc-template-dynamic .document-brand-header{border:0;border-radius:8px;padding:14px;background:var(--document-accent);color:#fff}
+.doc-template-dynamic .document-company-contacts{color:#fff}
+.doc-template-dynamic .document-brand-accent{background:#fff}
+.doc-template-minimal .document-brand-header{border-bottom:1px solid #bbb;padding-bottom:8px}
+.doc-template-minimal .document-brand-accent{display:none}
+.doc-template-corporate .document-brand-header{padding:14px;border:1px solid var(--document-accent);border-top:6px solid var(--document-accent);border-radius:5px}
+.print-doc .print-head{color:var(--document-accent);font-size:17px;font-weight:800;margin:10px 0 14px}
+.print-doc[dir="rtl"]{text-align:right}
+.print-doc[dir="rtl"] .inv-head{flex-direction:row-reverse}
+.print-doc[dir="rtl"] table{direction:rtl}
+.print-doc[dir="rtl"] th,.print-doc[dir="rtl"] td{text-align:right}
+@media print{
+  @page{size:A4;margin:14mm}
+  .print-doc{font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.45}
+  .print-doc .document-brand-header{break-inside:avoid}
+  .print-doc .document-logo,.print-doc .doc-template-dynamic .document-brand-header{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .print-doc table{break-inside:auto}
+  .print-doc tr{break-inside:avoid;break-after:auto}
+  .print-doc th{background:#f1f5f9;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}

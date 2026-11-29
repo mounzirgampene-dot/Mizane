@@ -395,7 +395,7 @@ export function viewSettings() {
           <input id="doc-logo" type="file" accept="image/png,image/jpeg,image/webp">
           <div class="document-logo-settings-preview"><img id="doc-logo-preview" alt="Aperçu du logo" ${docBranding.logoDataUrl ? 'src="' + esc(docBranding.logoDataUrl) + '"' : 'hidden'}><span id="doc-logo-empty" ${docBranding.logoDataUrl ? 'hidden' : ''}>Aucun logo configuré</span></div>
           <button type="button" class="secondary small" id="doc-logo-clear">Retirer le logo</button>
-          <p class="muted" id="doc-logo-status">Le logo est optimisé avant enregistrement.</p>
+          <p class="muted" id="doc-brand-status">Le logo est optimisé avant enregistrement.</p>
         </div>
         <div>
           <label for="doc-primary-color">Couleur principale</label><input id="doc-primary-color" type="color" value="${esc(docBranding.primaryColor || '#0f766e')}">

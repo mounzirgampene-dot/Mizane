@@ -20,7 +20,8 @@ import { putLocalAccountingDocument, deleteLocalAccountingDocument } from "../ac
 import { uploadCloudAccountingDocument } from "../accounting-documents-cloud.js";
 import { resolveDocumentStorageScope } from "../document-storage-scope.js";
 import { inspectLegacyDocumentVaults, recoverLegacyAccountingDocuments, recoverLegacyTaxEvidence } from "../document-vault-recovery.js";
-import { syncCloudIfReady } from "../cloud-sync.js";
+import { syncCloudIfReady, getCurrentCompanyRole } from "../cloud-sync.js";
+import { printHTML } from "../print.js";
 import { store, planAccounts, aiHistory, $app, router, toast, esc, refreshPlan, initStore } from "../state.js";
 
 function draftLineMarkup(line, index) {
@@ -308,6 +309,8 @@ export function viewAssistant() {
 
 export function viewSettings() {
   const s = store.settings;
+  const docBranding = s.documentBranding || {};
+  const docTemplates = docBranding.templates || {};
   const plan = getPlan(s.plan, s.customPlans);
   const customPlan = (s.customPlans || []).find((item) => item.id === s.plan) || null;
   const pid = providerOf(store);
@@ -381,6 +384,47 @@ export function viewSettings() {
       </div>
       <p class="muted" id="s-vat"></p>
     </div>
+
+
+    <section class="card" id="document-branding-settings">
+      <h2>Identité visuelle et documents imprimables</h2>
+      <p class="muted">Configurez le logo, les coordonnées, les couleurs et les modèles de factures, devis, avoirs, rapports et états comptables. Les réglages sont propres à l’entreprise active.</p>
+      <div class="grid cols-2">
+        <div>
+          <label for="doc-logo">Logo (PNG, JPG ou WebP — 5 Mo maximum)</label>
+          <input id="doc-logo" type="file" accept="image/png,image/jpeg,image/webp">
+          <div class="document-logo-settings-preview"><img id="doc-logo-preview" alt="Aperçu du logo" ${docBranding.logoDataUrl ? 'src="' + esc(docBranding.logoDataUrl) + '"' : 'hidden'}><span id="doc-logo-empty" ${docBranding.logoDataUrl ? 'hidden' : ''}>Aucun logo configuré</span></div>
+          <button type="button" class="secondary small" id="doc-logo-clear">Retirer le logo</button>
+          <p class="muted" id="doc-logo-status">Le logo est optimisé avant enregistrement.</p>
+        </div>
+        <div>
+          <label for="doc-primary-color">Couleur principale</label><input id="doc-primary-color" type="color" value="${esc(docBranding.primaryColor || '#0f766e')}">
+          <label for="doc-logo-position">Position du logo</label><select id="doc-logo-position">
+            <option value="left" ${(!docBranding.logoPosition || docBranding.logoPosition==='left')?'selected':''}>À gauche</option>
+            <option value="center" ${docBranding.logoPosition==='center'?'selected':''}>Au centre</option>
+            <option value="right" ${docBranding.logoPosition==='right'?'selected':''}>À droite</option>
+          </select>
+          <label for="doc-logo-size">Largeur du logo</label><input id="doc-logo-size" type="range" min="60" max="180" step="5" value="${Number(docBranding.logoSize)||110}">
+          <label for="doc-footer-note">Mention personnalisée en pied de page</label><input id="doc-footer-note" maxlength="240" value="${esc(docBranding.footerNote || '')}" placeholder="Ex. Merci pour votre confiance.">
+        </div>
+      </div>
+      <h3>Modèles par catégorie</h3>
+      <p class="muted">Six styles disponibles, avec choix indépendant selon le type de document.</p>
+      <div class="grid cols-2">
+        ${[['invoice','Factures'],['quote','Devis'],['credit_note','Avoirs'],['report','Rapports et états']].map(([key,label]) => `<div><label for="doc-template-${key}">${label}</label><select id="doc-template-${key}">${[['classic','Classique'],['modern','Moderne'],['elegant','Élégant'],['dynamic','Dynamique'],['minimal','Minimaliste'],['corporate','Corporate']].map(([id,name])=>`<option value="${id}" ${(docTemplates[key] || (key==='report'?'classic':'modern'))===id?'selected':''}>${name}</option>`).join('')}</select></div>`).join('')}
+      </div>
+      <h3>Coordonnées affichées</h3>
+      <div class="grid cols-2">
+        <div><label for="doc-company-address">Adresse</label><input id="doc-company-address" maxlength="240" value="${esc(s.address || '')}"></div>
+        <div><label for="doc-company-taxid">Identifiant fiscal</label><input id="doc-company-taxid" maxlength="100" value="${esc(s.taxId || '')}"></div>
+        <div><label for="doc-company-phone">Téléphone</label><input id="doc-company-phone" maxlength="60" value="${esc(docBranding.phone || '')}"></div>
+        <div><label for="doc-company-email">E-mail</label><input id="doc-company-email" type="email" maxlength="160" value="${esc(docBranding.email || '')}"></div>
+        <div><label for="doc-company-website">Site internet</label><input id="doc-company-website" type="url" maxlength="200" value="${esc(docBranding.website || '')}" placeholder="https://"></div>
+      </div>
+      <div class="actions"><button type="button" id="doc-brand-save">Enregistrer l’identité visuelle</button><button type="button" class="secondary" id="doc-brand-preview">Aperçu avant impression</button></div>
+      <p class="muted">Les factures, devis et avoirs conservent une copie du modèle et du logo au moment de leur émission. Les rapports utilisent les réglages actuels.</p>
+      <p id="doc-brand-status" class="muted" aria-live="polite"></p>
+    </section>
 
     <div class="card" id="ai-settings-card">
       <h2>Assistant IA — fournisseurs et clés API</h2>
@@ -715,6 +759,66 @@ export function viewSettings() {
     saveStore(store);
     toast("✓ Langue enregistrée.");
     router.render();
+  });
+
+
+  // Gestion de l’identité visuelle de l’entreprise.
+  let pendingLogoDataUrl = docBranding.logoDataUrl || "";
+  const logoInput = document.getElementById("doc-logo");
+  const logoPreview = document.getElementById("doc-logo-preview");
+  const logoEmpty = document.getElementById("doc-logo-empty");
+  const brandStatus = document.getElementById("doc-brand-status");
+  const setLogoPreview = value => {
+    pendingLogoDataUrl = value || "";
+    if (pendingLogoDataUrl) { logoPreview.src = pendingLogoDataUrl; logoPreview.hidden = false; logoEmpty.hidden = true; }
+    else { logoPreview.removeAttribute("src"); logoPreview.hidden = true; logoEmpty.hidden = false; }
+  };
+  logoInput.addEventListener("change", async event => {
+    const file = event.target.files?.[0]; if (!file) return;
+    if (!["image/png","image/jpeg","image/webp"].includes(file.type) || file.size > 5*1024*1024) {
+      brandStatus.textContent = "Format non pris en charge ou fichier supérieur à 5 Mo. Utilisez PNG, JPG ou WebP."; logoInput.value = ""; return;
+    }
+    try {
+      const image = await createImageBitmap(file);
+      const scale = Math.min(1,1200/image.width,600/image.height);
+      let width=Math.max(1,Math.round(image.width*scale)),height=Math.max(1,Math.round(image.height*scale)),dataUrl="";
+      for(let attempt=0;attempt<5;attempt++){
+        const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
+        const context=canvas.getContext("2d");context.clearRect(0,0,width,height);context.drawImage(image,0,0,width,height);
+        dataUrl=canvas.toDataURL("image/png");if(dataUrl.length<=450000)break;
+        width=Math.max(1,Math.round(width*.78));height=Math.max(1,Math.round(height*.78));
+      }
+      image.close?.();if(!dataUrl||dataUrl.length>450000)throw new Error("Le logo reste trop volumineux après optimisation.");
+      setLogoPreview(dataUrl);brandStatus.textContent="Logo optimisé. Enregistrez pour l’appliquer aux documents.";
+    } catch(error){brandStatus.textContent="Lecture du logo impossible : "+(error.message||error);}
+  });
+  document.getElementById("doc-logo-clear").addEventListener("click",()=>{setLogoPreview("");logoInput.value="";});
+  const readBrandForm=()=>({
+    logoDataUrl:pendingLogoDataUrl,primaryColor:document.getElementById("doc-primary-color").value,
+    logoPosition:document.getElementById("doc-logo-position").value,logoSize:Number(document.getElementById("doc-logo-size").value),
+    footerNote:document.getElementById("doc-footer-note").value.trim(),phone:document.getElementById("doc-company-phone").value.trim(),
+    email:document.getElementById("doc-company-email").value.trim(),website:document.getElementById("doc-company-website").value.trim(),
+    templates:Object.fromEntries(["invoice","quote","credit_note","report"].map(key=>[key,document.getElementById("doc-template-"+key).value])),
+  });
+  const saveBranding=async()=>{
+    const companyId=localStorage.getItem("mizane_active_company_v1");
+    if(companyId){const role=await getCurrentCompanyRole();if(role!=="admin")throw new Error("Seul l’administrateur de l’entreprise peut modifier son identité visuelle.");}
+    const brand=readBrandForm();
+    if(brand.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(brand.email))throw new Error("L’adresse e-mail de l’entreprise est invalide.");
+    if(brand.website&&!/^https?:\/\//i.test(brand.website))throw new Error("Le site internet doit commencer par https:// ou http://.");
+    s.address=document.getElementById("doc-company-address").value.trim();
+    s.taxId=document.getElementById("doc-company-taxid").value.trim();s.documentBranding=brand;
+    saveStore(store);brandStatus.textContent="Identité visuelle enregistrée dans les paramètres de cette entreprise.";toast("Identité visuelle enregistrée.");
+  };
+  document.getElementById("doc-brand-save").addEventListener("click",async()=>{
+    brandStatus.textContent="Enregistrement…";
+    try{await saveBranding();}catch(error){brandStatus.textContent=error.message||"Enregistrement impossible.";}
+  });
+  document.getElementById("doc-brand-preview").addEventListener("click",()=>{
+    const brand=readBrandForm(),oldAddress=s.address,oldTaxId=s.taxId;
+    s.address=document.getElementById("doc-company-address").value.trim();s.taxId=document.getElementById("doc-company-taxid").value.trim();
+    const sample='<div class="inv-head"><div><h2>Exemple de document</h2><p>Client : Société Exemple</p><p>Date : '+new Date().toLocaleDateString()+'</p></div><div><h2>FACTURE</h2><p>N° FAC-APERÇU</p><p>Échéance : 30 jours</p></div></div><table><thead><tr><th>Description</th><th>Quantité</th><th class="num">Montant</th></tr></thead><tbody><tr><td>Prestation de service</td><td>1</td><td class="num">150 000</td></tr><tr><td>Fournitures</td><td>2</td><td class="num">50 000</td></tr></tbody></table><table class="inv-totals"><tr><td>Total HT</td><td class="num">200 000</td></tr><tr><td>Taxe</td><td class="num">0</td></tr><tr class="total"><td>Total TTC</td><td class="num"><strong>200 000</strong></td></tr></table>';
+    printHTML("Aperçu du modèle de facture",sample,{kind:"invoice",brandingSnapshot:brand});s.address=oldAddress;s.taxId=oldTaxId;
   });
 
   const aiPanel = document.getElementById("ai-settings-panel");

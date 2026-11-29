@@ -775,23 +775,56 @@ export function viewSettings() {
     else { logoPreview.removeAttribute("src"); logoPreview.hidden = true; logoEmpty.hidden = false; }
   };
   logoInput.addEventListener("change", async event => {
-    const file = event.target.files?.[0]; if (!file) return;
-    if (!["image/png","image/jpeg","image/webp"].includes(file.type) || file.size > 5*1024*1024) {
-      brandStatus.textContent = "Format non pris en charge ou fichier supérieur à 5 Mo. Utilisez PNG, JPG ou WebP."; logoInput.value = ""; return;
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    brandStatus.textContent = "Lecture de la photo sélectionnée…";
+    const extension = (file.name || "").split(".").pop().toLowerCase();
+    const allowedTypes = ["image/png", "image/jpeg", "image/webp"];
+    const allowedExtensions = ["png", "jpg", "jpeg", "webp"];
+    if (file.size > 5 * 1024 * 1024 || (!allowedTypes.includes(file.type) && !allowedExtensions.includes(extension))) {
+      brandStatus.textContent = "Format non pris en charge ou fichier supérieur à 5 Mo. Choisissez une image PNG, JPG ou WebP.";
+      return;
     }
     try {
-      const image = await createImageBitmap(file);
-      const scale = Math.min(1,1200/image.width,600/image.height);
-      let width=Math.max(1,Math.round(image.width*scale)),height=Math.max(1,Math.round(image.height*scale)),dataUrl="";
-      for(let attempt=0;attempt<5;attempt++){
-        const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
-        const context=canvas.getContext("2d");context.clearRect(0,0,width,height);context.drawImage(image,0,0,width,height);
-        dataUrl=canvas.toDataURL("image/png");if(dataUrl.length<=450000)break;
-        width=Math.max(1,Math.round(width*.78));height=Math.max(1,Math.round(height*.78));
+      // FileReader + Image fonctionne aussi dans les navigateurs mobiles où createImageBitmap
+      // peut être absent ou échouer avec certaines photos provenant de la galerie.
+      const sourceDataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = () => reject(new Error("Le navigateur n’a pas pu lire le fichier sélectionné."));
+        reader.readAsDataURL(file);
+      });
+      const image = await new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error("Cette photo ne peut pas être décodée. Utilisez une image JPG ou PNG."));
+        img.src = sourceDataUrl;
+      });
+      const naturalWidth = image.naturalWidth || image.width;
+      const naturalHeight = image.naturalHeight || image.height;
+      if (!naturalWidth || !naturalHeight) throw new Error("Dimensions de l’image invalides.");
+      const scale = Math.min(1, 1200 / naturalWidth, 600 / naturalHeight);
+      let width = Math.max(1, Math.round(naturalWidth * scale));
+      let height = Math.max(1, Math.round(naturalHeight * scale));
+      let dataUrl = "";
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("Le navigateur ne permet pas de traiter cette image.");
+        context.drawImage(image, 0, 0, width, height);
+        dataUrl = canvas.toDataURL("image/png");
+        if (dataUrl.length <= 450000) break;
+        width = Math.max(1, Math.round(width * 0.78));
+        height = Math.max(1, Math.round(height * 0.78));
       }
-      image.close?.();if(!dataUrl||dataUrl.length>450000)throw new Error("Le logo reste trop volumineux après optimisation.");
-      setLogoPreview(dataUrl);brandStatus.textContent="Logo optimisé. Enregistrez pour l’appliquer aux documents.";
-    } catch(error){brandStatus.textContent="Lecture du logo impossible : "+(error.message||error);}
+      if (!dataUrl || dataUrl.length > 450000) throw new Error("La photo est trop volumineuse après optimisation. Choisissez une image plus légère.");
+      setLogoPreview(dataUrl);
+      brandStatus.textContent = "Photo chargée et optimisée. Cliquez sur « Enregistrer l’identité visuelle » pour la conserver.";
+    } catch (error) {
+      brandStatus.textContent = "Impossible de charger la photo : " + (error.message || error);
+    }
   });
   document.getElementById("doc-logo-clear").addEventListener("click",()=>{setLogoPreview("");logoInput.value="";});
   const readBrandForm=()=>({

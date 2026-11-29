@@ -123,6 +123,7 @@ function issueFullCreditNote(invoiceId) {
     sourceInvoiceNumber: invoice.number,
     status: "issued",
     createdAt: new Date().toISOString(),
+    documentBranding: structuredClone(invoice.documentBranding || store.settings.documentBranding || {}),
   };
   const proposal = buildFullCreditNoteJournalEntry(store, invoice, creditNote, billing.settings.accountingAccounts || {});
   if (!proposal.ok) {
@@ -184,7 +185,7 @@ function openPartialCreditNote(invoiceId) {
     for(const line of selection.lines){if(line.quantity>number(invoice.lines[line.sourceLineIndex].quantity)-creditedQuantity(invoice,line.sourceLineIndex)+0.000001){content.querySelector('#bill-credit-error').textContent='Une quantité dépasse le reliquat créditable.';return;}}
     if(!window.confirm('Confirmer l’avoir de '+fmt(selection.value,invoice.currency,store.settings.locale)+' ?'))return;
     const sequence=Number(billing.settings.nextCreditNote)||1;
-    const note={id:billing.nextId++,type:'credit_note',number:(billing.settings.prefixCreditNote||'AVO')+'-'+new Date().getFullYear()+'-'+String(sequence).padStart(4,'0'),date:today(),dueDate:'',customerName:invoice.customerName,customerAddress:invoice.customerAddress,customerCountry:invoice.customerCountry,currency:invoice.currency,baseCurrency:invoice.baseCurrency,exchangeRate:invoice.exchangeRate,taxLabel:invoice.taxLabel,paymentTerms:'',notes:'Avoir partiel de la facture '+invoice.number+'.',lines:selection.lines,totals:totals(selection.lines),paidAmount:0,payments:[],refunds:[],sourceInvoiceId:invoice.id,sourceInvoiceNumber:invoice.number,status:'issued',createdAt:new Date().toISOString()};
+    const note={id:billing.nextId++,type:'credit_note',number:(billing.settings.prefixCreditNote||'AVO')+'-'+new Date().getFullYear()+'-'+String(sequence).padStart(4,'0'),date:today(),dueDate:'',customerName:invoice.customerName,customerAddress:invoice.customerAddress,customerCountry:invoice.customerCountry,currency:invoice.currency,baseCurrency:invoice.baseCurrency,exchangeRate:invoice.exchangeRate,taxLabel:invoice.taxLabel,paymentTerms:'',notes:'Avoir partiel de la facture '+invoice.number+'.',lines:selection.lines,totals:totals(selection.lines),paidAmount:0,payments:[],refunds:[],sourceInvoiceId:invoice.id,sourceInvoiceNumber:invoice.number,status:'issued',createdAt:new Date().toISOString(),documentBranding:structuredClone(invoice.documentBranding || store.settings.documentBranding || {})};
     const proposal=buildCreditNoteJournalEntry(store,invoice,note,billing.settings.accountingAccounts||{});if(!proposal.ok){billing.nextId--;content.querySelector('#bill-credit-error').textContent=proposal.errors[0];return;}
     const posted=postBillingJournalEntriesAtomically(store,proposal.entries);if(!posted.ok){billing.nextId--;content.querySelector('#bill-credit-error').textContent=posted.errors[0];return;}
     billing.settings.nextCreditNote=sequence+1;billing.documents.push(note);
@@ -414,7 +415,7 @@ function renderList() {
   }));
   $app.querySelectorAll("[data-bill-print]").forEach((button) => button.addEventListener("click", () => {
     const doc = billing.documents.find((item) => item.id === Number(button.dataset.billPrint));
-    if (doc) printHTML(doc.number, documentHTML(doc));
+    if (doc) printHTML(doc.number, documentHTML(doc), { kind: doc.type, brandingSnapshot: doc.documentBranding });
   }));
   $app.querySelectorAll("[data-bill-convert]").forEach((button) => button.addEventListener("click", () => convertQuote(Number(button.dataset.billConvert))));
   $app.querySelectorAll("[data-bill-payments]").forEach((button) => button.addEventListener("click", () => openPaymentManager(Number(button.dataset.billPayments))));
@@ -742,6 +743,7 @@ async function openEditor(type, source = null) {
       status: source ? source.status : "issued",
       ...(stockEnabled ? {stockTrigger:stockState?.settings?.sales_trigger || "delivery"} : {}),
       createdAt: source ? source.createdAt : new Date().toISOString(),
+      documentBranding: source?.documentBranding ? structuredClone(source.documentBranding) : structuredClone(store.settings.documentBranding || {}),
       updatedAt: new Date().toISOString(),
     };
     if (!source && type === "invoice" && advance > 0) {

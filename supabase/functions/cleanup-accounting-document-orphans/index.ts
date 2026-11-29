@@ -72,10 +72,10 @@ Deno.serve(async (request: Request) => {
     return { error: null, status: 200 as const };
   };
 
-  const runScan = async () => {
+  const runScan = async (targetCompanyId: string | null = null) => {
     const { data: objects, error: scanError } = await admin.rpc("list_orphan_accounting_document_objects", { p_limit: 500 });
     if (scanError) throw new Error("Orphan scan failed: " + scanError.message);
-    const candidates = (objects || []).map((item: any) => ({
+    const candidates = (objects || []).filter((item: any) => !targetCompanyId || item.company_id === targetCompanyId).map((item: any) => ({
       company_id: item.company_id,
       storage_path: item.object_path,
       file_name: String(item.object_path).split("/").pop() || "document",
@@ -88,8 +88,11 @@ Deno.serve(async (request: Request) => {
         .upsert(candidates, { onConflict: "company_id,storage_path", ignoreDuplicates: true });
       if (error) throw new Error("Unable to register cleanup candidates: " + error.message);
     }
-    const { data: pendingCompanies, error: companyError } = await admin.from("accounting_document_cleanup_candidates")
-      .select("company_id").eq("status", "pending").limit(5000);
+    const pendingQuery = admin.from("accounting_document_cleanup_candidates")
+      .select("company_id").eq("status", "pending");
+    const { data: pendingCompanies, error: companyError } = targetCompanyId
+      ? await pendingQuery.eq("company_id", targetCompanyId).limit(5000)
+      : await pendingQuery.limit(5000);
     if (companyError) throw new Error("Unable to group cleanup candidates: " + companyError.message);
     const companyIds = [...new Set((pendingCompanies || []).map((item: any) => item.company_id))];
     for (const id of companyIds) {
@@ -106,7 +109,7 @@ Deno.serve(async (request: Request) => {
       companyId = String(body.companyId);
     }
     try {
-      const result = await runScan();
+      const result = await runScan(companyId);
       if (companyId) {
         const { data, error } = await admin.from("accounting_document_cleanup_candidates")
           .select("id,file_name,file_size,object_created_at,detected_at,status")

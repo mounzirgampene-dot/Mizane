@@ -1,20 +1,186 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-const BUCKET="accounting-evidence";
-function json(status:number,body:Record<string,unknown>){return new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});}
-Deno.serve(async(request:Request)=>{
- if(request.method!=="POST")return json(405,{error:"Method not allowed."});
- const url=Deno.env.get("SUPABASE_URL"),serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
- if(!url||!serviceKey)return json(500,{error:"Server configuration unavailable."});
- const token=request.headers.get("x-mizane-cleanup-token")||"";
- if(token.length<32||token.length>256)return json(401,{error:"Unauthorized."});
- const admin=createClient(url,serviceKey,{auth:{autoRefreshToken:false,persistSession:false}});
- const {data:authorized,error:authError}=await admin.rpc("verify_mizane_document_cleanup_token",{p_token:token});
- if(authError||authorized!==true)return json(401,{error:"Unauthorized."});
- const {data:candidates,error:listError}=await admin.rpc("list_orphan_accounting_document_objects",{p_limit:200});
- if(listError){console.error("orphan listing failed:",listError.message);return json(500,{error:"Unable to list orphaned documents."});}
- const paths=[...new Set((candidates||[]).map((item:{object_path?:unknown})=>item.object_path).filter((path:unknown):path is string=>typeof path==="string"&&path.split("/").length===3&&path.split("/")[0].length===36&&path.split("/")[1].length===36&&path.split("/")[2].length>0))];
- if(paths.length===0)return json(200,{inspected:0,deleted:0,message:"No orphaned files."});
- const {data:removed,error:removeError}=await admin.storage.from(BUCKET).remove(paths);
- if(removeError){console.error("orphan deletion failed:",removeError.message);return json(500,{inspected:paths.length,deleted:0,error:"Storage cleanup failed."});}
- return json(200,{inspected:paths.length,deleted:Array.isArray(removed)?removed.length:0,cleanedAt:new Date().toISOString()});
+
+const BUCKET = "accounting-evidence";
+const json = (status: number, body: Record<string, unknown>) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
+  });
+
+function bearerToken(request: Request) {
+  const value = request.headers.get("authorization") || "";
+  return value.match(/^Bearer\s+(.+)$/i)?.[1] || "";
+}
+
+Deno.serve(async (request: Request) => {
+  if (request.method !== "POST") return json(405, { error: "Method not allowed." });
+
+  const url = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  if (!url || !serviceKey || !anonKey) return json(500, { error: "Server configuration unavailable." });
+
+  let body: Record<string, unknown>;
+  try { body = await request.json(); } catch { return json(400, { error: "Invalid JSON body." }); }
+  const action = typeof body.action === "string" ? body.action : "list";
+  const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+
+  const token = bearerToken(request);
+  const cleanupToken = request.headers.get("x-mizane-cleanup-token") || "";
+  let cronAuthorized = false;
+  if (cleanupToken.length >= 32 && cleanupToken.length <= 256) {
+    const { data, error } = await admin.rpc("verify_mizane_document_cleanup_token", { p_token: cleanupToken });
+    cronAuthorized = !error && data === true;
+  }
+
+  let userId: string | null = null;
+  let companyId: string | null = null;
+  if (token) {
+    const authClient = createClient(url, anonKey, { auth: { autoRefreshToken: false, persistSession: false } });
+    const { data, error } = await authClient.auth.getUser(token);
+    if (!error && data.user) userId = data.user.id;
+  }
+
+  const requireAdmin = async (requestedCompanyId: unknown) => {
+    if (!userId) return { error: "Authentication required.", status: 401 as const };
+    if (typeof requestedCompanyId !== "string" || !/^[0-9a-f-]{36}$/i.test(requestedCompanyId)) {
+      return { error: "A valid company is required.", status: 400 as const };
+    }
+    const { data: membership, error } = await admin.from("company_memberships")
+      .select("role,status").eq("company_id", requestedCompanyId).eq("user_id", userId).maybeSingle();
+    if (error) return { error: "Unable to verify company permissions.", status: 500 as const };
+    if (!membership || membership.status !== "active" || membership.role !== "admin") {
+      return { error: "Only an active company administrator can manage document cleanup.", status: 403 as const };
+    }
+    return { error: null, status: 200 as const };
+  };
+
+  const runScan = async () => {
+    const { data: objects, error: scanError } = await admin.rpc("list_orphan_accounting_document_objects", { p_limit: 500 });
+    if (scanError) throw new Error("Orphan scan failed: " + scanError.message);
+    const candidates = (objects || []).map((item: any) => ({
+      company_id: item.company_id,
+      storage_path: item.object_path,
+      file_name: String(item.object_path).split("/").pop() || "document",
+      file_size: Number(item.file_size) || 0,
+      object_created_at: item.object_created_at,
+      status: "pending",
+    }));
+    if (candidates.length) {
+      const { error } = await admin.from("accounting_document_cleanup_candidates")
+        .upsert(candidates, { onConflict: "company_id,storage_path", ignoreDuplicates: true });
+      if (error) throw new Error("Unable to register cleanup candidates: " + error.message);
+    }
+    const { data: pendingCompanies, error: companyError } = await admin.from("accounting_document_cleanup_candidates")
+      .select("company_id").eq("status", "pending").limit(5000);
+    if (companyError) throw new Error("Unable to group cleanup candidates: " + companyError.message);
+    const companyIds = [...new Set((pendingCompanies || []).map((item: any) => item.company_id))];
+    for (const id of companyIds) {
+      const { error } = await admin.rpc("create_accounting_document_cleanup_notice", { p_company_id: id });
+      if (error) throw new Error("Unable to create cleanup reminder: " + error.message);
+    }
+    return { inspected: candidates.length, companiesNotified: companyIds.length };
+  };
+
+  if (action === "scan") {
+    if (!cronAuthorized) {
+      const access = await requireAdmin(body.companyId);
+      if (access.error) return json(access.status, { error: access.error });
+      companyId = String(body.companyId);
+    }
+    try {
+      const result = await runScan();
+      if (companyId) {
+        const { data, error } = await admin.from("accounting_document_cleanup_candidates")
+          .select("id,file_name,file_size,object_created_at,detected_at,status")
+          .eq("company_id", companyId).eq("status", "pending")
+          .order("detected_at", { ascending: false }).limit(200);
+        if (error) throw error;
+        return json(200, { ...result, candidates: data || [] });
+      }
+      return json(200, result);
+    } catch (error) {
+      console.error("document orphan scan failed:", error);
+      return json(500, { error: error instanceof Error ? error.message : "Document scan failed." });
+    }
+  }
+
+  const requestedCompany = body.companyId;
+  const access = await requireAdmin(requestedCompany);
+  if (access.error) return json(access.status, { error: access.error });
+  companyId = String(requestedCompany);
+
+  if (action === "list") {
+    const { data, error } = await admin.from("accounting_document_cleanup_candidates")
+      .select("id,file_name,file_size,object_created_at,detected_at,status")
+      .eq("company_id", companyId).eq("status", "pending")
+      .order("detected_at", { ascending: false }).limit(200);
+    if (error) return json(500, { error: "Unable to load cleanup candidates." });
+    return json(200, { candidates: data || [] });
+  }
+
+  const ids = Array.isArray(body.candidateIds)
+    ? [...new Set(body.candidateIds.filter((id): id is string => typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id)))].slice(0, 100)
+    : [];
+  if (!ids.length) return json(400, { error: "Select at least one valid candidate." });
+
+  const { data: selected, error: selectedError } = await admin.from("accounting_document_cleanup_candidates")
+    .select("id,company_id,storage_path,file_size,object_created_at,status")
+    .eq("company_id", companyId).eq("status", "pending").in("id", ids);
+  if (selectedError) return json(500, { error: "Unable to verify selected files." });
+  if (!selected?.length) return json(404, { error: "No pending files were found for this selection." });
+
+  if (action === "retain") {
+    const { error } = await admin.from("accounting_document_cleanup_candidates")
+      .update({ status: "retained", action_by: userId, action_at: new Date().toISOString() })
+      .eq("company_id", companyId).eq("status", "pending").in("id", selected.map((item: any) => item.id));
+    if (error) return json(500, { error: "Unable to mark files as retained." });
+    return json(200, { retained: selected.length });
+  }
+
+  if (action !== "delete") return json(400, { error: "Unsupported action." });
+
+  let deleted = 0;
+  let protectedCount = 0;
+  const failures: string[] = [];
+  for (const item of selected as any[]) {
+    const { data: linked, error: linkError } = await admin.from("accounting_documents")
+      .select("id").eq("company_id", companyId).eq("storage_path", item.storage_path).maybeSingle();
+    if (linkError) { failures.push(item.file_name); continue; }
+    if (linked) {
+      await admin.from("accounting_document_cleanup_candidates")
+        .update({ status: "protected", action_by: userId, action_at: new Date().toISOString() })
+        .eq("id", item.id).eq("company_id", companyId);
+      protectedCount++;
+      continue;
+    }
+    const { data: object, error: objectError } = await admin.schema("storage").from("objects")
+      .select("name,created_at").eq("bucket_id", BUCKET).eq("name", item.storage_path).maybeSingle();
+    if (objectError) { failures.push(item.file_name); continue; }
+    if (!object) {
+      await admin.from("accounting_document_cleanup_candidates")
+        .update({ status: "deleted", action_by: userId, action_at: new Date().toISOString() })
+        .eq("id", item.id).eq("company_id", companyId);
+      deleted++;
+      continue;
+    }
+    if (new Date(object.created_at).getTime() > Date.now() - 24 * 60 * 60 * 1000) {
+      failures.push(item.file_name);
+      continue;
+    }
+    const { error: removeError } = await admin.storage.from(BUCKET).remove([item.storage_path]);
+    if (removeError) { failures.push(item.file_name); continue; }
+    const { error: updateError } = await admin.from("accounting_document_cleanup_candidates")
+      .update({ status: "deleted", action_by: userId, action_at: new Date().toISOString() })
+      .eq("id", item.id).eq("company_id", companyId);
+    if (updateError) failures.push(item.file_name);
+    else deleted++;
+  }
+
+  return json(failures.length ? 207 : 200, {
+    deleted,
+    protected: protectedCount,
+    failed: failures.length,
+    failedFiles: failures.slice(0, 20),
+  });
 });

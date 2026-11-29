@@ -405,6 +405,7 @@ export function viewSettings() {
             <option value="right" ${docBranding.logoPosition==='right'?'selected':''}>À droite</option>
           </select>
           <label for="doc-logo-size">Largeur du logo</label><input id="doc-logo-size" type="range" min="60" max="180" step="5" value="${Number(docBranding.logoSize)||110}">
+          <label for="doc-font-family">Police des documents</label><select id="doc-font-family"><option value="arial" ${(docBranding.fontFamily||"arial")==="arial"?"selected":""}>Arial — sobre</option><option value="georgia" ${docBranding.fontFamily==="georgia"?"selected":""}>Georgia — classique</option><option value="system" ${docBranding.fontFamily==="system"?"selected":""}>Système — moderne</option><option value="verdana" ${docBranding.fontFamily==="verdana"?"selected":""}>Verdana — lisible</option><option value="tahoma" ${docBranding.fontFamily==="tahoma"?"selected":""}>Tahoma — compact</option></select>
           <label for="doc-footer-note">Mention personnalisée en pied de page</label><input id="doc-footer-note" maxlength="240" value="${esc(docBranding.footerNote || '')}" placeholder="Ex. Merci pour votre confiance.">
         </div>
       </div>
@@ -795,7 +796,7 @@ export function viewSettings() {
   document.getElementById("doc-logo-clear").addEventListener("click",()=>{setLogoPreview("");logoInput.value="";});
   const readBrandForm=()=>({
     logoDataUrl:pendingLogoDataUrl,primaryColor:document.getElementById("doc-primary-color").value,
-    logoPosition:document.getElementById("doc-logo-position").value,logoSize:Number(document.getElementById("doc-logo-size").value),
+    logoPosition:document.getElementById("doc-logo-position").value,logoSize:Number(document.getElementById("doc-logo-size").value),fontFamily:document.getElementById("doc-font-family").value,
     footerNote:document.getElementById("doc-footer-note").value.trim(),phone:document.getElementById("doc-company-phone").value.trim(),
     email:document.getElementById("doc-company-email").value.trim(),website:document.getElementById("doc-company-website").value.trim(),
     templates:Object.fromEntries(["invoice","quote","credit_note","report"].map(key=>[key,document.getElementById("doc-template-"+key).value])),

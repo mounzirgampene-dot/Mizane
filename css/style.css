@@ -614,3 +614,5 @@ main.workspace.has-work-sidebar {
   .print-doc tr{break-inside:avoid;break-after:auto}
   .print-doc th{background:#f1f5f9;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }
+
+.document-invoice-meta{margin-inline-start:auto;text-align:end}

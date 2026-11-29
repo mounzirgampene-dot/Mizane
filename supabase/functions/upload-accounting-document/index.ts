@@ -198,6 +198,32 @@ Deno.serve(async (request: Request) => {
 
   const fileName = safeFileName(file.name || "justificatif");
   const path = companyId + "/" + documentId + "/" + fileName;
+
+  const reservationId = crypto.randomUUID();
+  const { data: quotaRows, error: quotaError } = await admin.rpc("reserve_accounting_document_storage", {
+    p_company_id: companyId,
+    p_actor_id: actor.id,
+    p_reservation_id: reservationId,
+    p_bytes: file.size,
+  });
+  const quota = Array.isArray(quotaRows) ? quotaRows[0] : quotaRows;
+  if (quotaError || !quota) {
+    console.error("accounting storage quota:", quotaError?.message || "missing result");
+    return json(503, { error: "Le contrôle du quota de stockage est temporairement indisponible." }, cors);
+  }
+  if (!quota.allowed) {
+    return json(409, {
+      error: "Le quota de stockage de cette entreprise est atteint. Libérez de l’espace ou demandez une augmentation du quota.",
+      used_bytes: quota.used_bytes,
+      quota_bytes: quota.quota_bytes,
+    }, cors);
+  }
+  const releaseStorageReservation = async () => {
+    const { error } = await admin.rpc("release_accounting_document_storage_reservation", {
+      p_reservation_id: reservationId,
+    });
+    if (error) console.error("storage reservation release failed:", error.message);
+  };
   const documentType = ["supplier_invoice","customer_invoice","receipt","bank_statement","tax_document","contract","other"].includes(String(metadata.document_type))
     ? String(metadata.document_type) : "other";
   const date = typeof metadata.document_date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(metadata.document_date)
@@ -213,6 +239,7 @@ Deno.serve(async (request: Request) => {
     upsert: false,
   });
   if (uploadError || !uploaded) {
+    await releaseStorageReservation();
     return json(uploadError?.message?.includes("already exists") ? 409 : 500,
       { error: uploadError?.message?.includes("already exists") ? "Ce justificatif existe déjà dans le coffre." : "Dépôt du fichier impossible." }, cors);
   }
@@ -228,6 +255,7 @@ Deno.serve(async (request: Request) => {
   });
   if (markerError) {
     await admin.storage.from(BUCKET).remove([path]);
+    await releaseStorageReservation();
     console.error("register upload verification:", markerError.message);
     return json(500, { error: "Validation serveur du dépôt impossible." }, cors);
   }
@@ -250,6 +278,7 @@ Deno.serve(async (request: Request) => {
   const { error: insertError } = await userClient.from("accounting_documents").insert(row);
   if (insertError) {
     await admin.storage.from(BUCKET).remove([path]);
+    await releaseStorageReservation();
     console.error("accounting_documents insert:", insertError.message);
     return json(insertError.code === "23505" ? 409 : 500,
       { error: insertError.code === "23505" ? "Ce justificatif existe déjà." : "Enregistrement des métadonnées impossible." }, cors);
@@ -266,6 +295,7 @@ Deno.serve(async (request: Request) => {
     const { error: metadataCleanupError } = await userClient.from("accounting_documents")
       .delete().eq("company_id", companyId).eq("id", documentId);
     const { error: fileCleanupError } = await admin.storage.from(BUCKET).remove([path]);
+    await releaseStorageReservation();
     console.error("accounting_document links:", linkError.message);
     if (metadataCleanupError || fileCleanupError) {
       return json(500, { error: "Association impossible et nettoyage incomplet. Conservez la copie locale et contactez un administrateur." }, cors);
@@ -273,6 +303,7 @@ Deno.serve(async (request: Request) => {
     return json(500, { error: "Association du justificatif aux écritures impossible." }, cors);
   }
 
+  await releaseStorageReservation();
   return json(200, {
     id: documentId,
     fileName,

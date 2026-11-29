@@ -1,1 +1,0 @@
-drop policy if exists accounting_evidence_insert_finance_roles on storage.objects;

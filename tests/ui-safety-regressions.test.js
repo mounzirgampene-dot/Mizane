@@ -76,7 +76,7 @@ assert.match(cloudDocuments, /\.in\("client_uid",\[\.\.\.clientUids\.values\(\)\
 assert.doesNotMatch(cloudDocuments, /source_local_id/);
 assert.match(cloudDocuments, /synchronisation préalable a échoué/i);
 assert.match(cloudDocuments, /alreadyUploaded:true/);
-assert.match(cloudDocuments, /Nettoyage incomplet/);
+assert.match(uploadFunction, /nettoyage incomplet/i);
 const documentSource = read("../js/accounting-documents.js");
 assert.match(documentSource, /export async function verifyAccountingDocumentFile/);
 assert.match(documentSource, /Le contenu réel du fichier ne correspond pas à son type déclaré/);

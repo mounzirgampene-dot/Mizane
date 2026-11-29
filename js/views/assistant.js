@@ -840,9 +840,19 @@ export function viewSettings() {
     const brand=readBrandForm();
     if(brand.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(brand.email))throw new Error("L’adresse e-mail de l’entreprise est invalide.");
     if(brand.website&&!/^https?:\/\//i.test(brand.website))throw new Error("Le site internet doit commencer par https:// ou http://.");
+    const previous={address:s.address,taxId:s.taxId,documentBranding:s.documentBranding};
     s.address=document.getElementById("doc-company-address").value.trim();
     s.taxId=document.getElementById("doc-company-taxid").value.trim();s.documentBranding=brand;
-    saveStore(store);brandStatus.textContent="Identité visuelle enregistrée dans les paramètres de cette entreprise.";toast("Identité visuelle enregistrée.");
+    if(!saveStore(store)){
+      s.address=previous.address;s.taxId=previous.taxId;s.documentBranding=previous.documentBranding;
+      throw new Error("La sauvegarde locale a échoué (stockage du navigateur plein ou indisponible). Le réglage précédent a été conservé. Exportez d’abord une sauvegarde ou libérez de l’espace, puis réessayez.");
+    }
+    brandStatus.textContent=companyId?"Logo et identité enregistrés sur cet appareil. Synchronisation cloud en cours…":"Logo et identité enregistrés sur cet appareil.";
+    if(companyId){
+      try{await syncCloudIfReady();brandStatus.textContent="Identité visuelle enregistrée et synchronisée avec l’entreprise.";}
+      catch(syncError){brandStatus.textContent="Identité visuelle enregistrée sur cet appareil, mais synchronisation cloud impossible : "+(syncError?.message||syncError);}
+    }
+    toast("Identité visuelle enregistrée sur cet appareil.");
   };
   document.getElementById("doc-brand-save").addEventListener("click",async()=>{
     brandStatus.textContent="Enregistrement…";

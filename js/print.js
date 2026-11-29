@@ -17,7 +17,7 @@ function brandingFor(kind, snapshot) {
 function companyHeader(brand) {
   const s=store.settings||{};
   const logo=brand.logoDataUrl?'<img class="document-logo" src="'+brand.logoDataUrl+'" alt="Logo de l’entreprise">':'<div class="document-logo-placeholder">'+esc(String(s.companyName||"MIZANE").slice(0,2).toUpperCase())+'</div>';
-  const contacts=[s.address,s.taxId?"Identifiant fiscal : "+s.taxId:"",brand.phone,brand.email,brand.website].filter(Boolean).map(value=>'<span>'+esc(value)+'</span>').join('<span class="document-contact-separator"> · </span>');
+  const contacts=[s.address,s.country,s.taxId?"Identifiant fiscal : "+s.taxId:"",brand.phone,brand.email,brand.website].filter(Boolean).map(value=>'<span>'+esc(value)+'</span>').join('<span class="document-contact-separator"> · </span>');
   return '<header class="document-brand-header brand-align-'+brand.logoPosition+'"><div class="document-brand-identity">'+logo+'<div class="document-company-details"><strong>'+esc(s.companyName||"Entreprise")+'</strong>'+(contacts?'<div class="document-company-contacts">'+contacts+'</div>':"")+'</div></div><span class="document-brand-accent" aria-hidden="true"></span></header>';
 }
 export function printHTML(title, inner, options = {}) {

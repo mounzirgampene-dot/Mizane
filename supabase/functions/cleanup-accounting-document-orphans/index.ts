@@ -144,35 +144,52 @@ Deno.serve(async (request: Request) => {
   let protectedCount = 0;
   const failures: string[] = [];
   for (const item of selected as any[]) {
+    const now = new Date().toISOString();
+    const { data: claim, error: claimError } = await admin.from("accounting_document_cleanup_candidates")
+      .update({ status: "deleting", deletion_claimed_at: now, action_by: userId, action_at: now })
+      .eq("id", item.id).eq("company_id", companyId).eq("status", "pending")
+      .select("id").maybeSingle();
+    if (claimError || !claim) { failures.push(item.file_name); continue; }
+
+    const releaseClaim = async (status = "pending") => {
+      await admin.from("accounting_document_cleanup_candidates")
+        .update({ status, deletion_claimed_at: null, action_by: userId, action_at: new Date().toISOString() })
+        .eq("id", item.id).eq("company_id", companyId).eq("status", "deleting");
+    };
+
     const { data: linked, error: linkError } = await admin.from("accounting_documents")
       .select("id").eq("company_id", companyId).eq("storage_path", item.storage_path).maybeSingle();
-    if (linkError) { failures.push(item.file_name); continue; }
-    if (linked) {
-      await admin.from("accounting_document_cleanup_candidates")
-        .update({ status: "protected", action_by: userId, action_at: new Date().toISOString() })
-        .eq("id", item.id).eq("company_id", companyId);
+    if (linkError) { await releaseClaim(); failures.push(item.file_name); continue; }
+    if (linked) { await releaseClaim("protected"); protectedCount++; continue; }
+
+    const parts = String(item.storage_path).split("/");
+    if (parts.length !== 3 || parts[0] !== companyId) {
+      await releaseClaim("protected");
       protectedCount++;
       continue;
     }
-    const { data: object, error: objectError } = await admin.schema("storage").from("objects")
-      .select("name,created_at").eq("bucket_id", BUCKET).eq("name", item.storage_path).maybeSingle();
-    if (objectError) { failures.push(item.file_name); continue; }
+    const folder = parts.slice(0, 2).join("/");
+    const fileName = parts[2];
+    const { data: objects, error: objectError } = await admin.storage.from(BUCKET)
+      .list(folder, { limit: 100, search: fileName });
+    if (objectError) { await releaseClaim(); failures.push(item.file_name); continue; }
+    const object = (objects || []).find((entry: any) => entry.name === fileName);
     if (!object) {
-      await admin.from("accounting_document_cleanup_candidates")
-        .update({ status: "deleted", action_by: userId, action_at: new Date().toISOString() })
-        .eq("id", item.id).eq("company_id", companyId);
+      await releaseClaim("deleted");
       deleted++;
       continue;
     }
-    if (new Date(object.created_at).getTime() > Date.now() - 24 * 60 * 60 * 1000) {
+    const createdAt = Date.parse(object.created_at || "");
+    if (!Number.isFinite(createdAt) || createdAt > Date.now() - 24 * 60 * 60 * 1000) {
+      await releaseClaim();
       failures.push(item.file_name);
       continue;
     }
     const { error: removeError } = await admin.storage.from(BUCKET).remove([item.storage_path]);
-    if (removeError) { failures.push(item.file_name); continue; }
+    if (removeError) { await releaseClaim(); failures.push(item.file_name); continue; }
     const { error: updateError } = await admin.from("accounting_document_cleanup_candidates")
-      .update({ status: "deleted", action_by: userId, action_at: new Date().toISOString() })
-      .eq("id", item.id).eq("company_id", companyId);
+      .update({ status: "deleted", deletion_claimed_at: null, action_by: userId, action_at: new Date().toISOString() })
+      .eq("id", item.id).eq("company_id", companyId).eq("status", "deleting");
     if (updateError) failures.push(item.file_name);
     else deleted++;
   }

@@ -4,6 +4,7 @@ import { store, esc } from "./state.js";
 export { invoiceHTML };
 const TEMPLATES = new Set(["classic","modern","elegant","dynamic","minimal","corporate"]);
 const COLOR = /^#[0-9a-f]{6}$/i;
+const FONTS = { arial:"Arial,Helvetica,sans-serif", georgia:"Georgia,serif", system:"system-ui,sans-serif", verdana:"Verdana,Geneva,sans-serif", tahoma:"Tahoma,Geneva,sans-serif" };
 const validLogo = value => typeof value === "string" && value.length <= 500000 && /^data:image\/png;base64,[a-z0-9+/]+=*$/i.test(value);
 function brandingFor(kind, snapshot) {
   const source = snapshot && typeof snapshot === "object" ? snapshot : (store.settings.documentBranding || {});
@@ -11,7 +12,7 @@ function brandingFor(kind, snapshot) {
   const candidate = templates[kind] || templates.default || (kind === "report" ? "classic" : "modern");
   return { template:TEMPLATES.has(candidate)?candidate:"classic", primaryColor:COLOR.test(source.primaryColor||"")?source.primaryColor:"#0f766e",
     logoPosition:["left","center","right"].includes(source.logoPosition)?source.logoPosition:"left",
-    logoSize:Math.max(60,Math.min(180,Number(source.logoSize)||110)), logoDataUrl:validLogo(source.logoDataUrl)?source.logoDataUrl:"",
+    logoSize:Math.max(60,Math.min(180,Number(source.logoSize)||110)), fontFamily:FONTS[source.fontFamily]||FONTS.arial, logoDataUrl:validLogo(source.logoDataUrl)?source.logoDataUrl:"",
     phone:String(source.phone||""),email:String(source.email||""),website:String(source.website||""),footerNote:String(source.footerNote||"") };
 }
 function companyHeader(brand) {
@@ -26,6 +27,6 @@ export function printHTML(title, inner, options = {}) {
   const kind=["invoice","quote","credit_note"].includes(options.kind)?options.kind:"report";
   const brand=brandingFor(kind,options.brandingSnapshot);
   const language=store.settings.language||"fr",direction=language==="ar"?"rtl":"ltr";
-  area.innerHTML='<div class="print-doc doc-template-'+brand.template+'" dir="'+direction+'" lang="'+esc(language)+'" style="--document-accent:'+brand.primaryColor+';--document-logo-width:'+brand.logoSize+'px">'+companyHeader(brand)+'<div class="print-head">'+esc(title)+'</div><main class="document-content">'+inner+'</main>'+(brand.footerNote?'<div class="document-custom-footer">'+esc(brand.footerNote)+'</div>':"")+'<div class="print-foot">Édité avec MIZANE — '+esc(store.settings.companyName)+' — '+new Date().toLocaleString()+'</div></div>';
+  area.innerHTML='<div class="print-doc doc-template-'+brand.template+'" dir="'+direction+'" lang="'+esc(language)+'" style="--document-accent:'+brand.primaryColor+';--document-logo-width:'+brand.logoSize+'px;--document-font:'+brand.fontFamily+'">'+companyHeader(brand)+'<div class="print-head">'+esc(title)+'</div><main class="document-content">'+inner+'</main>'+(brand.footerNote?'<div class="document-custom-footer">'+esc(brand.footerNote)+'</div>':"")+'<div class="print-foot">Édité avec MIZANE — '+esc(store.settings.companyName)+' — '+new Date().toLocaleString()+'</div></div>';
   window.print();
 }

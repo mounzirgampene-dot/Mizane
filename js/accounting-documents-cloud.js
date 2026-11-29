@@ -14,7 +14,6 @@ async function context(){
  if(!membership||membership.status!=="active")throw new Error("Votre compte n’a pas d’accès actif à l’entreprise sélectionnée.");
  return{supabase,companyId,user,role:membership.role,canWrite:["admin","accountant"].includes(membership.role)};
 }
-function safeFileName(value){return String(value||"justificatif").split(/[\\/]/).pop().replace(/[^a-zA-Z0-9._-]+/g,"_").slice(0,120)||"justificatif";}
 function mapDocument(row){return{id:row.id,fileName:row.file_name,mimeType:row.mime_type,size:Number(row.file_size),uploadedAt:row.created_at,storage:"supabase_storage",type:row.document_type||"other",documentDate:row.document_date||"",counterparty:row.counterparty||"",reference:row.document_reference||"",journal:row.journal_code||"",notes:row.notes||""};}
 export async function uploadCloudAccountingDocument({file,entryLocalIds,metadata={},documentId,onStatus=()=>{}}={}){
  const ctx=await context();if(!ctx)throw new Error("Aucune entreprise cloud active. Connectez-vous et sélectionnez une entreprise.");

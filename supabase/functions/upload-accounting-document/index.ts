@@ -102,6 +102,19 @@ Deno.serve(async (request: Request) => {
   const actor = authData.user;
   if (authError || !actor) return json(401, { error: "Session invalide ou expirée." }, cors);
 
+  const { data: rateRows, error: rateError } = await admin.rpc("consume_mizane_rate_limit", {
+    p_user_id: actor.id,
+    p_action: "upload_accounting_document",
+  });
+  const rate = Array.isArray(rateRows) ? rateRows[0] : rateRows;
+  if (rateError || !rate) {
+    console.error("accounting document upload rate limit:", rateError?.message || "missing result");
+    return json(503, { error: "Le contrôle de fréquence est temporairement indisponible. Réessayez plus tard." }, cors);
+  }
+  if (!rate.allowed) {
+    return json(429, { error: "Limite de dépôts atteinte. Réessayez plus tard.", retry_after_seconds: rate.retry_after_seconds }, cors);
+  }
+
   const contentType = request.headers.get("content-type") || "";
   if (!contentType.toLowerCase().startsWith("multipart/form-data;")) {
     return json(415, { error: "Un formulaire de dépôt multipart est requis." }, cors);

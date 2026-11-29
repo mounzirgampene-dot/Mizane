@@ -1,11 +1,18 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const BUCKET = "accounting-evidence";
-const json = (status: number, body: Record<string, unknown>) =>
+const json = (status: number, body: Record<string, unknown>, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
+    headers: { ...headers, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
   });
+
+const ALLOWED_ORIGINS = new Set(["https://mounzirgampene-dot.github.io", "http://localhost:8000"]);
+const isAllowedOrigin = (origin: string) =>
+  ALLOWED_ORIGINS.has(origin) ||
+  /^https:\/\/[a-z0-9-]+\.mizane-preview\.pages\.dev$/i.test(origin) ||
+  origin === "https://mizane-test-preview.pages.dev" ||
+  /^https:\/\/[a-z0-9-]+\.mizane-test-preview\.pages\.dev$/i.test(origin);
 
 function bearerToken(request: Request) {
   const value = request.headers.get("authorization") || "";
@@ -13,15 +20,25 @@ function bearerToken(request: Request) {
 }
 
 Deno.serve(async (request: Request) => {
-  if (request.method !== "POST") return json(405, { error: "Method not allowed." });
+  const origin = request.headers.get("Origin") || "";
+  const cors = {
+    ...(origin && isAllowedOrigin(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
+    "Vary": "Origin",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-mizane-cleanup-token",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+  };
+  const respond = (status: number, body: Record<string, unknown>) => json(status, body, cors);
+  if (request.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (request.method !== "POST") return respond(405, { error: "Method not allowed." });
+  if (origin && !isAllowedOrigin(origin)) return respond(403, { error: "Origin not allowed." });
 
   const url = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-  if (!url || !serviceKey || !anonKey) return json(500, { error: "Server configuration unavailable." });
+  if (!url || !serviceKey || !anonKey) return respond(500, { error: "Server configuration unavailable." });
 
   let body: Record<string, unknown>;
-  try { body = await request.json(); } catch { return json(400, { error: "Invalid JSON body." }); }
+  try { body = await request.json(); } catch { return respond(400, { error: "Invalid JSON body." }); }
   const action = typeof body.action === "string" ? body.action : "list";
   const admin = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
 
@@ -85,7 +102,7 @@ Deno.serve(async (request: Request) => {
   if (action === "scan") {
     if (!cronAuthorized) {
       const access = await requireAdmin(body.companyId);
-      if (access.error) return json(access.status, { error: access.error });
+      if (access.error) return respond(access.status, { error: access.error });
       companyId = String(body.companyId);
     }
     try {
@@ -96,18 +113,18 @@ Deno.serve(async (request: Request) => {
           .eq("company_id", companyId).eq("status", "pending")
           .order("detected_at", { ascending: false }).limit(200);
         if (error) throw error;
-        return json(200, { ...result, candidates: data || [] });
+        return respond(200, { ...result, candidates: data || [] });
       }
-      return json(200, result);
+      return respond(200, result);
     } catch (error) {
       console.error("document orphan scan failed:", error);
-      return json(500, { error: error instanceof Error ? error.message : "Document scan failed." });
+      return respond(500, { error: error instanceof Error ? error.message : "Document scan failed." });
     }
   }
 
   const requestedCompany = body.companyId;
   const access = await requireAdmin(requestedCompany);
-  if (access.error) return json(access.status, { error: access.error });
+  if (access.error) return respond(access.status, { error: access.error });
   companyId = String(requestedCompany);
 
   if (action === "list") {
@@ -115,30 +132,30 @@ Deno.serve(async (request: Request) => {
       .select("id,file_name,file_size,object_created_at,detected_at,status")
       .eq("company_id", companyId).eq("status", "pending")
       .order("detected_at", { ascending: false }).limit(200);
-    if (error) return json(500, { error: "Unable to load cleanup candidates." });
-    return json(200, { candidates: data || [] });
+    if (error) return respond(500, { error: "Unable to load cleanup candidates." });
+    return respond(200, { candidates: data || [] });
   }
 
   const ids = Array.isArray(body.candidateIds)
     ? [...new Set(body.candidateIds.filter((id): id is string => typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id)))].slice(0, 100)
     : [];
-  if (!ids.length) return json(400, { error: "Select at least one valid candidate." });
+  if (!ids.length) return respond(400, { error: "Select at least one valid candidate." });
 
   const { data: selected, error: selectedError } = await admin.from("accounting_document_cleanup_candidates")
     .select("id,company_id,storage_path,file_size,object_created_at,status")
     .eq("company_id", companyId).eq("status", "pending").in("id", ids);
-  if (selectedError) return json(500, { error: "Unable to verify selected files." });
-  if (!selected?.length) return json(404, { error: "No pending files were found for this selection." });
+  if (selectedError) return respond(500, { error: "Unable to verify selected files." });
+  if (!selected?.length) return respond(404, { error: "No pending files were found for this selection." });
 
   if (action === "retain") {
     const { error } = await admin.from("accounting_document_cleanup_candidates")
       .update({ status: "retained", action_by: userId, action_at: new Date().toISOString() })
       .eq("company_id", companyId).eq("status", "pending").in("id", selected.map((item: any) => item.id));
-    if (error) return json(500, { error: "Unable to mark files as retained." });
-    return json(200, { retained: selected.length });
+    if (error) return respond(500, { error: "Unable to mark files as retained." });
+    return respond(200, { retained: selected.length });
   }
 
-  if (action !== "delete") return json(400, { error: "Unsupported action." });
+  if (action !== "delete") return respond(400, { error: "Unsupported action." });
 
   let deleted = 0;
   let protectedCount = 0;
@@ -194,7 +211,7 @@ Deno.serve(async (request: Request) => {
     else deleted++;
   }
 
-  return json(failures.length ? 207 : 200, {
+  return respond(failures.length ? 207 : 200, {
     deleted,
     protected: protectedCount,
     failed: failures.length,

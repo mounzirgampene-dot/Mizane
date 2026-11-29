@@ -616,3 +616,5 @@ main.workspace.has-work-sidebar {
 }
 
 .document-invoice-meta{margin-inline-start:auto;text-align:end}
+
+.print-doc{font-family:var(--document-font,Arial,Helvetica,sans-serif)}

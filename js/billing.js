@@ -1109,7 +1109,7 @@ function openSettings() {
       ${natureAccountSelect("revenueByNature","semi","income","Ventes de produits intermédiaires (703)")}
       ${natureAccountSelect("revenueByNature","raw","income","Ventes de matières premières (compte personnalisé / générique)")}
       ${natureAccountSelect("revenueByNature","consumable","income","Ventes d’approvisionnements (compte personnalisé / générique)")}
-      ${natureAccountSelect("inventoryByNature","goods","asset","Stock — marchandises (31)")
+      ${natureAccountSelect("inventoryByNature","goods","asset","Stock — marchandises (31)")}
       ${natureAccountSelect("cogsByNature","goods",["expense","income"],"Coût / variation — marchandises (6031)")}
       ${natureAccountSelect("inventoryByNature","raw","asset","Stock — matières premières (32)")}
       ${natureAccountSelect("cogsByNature","raw",["expense","income"],"Coût / variation — matières premières (6032)")}

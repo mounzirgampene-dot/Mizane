@@ -1431,6 +1431,21 @@ test("stock : transfert entre entrepôts conserve la quantité totale", () => {
   assert.equal(stockBalance(stock, p.id, w2.id), 4);
   assert.equal(productBalance(stock, p.id), 10);
 });
+test("stock : une sortie FIFO non valorisable ne consomme aucune couche", () => {
+  const s = freshStockStore(), stock = getStock(s);
+  stock.settings.valuationMethod = "fifo";
+  const p = addProduct(s, { sku: "FIFO-ATOMIC", name: "FIFO atomique", type: "goods", unit: "pièce", tracking: "none" }).product;
+  const w = stock.warehouses[0];
+  assert.equal(postStockMovement(s, { kind: "receipt", productId: p.id, warehouseId: w.id, quantity: 2, unitCost: 15 }).ok, true);
+  stock.cloudBalances = [{ product_id: p.id, warehouse_id: w.id, quantity: 5 }];
+  const beforeLayers = stock.layers.map(layer => layer.remaining);
+  const beforeMovements = stock.movements.length;
+  const result = postStockMovement(s, { kind: "issue", productId: p.id, warehouseId: w.id, quantity: 4 });
+  assert.equal(result.ok, false);
+  assert.deepEqual(stock.layers.map(layer => layer.remaining), beforeLayers, "les couches FIFO doivent rester intactes en cas d'échec");
+  assert.equal(stock.movements.length, beforeMovements, "aucun mouvement partiel ne doit être enregistré");
+});
+
 test("stock : refus du négatif par défaut et FIFO sans couche", () => {
   const s = freshStockStore(), stock = getStock(s);
   const p = addProduct(s, { sku: "FIFO-01", name: "Article FIFO", type: "goods", unit: "pièce", tracking: "none" }).product;

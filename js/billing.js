@@ -627,20 +627,25 @@ async function openEditor(type, source = null) {
     bindRows();
     refreshTotals();
   };
-  const readLines = () => [...content.querySelectorAll("#bill-lines tr")].map((tr) => ({
-    description: tr.querySelector('[data-line-field="description"]').value.trim(),
-    quantity: number(tr.querySelector('[data-line-field="quantity"]').value),
-    unitPrice: number(tr.querySelector('[data-line-field="unitPrice"]').value),
-    taxRate: number(tr.querySelector('[data-line-field="taxRate"]').value),
-    ...(stockEnabled ? {
-      stockProductId:tr.querySelector('[data-line-field="stockProductId"]').value || null,
-      stockWarehouseId:tr.querySelector('[data-line-field="stockWarehouseId"]').value || null,
-      stockUnit:tr.querySelector('[data-line-field="stockUnit"]').value || "",
-      stockLotCode:tr.querySelector('[data-line-field="stockLotCode"]').value.trim(),
-      stockSerialNumbers:tr.querySelector('[data-line-field="stockSerialNumbers"]').value.trim(),
-      stockFulfilledQuantity:number(doc.lines[Number(tr.dataset.billLine)]?.stockFulfilledQuantity),
-    } : {}),
-  }));
+  const readLines = () => [...content.querySelectorAll("#bill-lines tr")].map((tr) => {
+    const stockProductId=tr.querySelector('[data-line-field="stockProductId"]')?.value || null;
+    const stockProduct=stockProducts.find(product=>String(product.id)===String(stockProductId));
+    return {
+      description: tr.querySelector('[data-line-field="description"]').value.trim(),
+      quantity: number(tr.querySelector('[data-line-field="quantity"]').value),
+      unitPrice: number(tr.querySelector('[data-line-field="unitPrice"]').value),
+      taxRate: number(tr.querySelector('[data-line-field="taxRate"]').value),
+      ...(stockEnabled ? {
+        stockProductId,
+        stockType:stockProduct?.product_type || stockProduct?.type || "",
+        stockWarehouseId:tr.querySelector('[data-line-field="stockWarehouseId"]').value || null,
+        stockUnit:tr.querySelector('[data-line-field="stockUnit"]').value || "",
+        stockLotCode:tr.querySelector('[data-line-field="stockLotCode"]').value.trim(),
+        stockSerialNumbers:tr.querySelector('[data-line-field="stockSerialNumbers"]').value.trim(),
+        stockFulfilledQuantity:number(doc.lines[Number(tr.dataset.billLine)]?.stockFulfilledQuantity),
+      } : {}),
+    };
+  });
   const refreshTotals = () => {
     const lines = readLines();
     const result = totals(lines);

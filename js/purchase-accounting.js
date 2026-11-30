@@ -92,7 +92,9 @@ export function buildSupplierInvoiceJournalEntry(store, invoice, accountingMode 
       for (const category of groups.keys()) {
         const defaults = SYSCOHADA_NATURE_ACCOUNTS[category];
         const defaultVat = category === "fixed_asset" ? "4451" : category === "service" ? "4454" : defaults?.vat || "4452";
-        const configuredVat = mapping.inputVatByNature?.[category] || (category === "goods" ? mapping.inputVat : "") || defaultVat;
+        const configuredVat = mapping.inputVatByNature?.[category] ||
+          (mapping.inputVat && mapping.inputVat !== "4452" ? mapping.inputVat : "") ||
+          (category === "goods" ? mapping.inputVat : "") || defaultVat;
         const code = requireAccount("inputVat","asset","de TVA récupérable ("+category+")",configuredVat);
         vatAccounts.set(category,code);
       }

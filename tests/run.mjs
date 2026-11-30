@@ -2276,7 +2276,10 @@ test("stock intermittent : comptes automatiques par plan comptable", () => {
   assert.match(cgncAccounts.get("7132"),/Variation des stocks de biens produits/);
   const cgncAccountTypes=new Map(allAccounts("cgnc").map(account=>[String(account.code),account.type]));
   assert.equal(cgncAccountTypes.get("34552"),"asset");
+  assert.equal(cgncAccountTypes.get("3456"),"asset");
   assert.equal(cgncAccountTypes.get("4456"),"liability");
+  assert.equal(cgncAccountTypes.get("4421"),"liability");
+  assert.equal(cgncAccountTypes.get("3421"),"asset");
 });
 
 test("stock intermittent : variation de clôture, sens débit/crédit, idempotence et garde-fous", () => {

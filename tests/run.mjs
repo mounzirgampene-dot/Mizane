@@ -80,6 +80,7 @@ const stockPeriodicValuationMigration = readFileSync(new URL("../supabase/migrat
 const stockPeriodicValuationHardeningMigration = readFileSync(new URL("../supabase/migrations/20261125060559_stock_periodic_inventory_valuation_hardening.sql", import.meta.url), "utf8");
 const stockPeriodicValuationSecurityMigration = readFileSync(new URL("../supabase/migrations/20261125060730_stock_periodic_inventory_function_security.sql", import.meta.url), "utf8");
 const stockPeriodicValuationNatureMigration = readFileSync(new URL("../supabase/migrations/20261130185525_stock_period_valuation_by_product_nature.sql", import.meta.url), "utf8");
+const stockPeriodicValuationNatureSecurityMigration = readFileSync(new URL("../supabase/migrations/20261130185611_stock_period_valuation_by_product_nature_security_hardening.sql", import.meta.url), "utf8");
 const reportsUiSource = readFileSync(new URL("../js/views/reports.js", import.meta.url), "utf8");
 const financialUiSource = readFileSync(new URL("../js/views/financial.js", import.meta.url), "utf8");
 const purchasesUiSource = readFileSync(new URL("../js/purchases.js", import.meta.url), "utf8");
@@ -2428,6 +2429,10 @@ test("stock intermittent : valorisation serveur exhaustive et intégration dans 
   assert.match(stockPeriodicValuationNatureMigration,/private\.stock_assert_writer/);
   assert.match(stockPeriodicValuationNatureMigration,/revoke all[\s\S]*from public,anon/i);
   assert.doesNotMatch(stockPeriodicValuationNatureMigration,/limit\s+500/i);
+  assert.match(stockPeriodicValuationNatureSecurityMigration,/private\.stock_period_valuation_impl/);
+  assert.match(stockPeriodicValuationNatureSecurityMigration,/security invoker/i);
+  assert.match(stockPeriodicValuationNatureSecurityMigration,/private\.stock_assert_writer/);
+  assert.match(stockPeriodicValuationNatureSecurityMigration,/revoke all[\s\S]*from public,anon/i);
   assert.match(stockCloudSource,/stock_period_valuation/);
   assert.match(opsUiSource,/postPeriodicStockAdjustment/);
   assert.match(opsUiSource,/readCloudStockPeriodValuation/);

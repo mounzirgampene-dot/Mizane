@@ -2066,7 +2066,7 @@ test("achats : facture fournisseur comptabilisée selon le mode de stock, la tax
   const legacyCgncInvoice={...cgncInvoice,number:"FAF-CGNC-LEGACY",accounting:{...cgncInvoice.accounting,accounts:{supplier:"4411",stock:"314",purchases:"611",inputVat:"4456"}}};
   assert.equal(buildSupplierInvoiceJournalEntry(cgncStore,legacyCgncInvoice,"perpetual").ok,true,"les anciennes imputations CGNC par défaut sont migrées sans bloquer les factures non comptabilisées");
   const cgncSupplierSuggestions=suggestSupplierInvoiceAccounts({settings:{plan:"cgnc",customAccounts:[]}},"perpetual");
-  assert.deepEqual([cgncSupplierSuggestions.accounts.supplier,cgncSupplierSuggestions.accounts.stock,cgncSupplierSuggestions.accounts.purchases,cgncSupplierSuggestions.accounts.inputVat,cgncSupplierSuggestions.accounts.services],["4411","3111","6111","34552","61263"]);
+  assert.deepEqual([cgncSupplierSuggestions.accounts.supplier,cgncSupplierSuggestions.accounts.stock,cgncSupplierSuggestions.accounts.purchases,cgncSupplierSuggestions.accounts.inputVat,cgncSupplierSuggestions.accounts.services],["4411","3111","6111","34552","34551","61263"]);
   const periodic = buildSupplierInvoiceJournalEntry(store,{...invoice,number:"FAF-2026-0045",accounting:{...invoice.accounting,taxRecoverable:false}},"periodic");
   assert.equal(periodic.ok,true,periodic.errors?.join(" "));
   assert.deepEqual(periodic.entries[0].lines.map(line=>[line.account,line.debit,line.credit]),[

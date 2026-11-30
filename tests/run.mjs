@@ -2503,12 +2503,13 @@ test("achats : suggestions automatiques d’imputation valides sur les quatre pl
     assert.equal(suggestion.complete, true, planId + " : comptes manquants " + suggestion.missing.join(", "));
     assert.equal(suggestion.planId, planId);
     for (const key of ["supplier", "stock", "purchases", "inputVat", "services", "fixedAssets"]) assert.ok(suggestion.accounts[key], planId + " : compte " + key + " proposé");
+    const mixedCgnc = planId === "cgnc";
     const invoice = {
-      id: 910, type: "invoice", number: "AUTO-" + planId.toUpperCase(), date: "2026-11-25", total: 160, supplierName: "Fournisseur test",
+      id: 910, type: "invoice", number: "AUTO-" + planId.toUpperCase(), date: "2026-11-25", total: mixedCgnc ? 140 : 160, supplierName: "Fournisseur test",
       lines: [
         { lineType: "goods", amount: 100, taxRate: 20 },
         { lineType: "service", amount: 40, taxRate: 10 },
-        { lineType: "fixed_asset", amount: 20, taxRate: 20 },
+        ...(!mixedCgnc ? [{ lineType: "fixed_asset", amount: 20, taxRate: 20 }] : []),
       ],
       accounting: { exchangeRate: 1, taxRate: 0, taxRecoverable: true, accounts: suggestion.accounts },
     };
@@ -2518,8 +2519,8 @@ test("achats : suggestions automatiques d’imputation valides sur les quatre pl
       const debit = proposal.entries[0].lines.reduce((sum, line) => sum + line.debit, 0);
       const credit = proposal.entries[0].lines.reduce((sum, line) => sum + line.credit, 0);
       assert.equal(debit, credit, planId + "/" + mode + " : écriture équilibrée");
-      assert.equal(proposal.summary.baseHT, 160);
-      assert.equal(proposal.summary.baseTax, 28);
+      assert.equal(proposal.summary.baseHT, mixedCgnc ? 140 : 160);
+      assert.equal(proposal.summary.baseTax, mixedCgnc ? 24 : 28);
     }
   }
 });

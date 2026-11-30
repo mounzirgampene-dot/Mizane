@@ -1163,14 +1163,21 @@ function openSettings() {
     settings.prefixQuote = content.querySelector("#bill-prefix-quote").value.trim() || "DEV";
     settings.prefixInvoice = content.querySelector("#bill-prefix-invoice").value.trim() || "FAC";
     settings.paymentTerms = content.querySelector("#bill-payment-terms").value.trim();
+    const natureKeys=["goods","raw","consumable","semi","finished"];
+    const readNatureMap=key=>Object.fromEntries(natureKeys.map(nature=>{
+      const field=content.querySelector("#bill-account-"+key+"-"+nature);
+      return [nature,field?field.value:(settings.accountingAccounts?.[key]?.[nature]||"")];
+    }));
+    const cogsNatureMap=readNatureMap("cogsByNature");
+    const natureSelectorsVisible=Boolean(content.querySelector("#bill-account-cogsByNature-goods"));
     settings.accountingAccounts = {
       ...settings.accountingAccounts,
       ...Object.fromEntries(["customer", "revenue", "tax", "bank", "cash", "fxGain", "fxLoss", "inventory", "cogs", "stockConsumption", "stockLoss", "stockAdjustmentGain", "stockAdjustmentLoss", "stockVariation"].map(key => [
         key, content.querySelector("#bill-account-" + key).value,
       ])),
-      inventoryByNature:Object.fromEntries(["goods","raw","consumable","semi","finished"].map(nature=>[nature,content.querySelector("#bill-account-inventoryByNature-"+nature)?.value||""])),
-      cogsByNature:Object.fromEntries(["goods","raw","consumable","semi","finished"].map(nature=>[nature,content.querySelector("#bill-account-cogsByNature-"+nature)?.value||""])),
-      stockVariationByNature:Object.fromEntries(["goods","raw","consumable","semi","finished"].map(nature=>[nature,content.querySelector("#bill-account-cogsByNature-"+nature)?.value||""])),
+      inventoryByNature:readNatureMap("inventoryByNature"),
+      cogsByNature:cogsNatureMap,
+      stockVariationByNature:natureSelectorsVisible?cogsNatureMap:readNatureMap("stockVariationByNature"),
     };
     saveBilling();
     document.getElementById("modal").close();

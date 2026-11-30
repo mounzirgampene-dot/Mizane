@@ -2471,6 +2471,43 @@ test("achats : ventilation comptable des factures mixtes marchandises, services 
   assert.equal(buildSupplierInvoiceJournalEntry(store,{...invoice,accounting:{...invoice.accounting,accounts:{...invoice.accounting.accounts,services:""}}},"perpetual").ok,false);
   assert.equal(buildSupplierInvoiceJournalEntry(store,{...invoice,total:99},"perpetual").ok,false);
 });
+test("SYSCOHADA : achats ventilés par nature de stock et comptes de TVA dédiés", () => {
+  const store=freshStore();
+  const invoice={
+    id:994,type:"invoice",number:"FAF-SYS-994",date:"2026-11-30",supplierName:"Fournisseur SYSCOHADA",total:70,
+    lines:[
+      {lineType:"goods",stockType:"goods",quantity:1,unitCost:10,taxRate:10},
+      {lineType:"goods",stockType:"raw",quantity:1,unitCost:10,taxRate:10},
+      {lineType:"goods",stockType:"consumable",quantity:1,unitCost:10,taxRate:10},
+      {lineType:"goods",stockType:"semi",quantity:1,unitCost:10,taxRate:10},
+      {lineType:"goods",stockType:"finished",quantity:1,unitCost:10,taxRate:10},
+      {lineType:"service",description:"Installation",quantity:1,unitCost:10,taxRate:10},
+      {lineType:"fixed_asset",description:"Machine",quantity:1,unitCost:10,taxRate:10},
+    ],
+    accounting:{exchangeRate:1,taxRate:10,taxRecoverable:true,accounts:{
+      supplier:"4011",stock:"31",purchases:"601",services:"621",fixedAssets:"2411",inputVat:"4452",
+    }},
+  };
+  const perpetual=buildSupplierInvoiceJournalEntry(store,invoice,"perpetual");
+  assert.equal(perpetual.ok,true,perpetual.errors?.join(" "));
+  const lines=perpetual.entries[0].lines;
+  for(const code of ["31","32","33","37","36"]) assert.ok(lines.some(line=>line.account===code&&line.debit===10), "stock nature account "+code);
+  assert.ok(lines.some(line=>line.account==="621"&&line.debit===10),"services use a charge account");
+  assert.ok(lines.some(line=>line.account==="2411"&&line.debit===10),"fixed assets use an immobilisation account");
+  assert.equal(lines.find(line=>line.account==="4452").debit,5,"goods, raw materials, consumables and manufactured stock use recoverable VAT on purchases");
+  assert.equal(lines.find(line=>line.account==="4454").debit,1,"services use recoverable VAT on services");
+  assert.equal(lines.find(line=>line.account==="4451").debit,1,"fixed assets use recoverable VAT on immobilisations");
+  assert.equal(lines.at(-1).account,"4011");
+  assert.equal(lines.at(-1).credit,77);
+  const periodicGoods={...invoice,number:"FAF-SYS-PER-994",total:30,lines:invoice.lines.slice(0,3)};
+  const periodic=buildSupplierInvoiceJournalEntry(store,periodicGoods,"periodic");
+  assert.equal(periodic.ok,true,periodic.errors?.join(" "));
+  assert.deepEqual(periodic.entries[0].lines.slice(0,3).map(line=>line.account),["601","602","604"]);
+  const unsupportedPeriodic=buildSupplierInvoiceJournalEntry(store,{...invoice,number:"FAF-SYS-PER-BLOCK",accounting:{...invoice.accounting,taxRecoverable:false}},"periodic");
+  assert.equal(unsupportedPeriodic.ok,false,"la comptabilité périodique doit refuser les natures sans compte d'achat explicite");
+  assert.match(purchasesUiSource,/stockType:item\?\.type/);
+});
+
 test("achats : TVA multi-taux calculée par ligne et comptabilisée sans écart", () => {
   const store=freshStore();
   store.settings.customAccounts=[{code:"401",label:"Fournisseurs",type:"liability"},{code:"31",label:"Stock marchandises",type:"asset"},{code:"4455",label:"TVA récupérable",type:"asset"},{code:"613",label:"Services extérieurs",type:"expense"}];

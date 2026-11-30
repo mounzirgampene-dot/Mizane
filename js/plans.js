@@ -29,6 +29,14 @@ export function listPlans() {
   return Object.values(PLANS);
 }
 
+export function offBalanceAccounts(planId) {
+  return [...(getPlan(planId).offBalanceAccounts || [])];
+}
+
+export function analyticalAccounts(planId) {
+  return [...(getPlan(planId).analyticalAccounts || [])];
+}
+
 export function allAccounts(planId) {
   const seen = new Set();
   const out = [];

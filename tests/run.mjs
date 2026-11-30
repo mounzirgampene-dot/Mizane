@@ -1602,6 +1602,12 @@ test("SYSCOHADA : coût des ventes ventilé par nature d'article", () => {
     ["737",40,0],["37",0,40],
     ["736",50,0],["36",0,50],
   ]);
+  const posted=postSalesStockCostJournalEntry(
+    store,{document_id:"sale-posted",operation_uid:"sale-posted-1",document_date:"2026-11-30"},
+    movements.map(item=>({...item,document_id:"sale-posted"})),{}, "perpetual",products
+  );
+  assert.equal(posted.ok,true,posted.errors?.join(" "));
+  assert.deepEqual(store.entries[0].lines.map(line=>line.account),["6031","31","6032","32","6033","33","737","37","736","36"]);
   const custom={inventoryByNature:{goods:"31"},cogsByNature:{goods:"601"}};
   const customized=buildSalesStockCostJournalEntry(
     store,{document_id:"sale-custom",operation_uid:"sale-custom-1",document_date:"2026-11-30"},

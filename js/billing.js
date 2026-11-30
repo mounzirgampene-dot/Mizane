@@ -415,7 +415,11 @@ function renderList() {
   }));
   $app.querySelectorAll("[data-bill-print]").forEach((button) => button.addEventListener("click", () => {
     const doc = billing.documents.find((item) => item.id === Number(button.dataset.billPrint));
-    if (doc) printHTML(doc.number, documentHTML(doc), { kind: doc.type, brandingSnapshot: doc.documentBranding });
+    if (doc) printHTML(doc.number, documentHTML(doc), {
+      kind: doc.type,
+      brandingSnapshot: doc.documentBranding,
+      templateOverride: doc.type === "invoice" ? store.settings.documentBranding?.templates?.invoice : undefined,
+    });
   }));
   $app.querySelectorAll("[data-bill-convert]").forEach((button) => button.addEventListener("click", () => convertQuote(Number(button.dataset.billConvert))));
   $app.querySelectorAll("[data-bill-payments]").forEach((button) => button.addEventListener("click", () => openPaymentManager(Number(button.dataset.billPayments))));

@@ -53,4 +53,17 @@ assert.ok(invalidReport.warnings.some(item => item.type === "desequilibre" && it
 const rangeReport = buildAccountingControlReport(store, { start: "2026-03-10", end: "2026-03-10" });
 assert.equal(rangeReport.totals.periodEntries, 2);
 assert.ok(rangeReport.totals.outOfPeriodCount >= 1);
+const malformed = structuredClone(store.entries[0]);
+malformed.id = 101;
+malformed.date = "2026-03-12";
+malformed.reference = "BAD-AMOUNT";
+malformed.lines[0].debit = "abc";
+malformed.lines[1].credit = 0;
+malformed.lines[1].debit = 0;
+store.entries.push(malformed);
+const malformedReport = buildAccountingControlReport(store);
+assert.ok(malformedReport.warnings.some(item => item.type === "montant_invalide" && item.entryId === 101), "un montant texte non numérique doit être signalé");
+assert.ok(malformedReport.warnings.some(item => item.type === "montant_nul" && item.entryId === 101), "une ligne à zéro doit être signalée");
+assert.ok(malformedReport.warnings.some(item => item.type === "desequilibre" && item.entryId === 101), "une écriture corrompue doit aussi être signalée déséquilibrée");
+
 console.log("✓ Contrôles comptables : équilibre, journaux, doublons, dates, comptes et filtres de période.");

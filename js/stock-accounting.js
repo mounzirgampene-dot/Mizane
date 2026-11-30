@@ -224,8 +224,8 @@ export async function retryPendingStockAccountingOperations(targetStore,{company
   try{return await retryPromise;}finally{retryPromise=null;}
 }
 
-export function postSalesStockCostJournalEntry(targetStore, document, movements, mapping = {}, accountingMode = "perpetual") {
-  const proposal = buildSalesStockCostJournalEntry(targetStore,document,movements,mapping,accountingMode);
+export function postSalesStockCostJournalEntry(targetStore, document, movements, mapping = {}, accountingMode = "perpetual", products = []) {
+  const proposal = buildSalesStockCostJournalEntry(targetStore,document,movements,mapping,accountingMode,products);
   if (!proposal.ok || proposal.skipped || proposal.duplicate) return {...proposal,created:0};
   const posted = postBillingJournalEntriesAtomically(targetStore,proposal.entries);
   return {...posted,cost:proposal.cost,reference:proposal.reference};

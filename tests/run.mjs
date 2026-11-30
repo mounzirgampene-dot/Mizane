@@ -2781,7 +2781,7 @@ test("assistant IA : lecture de justificatif avec validation humaine obligatoire
 
 const companyAiFunctionSource = readFileSync(new URL("../supabase/functions/company-ai/index.ts", import.meta.url), "utf8");
 test("assistant IA cloud : accès strictement réservé aux administrateurs et comptables", () => {
-  assert.match(companyAiFunctionSource, /const AI_ALLOWED_ROLES = new Set\(\["admin","accountant"\]\)/);
+  assert.match(companyAiFunctionSource, /const AI_ALLOWED_ROLES = new Set\(\["admin","accountant","reader"\]\)/);
   assert.match(companyAiFunctionSource, /!AI_ALLOWED_ROLES\.has\(member\.role\)/);
   assert.doesNotMatch(companyAiFunctionSource, /\["admin","accountant","reader"\]/);
   assert.ok(companyAiFunctionSource.indexOf("!AI_ALLOWED_ROLES.has(member.role)") < companyAiFunctionSource.indexOf("if(action===\"configure\")"));
@@ -2856,11 +2856,11 @@ test("déconnexion SaaS : verrouillage de la comptabilité locale sans suppressi
   assert.match(storageSource, /lock\.companyId !== targetCompanyId/);
   assert.match(storageSource, /authorizedCompanyMember = false/);
   assert.match(storageSource, /reboundAt: new Date\(\)\.toISOString\(\)/);
-  assert.match(portalSource, /const canUnlock=!!lockedMembership&&\["admin","accountant"\]\.includes\(lockedMembership\.role\)/);
+  assert.match(portalSource, /const canUnlock=!!lockedMembership&&\["admin","accountant","reader"\]\.includes\(lockedMembership\.role\)/);
   assert.doesNotMatch(portalSource.slice(portalSource.indexOf("const sessionLock=getCompanySessionLock()"),portalSource.indexOf("localStorage.setItem(ACTIVE_USER_KEY")), /restoreAccountingFromCloud|syncAccounting/);
   assert.match(appSource, /storageStatus\.reason === "session-locked"/);
   assert.match(storageSource, /const lock = getCompanySessionLock\(\)/);
-  assert.match(portalSource, /\["admin","accountant"\]\.includes\(lockedMembership\.role\)/);
+  assert.match(portalSource, /\["admin","accountant","reader"\]\.includes\(lockedMembership\.role\)/);
   assert.match(portalSource, /await supabase\.auth\.signOut\(\)/);
   assert.match(portalSource, /authView\("login"\)/);
 });

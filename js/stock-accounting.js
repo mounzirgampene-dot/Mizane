@@ -23,7 +23,16 @@ function requireAccount(accounts, code, type, _label) {
     : "";
 }
 
-export function buildSalesStockCostJournalEntry(targetStore, document, movements, mapping = {}, accountingMode = "perpetual") {
+const SYSCOHADA_STOCK_NATURES = {
+  goods:{inventory:"31",cogs:"6031",cogsType:"expense",label:"Marchandises"},
+  raw:{inventory:"32",cogs:"6032",cogsType:"expense",label:"Matières premières"},
+  consumable:{inventory:"33",cogs:"6033",cogsType:"expense",label:"Autres approvisionnements"},
+  semi:{inventory:"37",cogs:"737",cogsType:"income",label:"Produits intermédiaires"},
+  finished:{inventory:"36",cogs:"736",cogsType:"income",label:"Produits finis"},
+};
+const stockNature = value => ["goods","raw","consumable","semi","finished"].includes(value) ? value : "goods";
+
+export function buildSalesStockCostJournalEntry(targetStore, document, movements, mapping = {}, accountingMode = "perpetual", products = []) {
   if (accountingMode === "periodic") return { ok:true, skipped:true, entries:[], cost:0, errors:[] };
   if (!document?.document_id || !Array.isArray(movements) || !movements.length) {
     return { ok:false, entries:[], errors:["Mouvement de stock introuvable pour la comptabilisation du coût des ventes."] };
@@ -38,18 +47,32 @@ export function buildSalesStockCostJournalEntry(targetStore, document, movements
   const existing = existingReference(targetStore,reference);
   if (existing) return { ok:true, duplicate:true, entries:[], cost, reference, existing };
   const accounts = accountsFor(targetStore);
-  const inventory = requireAccount(accounts,mapping.inventory,"asset","stock");
-  const cogs = requireAccount(accounts,mapping.cogs,"expense","coût des ventes");
-  if (!inventory) return {ok:false,entries:[],cost,errors:["Configurez un compte de stock (actif) dans les paramètres de facturation."]};
-  if (!cogs) return {ok:false,entries:[],cost,errors:["Configurez un compte de coût des ventes (charge) dans les paramètres de facturation."]};
-  const entry = {
-    date:document.document_date || related[0].movement_date,
-    journal:"OD",reference,
-    lines:[
-      {account:cogs,label:"Coût des marchandises sorties — "+String(document.reference || document.document_id),third:"",debit:cost,credit:0},
-      {account:inventory,label:"Diminution du stock — "+String(document.reference || document.document_id),third:"",debit:0,credit:cost},
-    ],
-  };
+  const productMap = new Map((products || []).map(product => [String(product.id ?? product.product_id),product]));
+  const grouped = new Map();
+  for (const movement of related) {
+    const product = productMap.get(String(movement.product_id ?? movement.productId)) || {};
+    const nature = stockNature(product.product_type || product.type || movement.product_type || movement.stock_type || movement.stockType);
+    const value = Math.abs(Number(movement.value_delta || 0));
+    if (!Number.isFinite(value)) return {ok:false,entries:[],cost,errors:["Une sortie contient une valeur de stock invalide."]};
+    grouped.set(nature,round2((grouped.get(nature)||0)+value));
+  }
+  const syscohada = String(targetStore.settings?.plan || "").toLowerCase() === "syscohada";
+  const lines = [];
+  for (const [nature,amount] of grouped) {
+    if (!(amount>0)) continue;
+    const defaults = SYSCOHADA_STOCK_NATURES[nature];
+    const inventoryCode = mapping.inventoryByNature?.[nature] || (nature==="goods" ? mapping.inventory : "") || (syscohada ? defaults.inventory : mapping.inventory);
+    const cogsCode = mapping.cogsByNature?.[nature] || (nature==="goods" ? mapping.cogs : "") || (syscohada ? defaults.cogs : mapping.cogs);
+    const inventory = requireAccount(accounts,inventoryCode,"asset","stock "+nature);
+    const cogsAccount = accounts.find(account => String(account.code)===String(cogsCode) && ["expense","income"].includes(account.type));
+    if (!inventory) return {ok:false,entries:[],cost,errors:["Configurez un compte de stock actif pour la catégorie "+defaults.label+"."]};
+    if (!cogsAccount) return {ok:false,entries:[],cost,errors:["Configurez un compte de coût/variation compatible pour la catégorie "+defaults.label+"."]};
+    lines.push(
+      {account:cogsAccount.code,label:"Coût / variation du stock — "+defaults.label+" — "+String(document.reference || document.document_id),third:"",debit:amount,credit:0},
+      {account:inventory,label:"Diminution du stock — "+defaults.label+" — "+String(document.reference || document.document_id),third:"",debit:0,credit:amount},
+    );
+  }
+  const entry = {date:document.document_date || related[0].movement_date,journal:"OD",reference,lines};
   const validation = validateEntry(targetStore,entry);
   if (!validation.ok) return {ok:false,entries:[],cost,errors:validation.errors};
   return {ok:true,entries:[entry],cost,reference,errors:[]};

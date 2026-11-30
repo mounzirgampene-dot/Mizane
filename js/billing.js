@@ -1071,6 +1071,7 @@ function openSettings() {
       ${accountSelect("stockAdjustmentLoss", "expense", "Compte de pertes d’inventaire (charge)") }
     </div>
     <p class="muted">Les comptes proposés par défaut sont des suggestions à vérifier selon le plan comptable, l'activité et les règles fiscales de votre entreprise. Les comptes de gains et pertes de change ne sont nécessaires que si le taux du règlement diffère de celui de la facture ; si aucun compte adapté n'est proposé par votre plan, créez ou sélectionnez un compte conforme à votre référentiel avant de saisir un taux différent.</p>
+    ${String(companySettings.plan || "").toLowerCase() === "cgnc" ? '<p class="muted"><strong>Précision CGNC :</strong> les comptes suggérés 3111 et 6114 correspondent aux marchandises. Le référentiel distingue aussi les matières premières (3121 / 6124), les produits en cours (3131 / 7131), les produits intermédiaires (3141 / 7132) et les produits finis (3151 / 7132). Le paramétrage global actuel ne ventile pas encore automatiquement ces natures : vérifiez les imputations avant de comptabiliser une entreprise qui gère plusieurs catégories de stock.</p>' : ""}
     <p class="muted">Les taux proposés sont des valeurs indicatives du profil pays. Vérifiez les règles fiscales applicables avant émission. Les paramètres n'attestent pas à eux seuls d'une conformité légale nationale.</p>
     <div class="actions"><button id="bill-settings-save">Enregistrer</button><button class="secondary" data-close>Annuler</button></div>`;
   bindBillingModalClose(content);

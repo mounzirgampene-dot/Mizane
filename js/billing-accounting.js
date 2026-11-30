@@ -37,14 +37,27 @@ const STOCK_ACCOUNT_DEFAULTS = {
   cgnc: { inventory:"3111", cogs:"6114", stockVariation:"6114", stockVariationType:"expense" },
 };
 
+const SYSCOHADA_STOCK_NATURES_FOR_BILLING = {
+  goods:{inventory:"31",cogs:"6031",cogsType:"expense"},
+  raw:{inventory:"32",cogs:"6032",cogsType:"expense"},
+  consumable:{inventory:"33",cogs:"6033",cogsType:"expense"},
+  semi:{inventory:"37",cogs:"737",cogsType:"income"},
+  finished:{inventory:"36",cogs:"736",cogsType:"income"},
+};
+
 export function suggestStockAccounts(planId,accounts=[]) {
   const defaults=STOCK_ACCOUNT_DEFAULTS[planId]||STOCK_ACCOUNT_DEFAULTS.syscohada;
   const exact=(code,type)=>accounts.find(account=>String(account.code)===code&&account.type===type)?.code||"";
+  const natureDefaults = planId === "syscohada" ? SYSCOHADA_STOCK_NATURES_FOR_BILLING : {};
+  const inventoryByNature = Object.fromEntries(Object.entries(natureDefaults).map(([nature,item])=>[nature,exact(item.inventory,"asset")]).filter(([,code])=>code));
+  const cogsByNature = Object.fromEntries(Object.entries(natureDefaults).map(([nature,item])=>[nature,exact(item.cogs,item.cogsType)]).filter(([,code])=>code));
+  const stockVariationByNature = Object.fromEntries(Object.entries(natureDefaults).map(([nature,item])=>[nature,exact(item.cogs,item.cogsType)]).filter(([,code])=>code));
   return {
     inventory:exact(defaults.inventory,"asset"),
     stockVariation:exact(defaults.stockVariation,defaults.stockVariationType),
     stockVariationType:defaults.stockVariationType,
     cogs:exact(defaults.cogs || "", "expense"),
+    inventoryByNature,cogsByNature,stockVariationByNature,
   };
 }
 

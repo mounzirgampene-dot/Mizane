@@ -1356,10 +1356,10 @@ export const SYSCOHADA = {
     ["2978", "Dépréciations des créances financières diverses", "asset"],
     ["4911", "Dépréciations des créances clients litigieuses", "asset"],
     ["4912", "Dépréciations des créances clients douteuses", "asset"],
-    ["499", "Provisions pour risques à court terme", "asset"],
-    ["4991", "Provisions pour risques à court terme sur opérations d’exploitation", "asset"],
-    ["4997", "Provisions pour risques à court terme sur opérations financières", "asset"],
-    ["4998", "Provisions pour risques à court terme sur opérations H.A.O.", "asset"],
+    ["499", "Provisions pour risques à court terme", "liability"],
+    ["4991", "Provisions pour risques à court terme sur opérations d’exploitation", "liability"],
+    ["4997", "Provisions pour risques à court terme sur opérations financières", "liability"],
+    ["4998", "Provisions pour risques à court terme sur opérations H.A.O.", "liability"],
 
   ],
   offBalanceAccounts: [

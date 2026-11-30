@@ -2164,7 +2164,7 @@ test("SYSCOHADA : factures fournisseurs ventilées par nature et TVA récupérab
   const periodic=buildSupplierInvoiceJournalEntry(store,{...invoice,number:"ACH-NATURE-881",accounting:{...invoice.accounting,taxRecoverable:false}},"periodic");
   assert.equal(periodic.ok,true,periodic.errors?.join(" "));
   assert.deepEqual(periodic.entries[0].lines.map(line=>[line.account,line.debit,line.credit]),[
-    ["601",100,0],["602",50,0],["604",25,0],["401",0,175],
+    ["601",120,0],["602",55,0],["604",25,0],["401",0,200],
   ]);
 });
 

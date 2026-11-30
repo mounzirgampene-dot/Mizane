@@ -223,6 +223,53 @@ export function incomeStatement(store, start, end) {
   return { charges, produits, totCharges: round2(totCharges), totProduits: round2(totProduits), resultat: round2(totProduits - totCharges) };
 }
 
+
+function syscohadaAccountAmount(rows, prefixes, normalSide) {
+  const matches = rows.filter(row => prefixes.some(prefix => String(row.code).startsWith(prefix)));
+  return round2(matches.reduce((sum, row) => sum + (normalSide === "income"
+    ? Number(row.credit || 0) - Number(row.debit || 0)
+    : Number(row.debit || 0) - Number(row.credit || 0)), 0));
+}
+
+export function syscohadaSIG(store, start, end) {
+  if (String(store.settings?.plan || "").toLowerCase() !== "syscohada") return { supported: false, rows: [], resultatNet: 0, reconciliationDifference: 0 };
+  const rows = trialBalance(store, start, end).rows;
+  const income = prefixes => syscohadaAccountAmount(rows, prefixes, "income");
+  const expense = prefixes => syscohadaAccountAmount(rows, prefixes, "expense");
+  const ventesMarchandises = income(["701"]);
+  const achatsMarchandises = expense(["601"]);
+  const variationMarchandises = expense(["6031"]);
+  const margeCommerciale = round2(ventesMarchandises - achatsMarchandises - variationMarchandises);
+  const chiffreAffaires = income(["70"]);
+  const ventesProduitsEtServices = income(["702","703","704","705","706","707"]);
+  const productionStockee = income(["73"]), productionImmobilisee = income(["72"]);
+  const subventionsExploitation = income(["71"]), autresProduits = income(["75"]);
+  const transfertsChargesExploitation = income(["781"]);
+  const achatsMatieres = expense(["602"]), variationMatieres = expense(["6032"]);
+  const autresAchats = expense(["604","605","608"]), variationApprovisionnements = expense(["6033"]);
+  const transports = expense(["61"]), servicesExterieurs = expense(["62","63"]);
+  const impotsTaxes = expense(["64"]), autresCharges = expense(["65"]);
+  const valeurAjoutee = round2(margeCommerciale + ventesProduitsEtServices + productionStockee + productionImmobilisee +
+    subventionsExploitation + autresProduits + transfertsChargesExploitation - achatsMatieres - variationMatieres -
+    autresAchats - variationApprovisionnements - transports - servicesExterieurs - impotsTaxes - autresCharges);
+  const chargesPersonnel = expense(["66"]), ebe = round2(valeurAjoutee - chargesPersonnel);
+  const reprisesExploitation = income(["791","798","799"]), dotationsExploitation = expense(["681","691"]);
+  const resultatExploitation = round2(ebe + reprisesExploitation - dotationsExploitation);
+  const revenusFinanciers = income(["77","797","787"]), chargesFinancieres = expense(["67","697"]);
+  const resultatFinancier = round2(revenusFinanciers - chargesFinancieres);
+  const resultatActivitesOrdinaires = round2(resultatExploitation + resultatFinancier);
+  const produitsHAO = income(["82","84","86","88"]), chargesHAO = expense(["81","83","85"]);
+  const resultatHAO = round2(produitsHAO - chargesHAO);
+  const participationTravailleurs = expense(["87"]), impotResultat = expense(["89"]);
+  const resultatNet = round2(resultatActivitesOrdinaires + resultatHAO - participationTravailleurs - impotResultat);
+  const accountResult = incomeStatement(store, start, end).resultat;
+  const values = [["Marge commerciale",margeCommerciale],["Chiffre d’affaires",chiffreAffaires],["Valeur ajoutée",valeurAjoutee],
+    ["Excédent brut d’exploitation (EBE)",ebe],["Résultat d’exploitation",resultatExploitation],["Résultat financier",resultatFinancier],
+    ["Résultat des activités ordinaires",resultatActivitesOrdinaires],["Résultat hors activités ordinaires (HAO)",resultatHAO],["Résultat net",resultatNet]];
+  return { supported:true, rows:values.map(([label,value])=>({label,value:round2(value),ratioCA:chiffreAffaires?round2(value/chiffreAffaires*100):null})),
+    resultatNet,resultatCompte:accountResult,reconciliationDifference:round2(resultatNet-accountResult) };
+}
+
 export function balanceSheet(store, start, end) {
   const tb = trialBalance(store, start, end);
   const groups = {

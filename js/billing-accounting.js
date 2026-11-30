@@ -46,9 +46,10 @@ const SYSCOHADA_STOCK_NATURES_FOR_BILLING = {
 };
 
 export function suggestStockAccounts(planId,accounts=[]) {
-  const defaults=STOCK_ACCOUNT_DEFAULTS[planId]||STOCK_ACCOUNT_DEFAULTS.syscohada;
+  const normalizedPlan=String(planId||"syscohada").toLowerCase();
+  const defaults=STOCK_ACCOUNT_DEFAULTS[normalizedPlan]||STOCK_ACCOUNT_DEFAULTS.syscohada;
   const exact=(code,type)=>accounts.find(account=>String(account.code)===code&&account.type===type)?.code||"";
-  const natureDefaults = planId === "syscohada" ? SYSCOHADA_STOCK_NATURES_FOR_BILLING : {};
+  const natureDefaults = normalizedPlan === "syscohada" ? SYSCOHADA_STOCK_NATURES_FOR_BILLING : {};
   const inventoryByNature = Object.fromEntries(Object.entries(natureDefaults).map(([nature,item])=>[nature,exact(item.inventory,"asset")]).filter(([,code])=>code));
   const cogsByNature = Object.fromEntries(Object.entries(natureDefaults).map(([nature,item])=>[nature,exact(item.cogs,item.cogsType)]).filter(([,code])=>code));
   const stockVariationByNature = Object.fromEntries(Object.entries(natureDefaults).map(([nature,item])=>[nature,exact(item.cogs,item.cogsType)]).filter(([,code])=>code));

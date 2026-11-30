@@ -2059,6 +2059,7 @@ test("achats : facture fournisseur comptabilisée selon le mode de stock, la tax
   const pcgInvoice = {...invoice,accounting:{...invoice.accounting,accounts:{supplier:"401",stock:"37",purchases:"607",inputVat:"4452"}}};
   assert.equal(buildSupplierInvoiceJournalEntry(pcgStore,pcgInvoice,"perpetual").ok,true,"le compte 4452 du PCG doit être reconnu comme TVA sur acquisitions");
   const cgncStore = newStore();
+  cgncStore.settings.plan = "cgnc";
   buildAccountCache(cgncStore, allAccounts("cgnc"));
   const cgncInvoice = {...invoice,accounting:{...invoice.accounting,accounts:{supplier:"4411",stock:"3111",purchases:"6111",inputVat:"3455"}}};
   assert.equal(buildSupplierInvoiceJournalEntry(cgncStore,cgncInvoice,"perpetual").ok,true,"les comptes CGNC fournisseurs, stocks et TVA récupérable doivent être reconnus");

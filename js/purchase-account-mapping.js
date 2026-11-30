@@ -1,7 +1,7 @@
 // MIZANE — Suggestions d’imputation fournisseur selon le plan comptable actif.
 import { allAccounts, getPlan } from "./plans.js";
 
-const KEYS = ["supplier", "stock", "purchases", "inputVat", "services", "fixedAssets"];
+const KEYS = ["supplier", "stock", "purchases", "inputVat", "inputVatFixedAssets", "services", "fixedAssets"];
 const normalize = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase();
 
 function scoreAccount(account, key, planId) {
@@ -29,9 +29,10 @@ function scoreAccount(account, key, planId) {
     if (label.includes("charge")) return 35;
     return -1;
   }
-  if (key === "inputVat") {
+  if (key === "inputVat" || key === "inputVatFixedAssets") {
     if (type !== "asset" || !label.includes("tva") || /facturee|collectee|a payer|a decaisser/.test(label)) return -1;
-    if (planId === "cgnc" && code === "34552") return 150;
+    if (planId === "cgnc" && key === "inputVat" && code === "34552") return 150;
+    if (planId === "cgnc" && key === "inputVatFixedAssets" && code === "34551") return 150;
     if (/recuperable|deductible/.test(label)) return 125;
     if (/acquisition|achat/.test(label)) return 100;
     return -1;

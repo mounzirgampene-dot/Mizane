@@ -17,7 +17,7 @@ import {
   newStore, validDate, validateEntry, postEntry, reverseEntry, trialBalance, ledger,
   incomeStatement, balanceSheet, checkAnomalies, cashBalance, toCSV, buildAccountCache,
 } from "../js/accounting.js";
-import { allAccounts, findAccount, searchAccounts, PLANS } from "../js/plans.js";
+import { allAccounts, findAccount, searchAccounts, PLANS, offBalanceAccounts, analyticalAccounts } from "../js/plans.js";
 import { COUNTRIES, formatMoney } from "../js/countries.js";
 import { chartModeControls, renderHorizontalBars } from "../js/charts.js";
 import { periodControls, previousYearRange, comparisonTable } from "../js/report-periods.js";
@@ -224,6 +224,13 @@ for (const id of Object.keys(PLANS)) {
     }
   });
 }
+test("SYSCOHADA : classes hors bilan et analytique disponibles séparément", () => {
+  assert.equal(PLANS.syscohada.classes.length, 9);
+  assert.ok(offBalanceAccounts("syscohada").some(account => account[0] === "9011"));
+  assert.ok(offBalanceAccounts("syscohada").some(account => account[0] === "9088"));
+  assert.ok(analyticalAccounts("syscohada").some(account => account[0] === "99"));
+  assert.equal(allAccounts("syscohada").some(account => account.code === "9011"), false);
+});
 test("findAccount : correspondance exacte puis par préfixe", () => {
   assert.equal(findAccount("syscohada", "401").code, "401");
   assert.equal(findAccount("syscohada", "4012").code, "401");

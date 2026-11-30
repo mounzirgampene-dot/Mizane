@@ -7,7 +7,7 @@ const DEFAULT_CODES = {
   syscohada: { customer: ["411"], revenue: ["701"], tax: ["4431"], bank: ["521"], cash: ["571"], fxGain: ["778"], fxLoss: ["675"] },
   pcg: { customer: ["411"], revenue: ["707"], tax: ["4457", "4451"], bank: ["512"], cash: ["53"], fxGain: ["766"], fxLoss: [] },
   nct: { customer: ["411"], revenue: ["707"], tax: ["4431", "4455"], bank: ["512"], cash: ["53"], fxGain: ["766"], fxLoss: ["675"] },
-  cgnc: { customer: ["4421", "442"], revenue: ["711"], tax: ["4455"], bank: ["5141", "514"], cash: ["516"], fxGain: [], fxLoss: ["675"] },
+  cgnc: { customer: ["3421"], revenue: ["7111"], tax: ["4455"], bank: ["5141"], cash: ["5161"], fxGain: ["733"], fxLoss: ["633"] },
 };
 
 export function suggestBillingAccounts(planId, accounts = []) {
@@ -34,7 +34,7 @@ const STOCK_ACCOUNT_DEFAULTS = {
   syscohada: { inventory:"31", stockVariation:"603", stockVariationType:"expense" },
   pcg: { inventory:"37", stockVariation:"713", stockVariationType:"income" },
   nct: { inventory:"34", stockVariation:"713", stockVariationType:"income" },
-  cgnc: { inventory:"314", stockVariation:"713", stockVariationType:"income" },
+  cgnc: { inventory:"3111", cogs:"6114", stockVariation:"6114", stockVariationType:"expense" },
 };
 
 export function suggestStockAccounts(planId,accounts=[]) {
@@ -44,6 +44,7 @@ export function suggestStockAccounts(planId,accounts=[]) {
     inventory:exact(defaults.inventory,"asset"),
     stockVariation:exact(defaults.stockVariation,defaults.stockVariationType),
     stockVariationType:defaults.stockVariationType,
+    cogs:exact(defaults.cogs || "", "expense"),
   };
 }
 

@@ -108,7 +108,16 @@ function render() {
   document.title = t("MIZANE — Comptabilité générale");
 }
 
+function closeMobileNav() {
+  const topbar = document.querySelector(".topbar");
+  const toggle = document.getElementById("main-nav-toggle");
+  topbar?.classList.remove("nav-open");
+  toggle?.setAttribute("aria-expanded", "false");
+  if (toggle) { toggle.textContent = "☰ Menu"; toggle.setAttribute("aria-label", "Ouvrir le menu de navigation"); }
+}
+
 function go(route) {
+  closeMobileNav();
   if (isReader() && readerRestrictedRoutes.includes(route)) {
     toast("Accès réservé à l’administrateur et au comptable.");
     route = "dashboard";
@@ -175,6 +184,14 @@ document.addEventListener("click", (event) => {
 $app.addEventListener("click", (e) => {
   const btn = e.target.closest("[data-route]");
   if (btn) go(btn.dataset.route);
+});
+
+document.getElementById("main-nav-toggle")?.addEventListener("click", () => {
+  const topbar = document.querySelector(".topbar");
+  const toggle = document.getElementById("main-nav-toggle");
+  const expanded = topbar?.classList.toggle("nav-open") || false;
+  toggle?.setAttribute("aria-expanded", String(expanded));
+  if (toggle) { toggle.textContent = expanded ? "✕ Fermer" : "☰ Menu"; toggle.setAttribute("aria-label", expanded ? "Fermer le menu de navigation" : "Ouvrir le menu de navigation"); }
 });
 
 $nav.addEventListener("click", (e) => {

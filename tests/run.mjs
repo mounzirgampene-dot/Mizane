@@ -2063,7 +2063,7 @@ test("achats : facture fournisseur comptabilisée selon le mode de stock, la tax
   const cgncInvoice = {...invoice,accounting:{...invoice.accounting,accounts:{supplier:"4411",stock:"3111",purchases:"6111",inputVat:"3455"}}};
   assert.equal(buildSupplierInvoiceJournalEntry(cgncStore,cgncInvoice,"perpetual").ok,true,"les comptes CGNC fournisseurs, stocks et TVA récupérable doivent être reconnus");
   const cgncSupplierSuggestions=suggestSupplierInvoiceAccounts({settings:{plan:"cgnc",customAccounts:[]}},"perpetual");
-  assert.deepEqual([cgncSupplierSuggestions.accounts.supplier,cgncSupplierSuggestions.accounts.stock,cgncSupplierSuggestions.accounts.purchases,cgncSupplierSuggestions.accounts.inputVat,cgncSupplierSuggestions.accounts.services],["4411","3111","6111","3455","61263"]);
+  assert.deepEqual([cgncSupplierSuggestions.accounts.supplier,cgncSupplierSuggestions.accounts.stock,cgncSupplierSuggestions.accounts.purchases,cgncSupplierSuggestions.accounts.inputVat,cgncSupplierSuggestions.accounts.services],["4411","3111","6111","34552","61263"]);
   const periodic = buildSupplierInvoiceJournalEntry(store,{...invoice,number:"FAF-2026-0045",accounting:{...invoice.accounting,taxRecoverable:false}},"periodic");
   assert.equal(periodic.ok,true,periodic.errors?.join(" "));
   assert.deepEqual(periodic.entries[0].lines.map(line=>[line.account,line.debit,line.credit]),[

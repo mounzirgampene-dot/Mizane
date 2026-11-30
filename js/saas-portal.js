@@ -234,7 +234,7 @@ async function refresh(){
  const sessionLock=getCompanySessionLock();
  if(sessionLock){
   const lockedMembership=memberships.find(m=>m.company.id===sessionLock.companyId&&m.status==="active");
-  const canUnlock=!!lockedMembership&&["admin","accountant"].includes(lockedMembership.role);
+  const canUnlock=!!lockedMembership&&["admin","accountant","reader"].includes(lockedMembership.role);
   // L'autorisation active sur cette entreprise suffit, même si un autre
   // administrateur/comptable reprend le compte après la déconnexion.
   if(!canUnlock||!unlockCompanyStorage(session.user.id,sessionLock.companyId,{authorizedCompanyMember:true})){

@@ -244,18 +244,18 @@ export async function syncBilling(supabase, companyId, role, localValue, { asser
       if (!confirmed.data || confirmed.version !== version || hash(confirmed.data) !== hash(local)) {
         throw new Error("La facturation envoyée n'a pas pu être confirmée par le serveur.");
       }
-      assertLocalUnchanged();
+    assertLocalUnchanged();
     saveShadow(companyId, confirmed.data, confirmed.version);
       return { billing: local, pushed: 1, pulled: 0 };
     }
     if (!local.documents.length && !local.purchases?.documents?.length && !local.purchases?.suppliers?.length && !local.pendingStockAccountingOperations.length) {
-      assertLocalUnchanged();
-      assertLocalUnchanged();
+    assertLocalUnchanged();
     saveShadow(companyId, remote.data, remote.version);
       return { billing: remote.data, pushed: 0, pulled: 1 };
     }
     if (role === "reader") throw new Error("La première synchronisation doit être effectuée par un administrateur ou un comptable.");
     if (hash(local) === hash(remote.data)) {
+      assertLocalUnchanged();
       saveShadow(companyId, remote.data, remote.version);
       return { billing: remote.data, pushed: 0, pulled: 1 };
     }
@@ -265,6 +265,7 @@ export async function syncBilling(supabase, companyId, role, localValue, { asser
     if (!confirmed.data || confirmed.version !== version || hash(confirmed.data) !== hash(merged)) {
       throw new Error("La fusion des factures n'a pas pu être confirmée. Les deux versions d'origine sont conservées.");
     }
+    assertLocalUnchanged();
     saveShadow(companyId, confirmed.data, confirmed.version);
     return { billing: confirmed.data, pushed: 1, pulled: 1 };
   }
@@ -281,13 +282,16 @@ export async function syncBilling(supabase, companyId, role, localValue, { asser
     if (!confirmed.data || confirmed.version !== version || hash(confirmed.data) !== hash(local)) {
       throw new Error("La facturation envoyée n'a pas pu être confirmée par le serveur.");
     }
+    assertLocalUnchanged();
     saveShadow(companyId, confirmed.data, confirmed.version);
     return { billing: local, pushed: 1, pulled: 0 };
   }
   if (cloudChanged && !localChanged) {
+    assertLocalUnchanged();
     saveShadow(companyId, remote.data, remote.version);
     return { billing: remote.data, pushed: 0, pulled: 1 };
   }
+  assertLocalUnchanged();
   saveShadow(companyId, remote.data || local, remote.version);
   return { billing: remote.data || local, pushed: 0, pulled: 0 };
 }

@@ -1573,6 +1573,43 @@ test("stock : coût des sorties commerciales comptabilisé selon la valorisation
   assert.match(stockUiSource,/accountingReversal\.ok/);
 });
 
+test("SYSCOHADA : coût des ventes ventilé par nature d'article", () => {
+  const store=newStore();
+  store.settings.plan="syscohada";
+  buildAccountCache(store,allAccounts("syscohada"));
+  const products=[
+    {id:1,product_type:"goods"},
+    {id:2,product_type:"raw"},
+    {id:3,product_type:"consumable"},
+    {id:4,product_type:"semi"},
+    {id:5,product_type:"finished"},
+  ];
+  const movements=products.map((product,index)=>({
+    document_id:"sale-natures",product_id:product.id,quantity_delta:-1,value_delta:-10*(index+1),movement_date:"2026-11-30",
+  }));
+  const proposal=buildSalesStockCostJournalEntry(
+    store,{document_id:"sale-natures",operation_uid:"sale-natures-1",document_date:"2026-11-30",reference:"FAC-NATURES"},
+    movements,{}, "perpetual",products
+  );
+  assert.equal(proposal.ok,true,proposal.errors?.join(" "));
+  assert.equal(proposal.cost,150);
+  assert.deepEqual(proposal.entries[0].lines.map(line=>[line.account,line.debit,line.credit]),[
+    ["6031",10,0],["31",0,10],
+    ["6032",20,0],["32",0,20],
+    ["6033",30,0],["33",0,30],
+    ["737",40,0],["37",0,40],
+    ["736",50,0],["36",0,50],
+  ]);
+  const custom={inventoryByNature:{goods:"31"},cogsByNature:{goods:"601"}};
+  const customized=buildSalesStockCostJournalEntry(
+    store,{document_id:"sale-custom",operation_uid:"sale-custom-1",document_date:"2026-11-30"},
+    [{document_id:"sale-custom",product_id:1,quantity_delta:-1,value_delta:-12,movement_date:"2026-11-30"}],
+    custom,"perpetual",products
+  );
+  assert.equal(customized.ok,true,customized.errors?.join(" "));
+  assert.equal(customized.entries[0].lines[0].account,"601","un compte personnalisé par nature est prioritaire");
+});
+
 console.log("— Moteur serveur de stock —");
 test("stock cloud : tables dédiées et cloisonnement company_id", () => {
   for (const table of ["stock_settings","stock_warehouses","stock_products","stock_documents","stock_document_lines","stock_movements","stock_balances","stock_valuation_layers","stock_valuation_allocations","stock_reservations","stock_audit_logs"]) {
@@ -2290,6 +2327,33 @@ test("stock intermittent : comptes automatiques par plan comptable", () => {
   assert.equal(cgncAccountTypes.get("4456"),"liability");
   assert.equal(cgncAccountTypes.get("4421"),"liability");
   assert.equal(cgncAccountTypes.get("3421"),"asset");
+});
+
+test("SYSCOHADA : clôture périodique ventilée par nature de stock", () => {
+  const stock={
+    settings:{accountingMode:"periodic"},
+    products:[{id:1,type:"goods"},{id:2,type:"finished"}],
+    movements:[
+      {kind:"receipt",productId:1,warehouseId:1,quantity:10,quantityDelta:10,totalCost:100,date:"2026-01-01"},
+      {kind:"receipt",productId:2,warehouseId:1,quantity:2,quantityDelta:2,totalCost:200,date:"2026-01-02"},
+    ],
+    countSessions:[],
+  };
+  const valuation=calculateLocalStockPeriodValuation(stock,"2026-01-01","2026-12-31");
+  assert.deepEqual(valuation.closing_by_nature,{goods:100,finished:200});
+  const store=newStore();
+  store.settings.plan="syscohada";
+  buildAccountCache(store,allAccounts("syscohada"));
+  const mapping=suggestStockAccounts("syscohada",allAccounts("syscohada"));
+  const proposal=buildPeriodicStockClosingJournalEntry(store,{...valuation,opening_value:0,opening_by_nature:{},period_start:"2026-01-01",period_end:"2026-12-31"},mapping);
+  assert.equal(proposal.ok,true,proposal.errors?.join(" "));
+  assert.deepEqual(proposal.entries[0].lines.map(line=>[line.account,line.debit,line.credit]),[
+    ["31",100,0],["6031",0,100],["36",200,0],["736",0,200],
+  ]);
+  const posted=postPeriodicStockClosingJournalEntry(store,{...valuation,opening_value:0,opening_by_nature:{},period_start:"2026-01-01",period_end:"2026-12-31"},mapping);
+  assert.equal(posted.ok,true,posted.errors?.join(" "));
+  assert.equal(store.entries.length,1);
+  assert.equal(postPeriodicStockClosingJournalEntry(store,{...valuation,opening_value:0,opening_by_nature:{},period_start:"2026-01-01",period_end:"2026-12-31"},mapping).duplicate,true);
 });
 
 test("stock intermittent : variation de clôture, sens débit/crédit, idempotence et garde-fous", () => {

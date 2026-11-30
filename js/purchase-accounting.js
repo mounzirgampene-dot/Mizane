@@ -56,6 +56,10 @@ export function buildSupplierInvoiceJournalEntry(store, invoice, accountingMode 
   const rate=Number(config.exchangeRate);
   if (!(rate>0)||!Number.isFinite(rate)) errors.push("Taux de conversion fournisseur invalide.");
   const baseHT=round2(breakdown.totalHT*rate), baseTax=round2(breakdown.totalTax*rate), recoverable=config.taxRecoverable===true&&baseTax>0;
+  if (String(store.settings?.plan || "").toLowerCase() === "cgnc" && recoverable && groups.has("fixed_asset")) {
+    if (groups.has("goods") || groups.has("service")) errors.push("Facture CGNC mixte : la TVA récupérable sur charges (34552) et sur immobilisations (34551) doit être ventilée séparément. La comptabilisation automatique est bloquée pour éviter une imputation erronée.");
+    else mapping.inputVat = "34551";
+  }
   const inputVat=recoverable?requireAccount("inputVat","asset","de TVA récupérable (actif)"):"";
   if (errors.length) return {ok:false,errors:[...new Set(errors)],entries:[]};
   const reference="ACHAT FOURNISSEUR "+String(invoice.number||invoice.id);

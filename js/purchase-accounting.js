@@ -21,6 +21,7 @@ export function buildSupplierInvoiceJournalEntry(store, invoice, accountingMode 
     if (String(mapping.stock || "") === "314") mapping.stock = "3111";
     if (String(mapping.purchases || "") === "611") mapping.purchases = "6111";
     if (String(mapping.inputVat || "") === "4456") mapping.inputVat = "34552";
+    if (!String(mapping.inputVatFixedAssets || "").trim()) mapping.inputVatFixedAssets = "34551";
   }
   const breakdown = supplierInvoiceTaxBreakdown(invoice);
   errors.push(...breakdown.errors);
@@ -35,7 +36,7 @@ export function buildSupplierInvoiceJournalEntry(store, invoice, accountingMode 
     if (key==="purchases") return code.startsWith("6") && /(achat|charge)/.test(label);
     if (key==="services") return code.startsWith("6") && /(service|honoraire|charge|prestation)/.test(label);
     if (key==="fixedAssets") return code.startsWith("2") && /(immobil|matériel|terrain|construction|équipement)/.test(label);
-    if (key==="inputVat") return /(tva.*(récupérable|déductible|acquisition|achats)|taxe.*récupérable|impôt.*récupérable)/.test(label);
+    if (key==="inputVat" || key==="inputVatFixedAssets") return /(tva.*(récupérable|déductible|acquisition|achats)|taxe.*récupérable|impôt.*récupérable)/.test(label);
     return true;
   };
   const requireAccount = (key,type,label) => {
@@ -56,7 +57,10 @@ export function buildSupplierInvoiceJournalEntry(store, invoice, accountingMode 
   const rate=Number(config.exchangeRate);
   if (!(rate>0)||!Number.isFinite(rate)) errors.push("Taux de conversion fournisseur invalide.");
   const baseHT=round2(breakdown.totalHT*rate), baseTax=round2(breakdown.totalTax*rate), recoverable=config.taxRecoverable===true&&baseTax>0;
-  const inputVat=recoverable?requireAccount("inputVat","asset","de TVA récupérable (actif)"):"";
+  const fixedAssetTax=recoverable?round2((categoryTaxes.get("fixed_asset")||0)*rate):0;
+  const operatingTax=recoverable?round2(baseTax-fixedAssetTax):0;
+  const inputVat=operatingTax>0?requireAccount("inputVat","asset","de TVA récupérable sur charges (actif)"):"";
+  const inputVatFixedAssets=fixedAssetTax>0?requireAccount("inputVatFixedAssets","asset","de TVA récupérable sur immobilisations (actif)"):"";
   if (errors.length) return {ok:false,errors:[...new Set(errors)],entries:[]};
   const reference="ACHAT FOURNISSEUR "+String(invoice.number||invoice.id);
   if ((store.entries||[]).some(entry=>entry.reference===reference)) return {ok:false,errors:["Cette facture fournisseur possède déjà une écriture comptable."],entries:[]};
@@ -70,7 +74,8 @@ export function buildSupplierInvoiceJournalEntry(store, invoice, accountingMode 
     allocatedTax=round2(allocatedTax+taxShare);
     debitLines.push({account:groupAccounts[category],label:(category==="goods"?(accountingMode==="periodic"?"Achats":"Entrée en stock"):category==="service"?"Prestations de services":"Immobilisations")+" — "+invoice.number,third:"",debit:round2(baseAmount+taxShare),credit:0});
   });
-  if (recoverable) debitLines.push({account:inputVat,label:"TVA récupérable — "+invoice.number,third:"",debit:baseTax,credit:0});
+  if (operatingTax>0) debitLines.push({account:inputVat,label:"TVA récupérable sur charges — "+invoice.number,third:"",debit:operatingTax,credit:0});
+  if (fixedAssetTax>0) debitLines.push({account:inputVatFixedAssets,label:"TVA récupérable sur immobilisations — "+invoice.number,third:"",debit:fixedAssetTax,credit:0});
   const payable=round2(baseHT+baseTax);
   const entry={date:invoice.date,journal:"ACH",reference,lines:[...debitLines,{account:supplier,label:"Dette fournisseur — "+invoice.number,third:String(invoice.supplierName||""),debit:0,credit:payable}]};
   const validation=validateEntry(store,entry);

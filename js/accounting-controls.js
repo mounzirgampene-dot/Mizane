@@ -58,13 +58,23 @@ export function buildAccountingControlReport(store, options = {}) {
         add("compte_inconnu", "critical", entry, "Ligne " + (index + 1) + " : compte « " + (code || "vide") + " » absent du plan actif.", { account: code });
         continue;
       }
-      const debit = Number(line?.debit) || 0, credit = Number(line?.credit) || 0;
+      const rawDebit = line?.debit === "" || line?.debit == null ? 0 : Number(line.debit);
+      const rawCredit = line?.credit === "" || line?.credit == null ? 0 : Number(line.credit);
+      if (!Number.isFinite(rawDebit) || !Number.isFinite(rawCredit)) {
+        add("montant_invalide", "critical", entry, "Ligne " + (index + 1) + " : débit ou crédit non numérique.", { account: code });
+        continue;
+      }
+      const debit = rawDebit, credit = rawCredit;
+      if (Math.abs(debit) > 999999999999 || Math.abs(credit) > 999999999999) {
+        add("montant_trop_eleve", "critical", entry, "Ligne " + (index + 1) + " : montant supérieur à la limite autorisée.", { account: code });
+      }
       if (inRange) {
         const row = accountMovements.get(code) || { code, debit: 0, credit: 0, type: accountType(store, code) };
         row.debit += debit;
         row.credit += credit;
         accountMovements.set(code, row);
       }
+      if (debit === 0 && credit === 0) add("montant_nul", "critical", entry, "Ligne " + (index + 1) + " : débit et crédit sont nuls.", { account: code });
       if (debit > 0 && credit > 0) add("double_sens", "critical", entry, "Ligne " + (index + 1) + " : débit et crédit sont renseignés simultanément.", { account: code });
       if (debit < 0 || credit < 0) add("montant_negatif", "critical", entry, "Ligne " + (index + 1) + " : montant négatif détecté.", { account: code });
       if (!String(line?.label || "").trim()) add("libelle_absent", "info", entry, "Ligne " + (index + 1) + " sans libellé explicatif.", { account: code });

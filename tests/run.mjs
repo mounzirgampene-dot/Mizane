@@ -2505,7 +2505,7 @@ test("SYSCOHADA : achats ventilés par nature de stock et comptes de TVA dédié
   assert.deepEqual(periodic.entries[0].lines.slice(0,3).map(line=>line.account),["601","602","604"]);
   const unsupportedPeriodic=buildSupplierInvoiceJournalEntry(store,{...invoice,number:"FAF-SYS-PER-BLOCK",accounting:{...invoice.accounting,taxRecoverable:false}},"periodic");
   assert.equal(unsupportedPeriodic.ok,false,"la comptabilité périodique doit refuser les natures sans compte d'achat explicite");
-  assert.match(purchasesUiSource,/stockType:item\?\.type/);
+  assert.match(purchasesUiSource,/stockType:\["goods","raw","consumable","semi","finished"\]\.includes\(item\?\.type\)/);
 });
 
 test("achats : TVA multi-taux calculée par ligne et comptabilisée sans écart", () => {

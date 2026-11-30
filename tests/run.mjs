@@ -2333,6 +2333,9 @@ test("stock intermittent : valorisation locale historique, transferts neutres et
 test("stock intermittent : comptes automatiques par plan comptable", () => {
   const syscohada=suggestStockAccounts("syscohada",allAccounts("syscohada"));
   assert.deepEqual([syscohada.inventory,syscohada.stockVariation,syscohada.stockVariationType],["31","603","expense"]);
+  assert.deepEqual(syscohada.inventoryByNature,{goods:"31",raw:"32",consumable:"33",semi:"37",finished:"36"});
+  assert.deepEqual(syscohada.stockVariationByNature,{goods:"6031",raw:"6032",consumable:"6033",semi:"737",finished:"736"});
+  assert.deepEqual(suggestStockAccounts("SYSCOHADA",allAccounts("syscohada")).inventoryByNature,syscohada.inventoryByNature);
   const pcg=suggestStockAccounts("pcg",allAccounts("pcg"));
   assert.deepEqual([pcg.inventory,pcg.stockVariation,pcg.stockVariationType],["37","713","income"]);
   const nct=suggestStockAccounts("nct",allAccounts("nct"));

@@ -250,7 +250,6 @@ export const SYSCOHADA = {
     ["737", "Variations des stocks de produits intermédiaires et résiduels", "income"],
     ["73", "Variation des stocks de biens et de services produits", "income"],
     ["751", "Redevances pour concessions, brevets, licences", "income"],
-    ["781", "Transferts de charges d’exploitation", "income"],
     ["771", "Intérêts de prêts", "income"],
     ["772", "Revenus des titres", "income"],
     ["773", "Escomptes obtenus", "income"],

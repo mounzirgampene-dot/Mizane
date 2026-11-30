@@ -2140,6 +2140,34 @@ test("achats : facture fournisseur comptabilisée selon le mode de stock, la tax
   assert.equal(blocked.ok,false);
   assert.equal(store.entries.length,1,"une période clôturée ne doit laisser aucune écriture partielle");
 });
+
+test("SYSCOHADA : factures fournisseurs ventilées par nature et TVA récupérable", () => {
+  const store=newStore(); store.settings.plan="syscohada"; buildAccountCache(store,allAccounts("syscohada"));
+  const invoice={id:880,type:"invoice",number:"ACH-NATURE-880",date:"2026-11-30",supplierName:"Fournisseur SYSCOHADA",total:175,
+    lines:[
+      {lineType:"goods",stockType:"goods",amount:100,taxRate:20},
+      {lineType:"goods",stockType:"raw",amount:50,taxRate:10},
+      {lineType:"goods",stockType:"consumable",amount:25,taxRate:0},
+    ],
+    accounting:{exchangeRate:1,taxRecoverable:true,accounts:{
+      supplier:"401",stock:"31",purchases:"601",
+      stockByNature:{goods:"31",raw:"32",consumable:"33"},
+      purchasesByNature:{goods:"601",raw:"602",consumable:"604"},
+      inputVatByNature:{goods:"4452",raw:"4452",consumable:"4452"},
+    }},
+  };
+  const perpetual=buildSupplierInvoiceJournalEntry(store,invoice,"perpetual");
+  assert.equal(perpetual.ok,true,perpetual.errors?.join(" "));
+  assert.deepEqual(perpetual.entries[0].lines.map(line=>[line.account,line.debit,line.credit]),[
+    ["31",100,0],["32",50,0],["33",25,0],["4452",25,0],["401",0,200],
+  ]);
+  const periodic=buildSupplierInvoiceJournalEntry(store,{...invoice,number:"ACH-NATURE-881",accounting:{...invoice.accounting,taxRecoverable:false}},"periodic");
+  assert.equal(periodic.ok,true,periodic.errors?.join(" "));
+  assert.deepEqual(periodic.entries[0].lines.map(line=>[line.account,line.debit,line.credit]),[
+    ["601",100,0],["602",50,0],["604",25,0],["401",0,175],
+  ]);
+});
+
 test("achats : validation fournisseur exige les imputations et prépare la comptabilisation avant réception", () => {
   assert.match(purchasesUiSource,/pd-account-supplier/);
   assert.match(purchasesUiSource,/pd-account-stock/);

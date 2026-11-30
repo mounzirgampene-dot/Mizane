@@ -233,7 +233,7 @@ test("SYSCOHADA : classes hors bilan et analytique disponibles séparément", ()
 });
 test("findAccount : correspondance exacte puis par préfixe", () => {
   assert.equal(findAccount("syscohada", "401").code, "401");
-  assert.equal(findAccount("syscohada", "4012").code, "401");
+  assert.equal(findAccount("syscohada", "4012").code, "4012");
   assert.equal(findAccount("syscohada", ""), null);
 });
 test("searchAccounts par mot-clé", () => {

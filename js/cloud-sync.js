@@ -44,7 +44,7 @@ export async function getCurrentCompanyRole() {
 
 export function syncCloudIfReady() {
   if (activeSync) return activeSync;
-  activeSync = (async () => {
+  const runSync = async () => {
     const companyId = localStorage.getItem(ACTIVE_COMPANY_KEY);
     if (!companyId) return { skipped: true, reason: "no-company" };
 
@@ -127,7 +127,12 @@ export function syncCloudIfReady() {
     };
     window.dispatchEvent(new CustomEvent("mizane:cloud-synced", { detail: result }));
     return result;
-  })().finally(() => {
+  };
+  const locks = globalThis.navigator?.locks;
+  const syncTask = typeof locks?.request === "function"
+    ? locks.request("mizane-cloud-sync", { mode: "exclusive" }, runSync)
+    : runSync();
+  activeSync = Promise.resolve(syncTask).finally(() => {
     activeSync = null;
   });
   return activeSync;

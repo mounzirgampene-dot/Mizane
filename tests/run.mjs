@@ -79,6 +79,7 @@ const opsUiSource = readFileSync(new URL("../js/views/ops.js", import.meta.url),
 const stockPeriodicValuationMigration = readFileSync(new URL("../supabase/migrations/20261125060451_stock_periodic_inventory_valuation.sql", import.meta.url), "utf8");
 const stockPeriodicValuationHardeningMigration = readFileSync(new URL("../supabase/migrations/20261125060559_stock_periodic_inventory_valuation_hardening.sql", import.meta.url), "utf8");
 const stockPeriodicValuationSecurityMigration = readFileSync(new URL("../supabase/migrations/20261125060730_stock_periodic_inventory_function_security.sql", import.meta.url), "utf8");
+const stockPeriodicValuationNatureMigration = readFileSync(new URL("../supabase/migrations/20261130185525_stock_period_valuation_by_product_nature.sql", import.meta.url), "utf8");
 const reportsUiSource = readFileSync(new URL("../js/views/reports.js", import.meta.url), "utf8");
 const financialUiSource = readFileSync(new URL("../js/views/financial.js", import.meta.url), "utf8");
 const purchasesUiSource = readFileSync(new URL("../js/purchases.js", import.meta.url), "utf8");
@@ -2421,6 +2422,12 @@ test("stock intermittent : valorisation serveur exhaustive et intégration dans 
   assert.match(stockPeriodicValuationSecurityMigration,/private\.stock_period_valuation_impl/);
   assert.match(stockPeriodicValuationSecurityMigration,/security invoker/i);
   assert.match(stockPeriodicValuationSecurityMigration,/grant execute[\s\S]*to authenticated/i);
+  assert.match(stockPeriodicValuationNatureMigration,/left join public\.stock_products/);
+  assert.match(stockPeriodicValuationNatureMigration,/'opening_by_nature'/);
+  assert.match(stockPeriodicValuationNatureMigration,/'closing_by_nature'/);
+  assert.match(stockPeriodicValuationNatureMigration,/private\.stock_assert_writer/);
+  assert.match(stockPeriodicValuationNatureMigration,/revoke all[\s\S]*from public,anon/i);
+  assert.doesNotMatch(stockPeriodicValuationNatureMigration,/limit\s+500/i);
   assert.match(stockCloudSource,/stock_period_valuation/);
   assert.match(opsUiSource,/postPeriodicStockAdjustment/);
   assert.match(opsUiSource,/readCloudStockPeriodValuation/);

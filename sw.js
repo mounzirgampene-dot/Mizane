@@ -1,5 +1,5 @@
 // MIZANE — Service worker : cache hors-ligne.
-const CACHE = "mizane-v158";
+const CACHE = "mizane-v159";
 const ASSETS = [
   "./",
   "index.html",

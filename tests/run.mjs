@@ -2279,7 +2279,10 @@ test("stock : file d’attente comptable synchronisée, motif obligatoire et rep
   assert.match(stockUiSource,/queueStockAccountingOperation/);
   assert.match(stockUiSource,/retryPendingStockAccountingOperations/);
   assert.match(billingUiSource,/stockAdjustmentGain/);
-  assert.match(billingUiSource,/stockAdjustmentLoss/);\n  assert.match(billingUiSource,/inventoryByNature/);\n  assert.match(billingUiSource,/cogsByNature/);\n  assert.match(billingUiSource,/stockType:stockProduct\?\.product_type/);
+  assert.match(billingUiSource,/stockAdjustmentLoss/);
+  assert.match(billingUiSource,/inventoryByNature/);
+  assert.match(billingUiSource,/cogsByNature/);
+  assert.match(billingUiSource,/stockType:stockProduct\?\.product_type/);
   assert.match(billingUiSource,/retryPendingStockAccountingOperations/);
 });
 

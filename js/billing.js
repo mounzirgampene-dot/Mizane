@@ -53,6 +53,17 @@ const getBilling = () => {
   const availableAccounts = [...planAccounts, ...(store.settings.customAccounts || [])];
   const suggestedAccounts = suggestBillingAccounts(store.settings.plan, availableAccounts);
   const suggestedStockAccounts = suggestStockAccounts(store.settings.plan, availableAccounts);
+  if (String(store.settings.plan || "").toLowerCase() === "cgnc" && Number(settings.cgncStockAccountsVersion || 0) < 2) {
+    const mapping = settings.accountingAccounts || {};
+    if (String(mapping.inventory || "") === "314") mapping.inventory = "3111";
+    if (String(mapping.stockVariation || "") === "713") mapping.stockVariation = "6114";
+    if (String(mapping.cash || "") === "516") mapping.cash = "5161";
+    if (String(mapping.customer || "") === "4421") mapping.customer = "3421";
+    if (String(mapping.revenue || "") === "711") mapping.revenue = "7111";
+    if (String(mapping.fxLoss || "") === "675") mapping.fxLoss = "633";
+    settings.accountingAccounts = mapping;
+    settings.cgncStockAccountsVersion = 2;
+  }
   if (!settings.accountingAccounts) settings.accountingAccounts = { ...suggestedAccounts, inventory:suggestedStockAccounts.inventory, cogs:suggestedStockAccounts.cogs, stockVariation:suggestedStockAccounts.stockVariation };
   else for (const key of ["customer", "revenue", "tax", "bank", "cash", "fxGain", "fxLoss", "inventory", "cogs", "stockConsumption", "stockLoss", "stockAdjustmentGain", "stockAdjustmentLoss", "stockVariation"]) {
     const code = settings.accountingAccounts[key];

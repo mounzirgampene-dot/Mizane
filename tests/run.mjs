@@ -2253,6 +2253,24 @@ test("stock : sorties manuelles et écarts d’inventaire sont comptabilisés se
   assert.equal(store.entries.length,1);
 });
 
+test("SYSCOHADA : sorties manuelles ventilent le compte de stock par nature", () => {
+  const store=newStore();
+  store.settings.plan="syscohada";
+  buildAccountCache(store,allAccounts("syscohada"));
+  const mapping={stockConsumption:"6057",inventoryByNature:{goods:"31",finished:"36"}};
+  const document={id:"doc-nature-issue",operation_uid:"uid-nature-issue",document_type:"issue",source_type:"manual_stock",document_date:"2026-11-30",reference:"SORTIE-NATURE"};
+  const movements=[
+    {document_id:document.id,product_id:1,quantity_delta:-1,value_delta:-50,movement_date:"2026-11-30"},
+    {document_id:document.id,product_id:2,quantity_delta:-1,value_delta:-100,movement_date:"2026-11-30"},
+  ];
+  const products=[{id:1,product_type:"goods"},{id:2,product_type:"finished"}];
+  const proposal=buildStockOperationJournalEntry(store,document,movements,mapping,"perpetual","internal_consumption",products);
+  assert.equal(proposal.ok,true,proposal.errors?.join(" "));
+  assert.deepEqual(proposal.entries[0].lines.map(line=>[line.account,line.debit,line.credit]),[
+    ["6057",150,0],["31",0,50],["36",0,100],
+  ]);
+});
+
 test("stock : file d’attente comptable synchronisée, motif obligatoire et reprise automatique", () => {
   assert.match(billingSyncSource,/pendingStockAccountingOperations/);
   assert.match(billingSyncSource,/stockOperations\.set/);
@@ -2261,7 +2279,7 @@ test("stock : file d’attente comptable synchronisée, motif obligatoire et rep
   assert.match(stockUiSource,/queueStockAccountingOperation/);
   assert.match(stockUiSource,/retryPendingStockAccountingOperations/);
   assert.match(billingUiSource,/stockAdjustmentGain/);
-  assert.match(billingUiSource,/stockAdjustmentLoss/);
+  assert.match(billingUiSource,/stockAdjustmentLoss/);\n  assert.match(billingUiSource,/inventoryByNature/);\n  assert.match(billingUiSource,/cogsByNature/);\n  assert.match(billingUiSource,/stockType:stockProduct\?\.product_type/);
   assert.match(billingUiSource,/retryPendingStockAccountingOperations/);
 });
 

@@ -24,7 +24,7 @@ import { periodControls, previousYearRange, comparisonTable } from "../js/report
 import { validateBackup } from "../js/db.js";
 import { bindCompanyStorage, getCompanyStorageStatus } from "../js/company-storage.js";
 import { invokeWithRetry as invokeBillingWithRetry, syncBilling } from "../js/billing-sync.js";
-import { buildFullCreditNoteJournalEntry, buildCreditNoteJournalEntry, buildCreditNoteRefundJournalEntry, postBillingJournalEntriesAtomically, suggestStockAccounts } from "../js/billing-accounting.js";
+import { buildFullCreditNoteJournalEntry, buildCreditNoteJournalEntry, buildCreditNoteRefundJournalEntry, postBillingJournalEntriesAtomically, suggestBillingAccounts, suggestStockAccounts } from "../js/billing-accounting.js";
 import { calculateOutstandingBase } from "../js/billing-core.js";
 import { getStock, addProduct, addWarehouse, postStockMovement, productBalance, stockBalance, stockValuation } from "../js/stock-core.js";
 import { planSupplierInvoiceReceiptAllocation } from "../js/purchase-receipts.js";
@@ -2250,7 +2250,18 @@ test("stock intermittent : comptes automatiques par plan comptable", () => {
   const nct=suggestStockAccounts("nct",allAccounts("nct"));
   assert.deepEqual([nct.inventory,nct.stockVariation,nct.stockVariationType],["34","713","income"]);
   const cgnc=suggestStockAccounts("cgnc",allAccounts("cgnc"));
-  assert.deepEqual([cgnc.inventory,cgnc.stockVariation,cgnc.stockVariationType],["314","713","income"]);
+  assert.deepEqual([cgnc.inventory,cgnc.stockVariation,cgnc.stockVariationType,cgnc.cogs],["3111","6114","expense","6114"]);
+  const cgncBilling=suggestBillingAccounts("cgnc",allAccounts("cgnc"));
+  assert.deepEqual([cgncBilling.customer,cgncBilling.revenue,cgncBilling.tax,cgncBilling.bank,cgncBilling.cash,cgncBilling.fxLoss,cgncBilling.fxGain],["3421","7111","4455","5141","5161","633","733"]);
+  const cgncAccounts=new Map(allAccounts("cgnc").map(account=>[String(account.code),account.label]));
+  assert.match(cgncAccounts.get("3111"),/Marchandises/);
+  assert.match(cgncAccounts.get("3121"),/Matières premières/);
+  assert.match(cgncAccounts.get("3131"),/Biens en cours/);
+  assert.match(cgncAccounts.get("3141"),/Produits intermédiaires/);
+  assert.match(cgncAccounts.get("3151"),/Produits finis/);
+  assert.match(cgncAccounts.get("6114"),/Variation des stocks de marchandises/);
+  assert.match(cgncAccounts.get("6124"),/Variation des stocks de matières/);
+  assert.match(cgncAccounts.get("7132"),/Variation des stocks de biens produits/);
 });
 
 test("stock intermittent : variation de clôture, sens débit/crédit, idempotence et garde-fous", () => {

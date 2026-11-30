@@ -23,7 +23,7 @@ import { chartModeControls, renderHorizontalBars } from "../js/charts.js";
 import { periodControls, previousYearRange, comparisonTable } from "../js/report-periods.js";
 import { validateBackup } from "../js/db.js";
 import { bindCompanyStorage, getCompanyStorageStatus } from "../js/company-storage.js";
-import { invokeWithRetry as invokeBillingWithRetry } from "../js/billing-sync.js";
+import { invokeWithRetry as invokeBillingWithRetry, syncBilling } from "../js/billing-sync.js";
 import { buildFullCreditNoteJournalEntry, buildCreditNoteJournalEntry, buildCreditNoteRefundJournalEntry, postBillingJournalEntriesAtomically, suggestStockAccounts } from "../js/billing-accounting.js";
 import { calculateOutstandingBase } from "../js/billing-core.js";
 import { getStock, addProduct, addWarehouse, postStockMovement, productBalance, stockBalance, stockValuation } from "../js/stock-core.js";
@@ -899,6 +899,47 @@ await testAsync("facturation : une exception réseau temporaire est retentée", 
   }, { maxAttempts: 3, baseDelayMs: 0 });
   assert.equal(attempts, 2);
   assert.equal(result.data.ok, true);
+});
+
+await testAsync("facturation : une modification locale concurrente bloque le pull et conserve l'ancien shadow", async () => {
+  const previousStorage = globalThis.localStorage;
+  const storage = memoryStorage();
+  const companyId = "company-sync-race";
+  const billing = { documents: [], pendingStockAccountingOperations: [], settings: {}, nextId: 1, nextPaymentId: 1 };
+  let remoteVersion = 1;
+  let mutateDuringRead = false;
+  const client = { functions: { invoke: async (_name, { body }) => {
+    if (body.action !== "read") throw new Error("Action inattendue dans le test.");
+    if (mutateDuringRead) {
+      storage.setItem("mizane_v1", JSON.stringify({ concurrentEdit: true }));
+      mutateDuringRead = false;
+    }
+    return { data: { company_id: companyId, data: billing, sync_version: remoteVersion }, error: null };
+  } } };
+  try {
+    globalThis.localStorage = storage;
+    await syncBilling(client, companyId, "admin", billing);
+    const shadowKey = "mizane_billing_sync_shadow_v1:" + companyId;
+    const originalShadow = storage.getItem(shadowKey);
+    assert.equal(JSON.parse(originalShadow).sync_version, 1);
+    const expectedLocal = JSON.stringify({ billing });
+    storage.setItem("mizane_v1", expectedLocal);
+    remoteVersion = 2;
+    mutateDuringRead = true;
+    await assert.rejects(
+      syncBilling(client, companyId, "admin", billing, {
+        assertLocalUnchanged: () => {
+          if (storage.getItem("mizane_v1") !== expectedLocal) throw new Error("Modification locale concurrente détectée.");
+        },
+      }),
+      /Modification locale concurrente détectée/
+    );
+    assert.equal(storage.getItem(shadowKey), originalShadow, "le curseur cloud ne doit pas avancer sans installer les données");
+    assert.deepEqual(JSON.parse(storage.getItem("mizane_v1")), { concurrentEdit: true });
+  } finally {
+    if (previousStorage === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = previousStorage;
+  }
 });
 
 function memoryStorage() {

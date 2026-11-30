@@ -31,7 +31,7 @@ export function suggestBillingAccounts(planId, accounts = []) {
 }
 
 const STOCK_ACCOUNT_DEFAULTS = {
-  syscohada: { inventory:"311", stockVariation:"6031", stockVariationType:"expense" },
+  syscohada: { inventory:"311", cogs:"6031", stockVariation:"6031", stockVariationType:"expense" },
   pcg: { inventory:"37", stockVariation:"713", stockVariationType:"income" },
   nct: { inventory:"34", stockVariation:"713", stockVariationType:"income" },
   cgnc: { inventory:"3111", cogs:"6114", stockVariation:"6114", stockVariationType:"expense" },

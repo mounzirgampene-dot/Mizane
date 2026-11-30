@@ -10,8 +10,11 @@ const DEFAULT_CODES = {
   cgnc: { customer: ["3421"], revenue: ["7111"], tax: ["4455"], bank: ["5141"], cash: ["5161"], fxGain: ["733"], fxLoss: ["633"] },
 };
 
+const SYSCOHADA_REVENUE_BY_NATURE = { goods:"701", finished:"702", semi:"703" };
+
 export function suggestBillingAccounts(planId, accounts = []) {
-  const defaults = DEFAULT_CODES[planId] || DEFAULT_CODES.syscohada;
+  const normalizedPlan = String(planId || "syscohada").toLowerCase();
+  const defaults = DEFAULT_CODES[normalizedPlan] || DEFAULT_CODES.syscohada;
   const choose = (codes, type) => {
     for (const code of codes) {
       const exact = accounts.find(account => String(account.code) === code && account.type === type);
@@ -27,6 +30,9 @@ export function suggestBillingAccounts(planId, accounts = []) {
     cash: choose(defaults.cash, "asset"),
     fxGain: defaults.fxGain.map(code => accounts.find(account => String(account.code) === code && account.type === "income")?.code).find(Boolean) || "",
     fxLoss: defaults.fxLoss.map(code => accounts.find(account => String(account.code) === code && account.type === "expense")?.code).find(Boolean) || "",
+    revenueByNature: normalizedPlan === "syscohada"
+      ? Object.fromEntries(Object.entries(SYSCOHADA_REVENUE_BY_NATURE).map(([nature, code]) => [nature, accounts.find(account => String(account.code) === code && account.type === "income")?.code || ""]).filter(([, code]) => code))
+      : {},
   };
 }
 
@@ -66,6 +72,57 @@ function accountExists(accounts, code, type) {
   return accounts.some(account => String(account.code) === String(code) && account.type === type);
 }
 
+
+const STOCK_REVENUE_NATURES = new Set(["goods", "raw", "consumable", "semi", "finished"]);
+
+function buildRevenueLines(store, invoice, sourceLines, mapping, baseAmount, label, side) {
+  const accounts = [
+    ...(store.__accountCache ? Object.entries(store.__accountCache).map(([code, value]) => ({ code, ...value })) : []),
+    ...((store.settings && store.settings.customAccounts) || []),
+  ];
+  const unique = [...new Map(accounts.map(account => [String(account.code), account])).values()];
+  const errors = [];
+  const groups = new Map();
+  for (const [index, line] of (sourceLines || []).entries()) {
+    const sourceIndex = Number.isInteger(Number(line.sourceLineIndex)) ? Number(line.sourceLineIndex) : index;
+    const source = invoice?.lines?.[sourceIndex] || {};
+    const nature = STOCK_REVENUE_NATURES.has(line.stockType) ? line.stockType
+      : STOCK_REVENUE_NATURES.has(source.stockType) ? source.stockType : "";
+    const configured = nature ? mapping.revenueByNature?.[nature] : "";
+    const code = String(configured || mapping.revenue || "").trim();
+    if (!code || !accountExists(unique, code, "income")) {
+      errors.push("Compte de ventes " + (nature || "générique") + " non configuré ou incompatible avec le plan.");
+      continue;
+    }
+    const amount = Number(line.quantity || 0) * Number(line.unitPrice || 0);
+    if (!(amount >= 0) || !Number.isFinite(amount)) {
+      errors.push("Montant de ligne de vente invalide.");
+      continue;
+    }
+    if (amount === 0) continue;
+    const current = groups.get(code) || { amount: 0, label: nature ? "Ventes " + nature : "Ventes" };
+    current.amount += amount;
+    groups.set(code, current);
+  }
+  if (errors.length) return { lines: [], errors };
+  const entries = [...groups.entries()];
+  const totalRaw = entries.reduce((sum, [, group]) => sum + group.amount, 0);
+  if (!entries.length || !(totalRaw > 0)) {
+    const fallback = String(mapping.revenue || "").trim();
+    if (!fallback || !accountExists(unique, fallback, "income")) return { lines: [], errors: ["Compte de ventes générique non configuré ou incompatible avec le plan."] };
+    return { lines: [{ account: fallback, label: label + " — " + invoice.number, third: "", debit: side === "debit" ? baseAmount : 0, credit: side === "credit" ? baseAmount : 0 }], errors: [] };
+  }
+  let allocated = 0;
+  return {
+    errors: [],
+    lines: entries.map(([code, group], index) => {
+      const amount = index === entries.length - 1 ? round2(baseAmount - allocated) : round2(baseAmount * group.amount / totalRaw);
+      allocated = round2(allocated + amount);
+      return { account: code, label: group.label + " — " + invoice.number, third: "", debit: side === "debit" ? amount : 0, credit: side === "credit" ? amount : 0 };
+    }).filter(line => (line.debit || line.credit) > 0),
+  };
+}
+
 function thirdName(store, customerName) {
   const match = (store.thirds || []).find(third =>
     String(third.name || "").trim().toLocaleLowerCase() === String(customerName || "").trim().toLocaleLowerCase()
@@ -93,7 +150,6 @@ export function buildBillingJournalEntries(store, invoice, mapping = {}) {
   };
 
   const customer = requireAccount("customer", "asset", "client");
-  const revenue = requireAccount("revenue", "income", "de produits");
   const total = calculateBillingTotals(invoice.lines || []);
   const baseTotal = round2(total.ttc * Number(invoice.exchangeRate || 0));
   const baseTax = round2(total.tax * Number(invoice.exchangeRate || 0));
@@ -102,6 +158,8 @@ export function buildBillingJournalEntries(store, invoice, mapping = {}) {
   if (total.tax > 0) tax = requireAccount("tax", "liability", "de taxe collectée");
   if (!(Number(invoice.exchangeRate) > 0) || !Number.isFinite(Number(invoice.exchangeRate))) errors.push("Taux de conversion de la facture invalide.");
   if (!(baseTotal > 0)) errors.push("Le total de la facture doit être positif pour être comptabilisé.");
+  const revenueResult = buildRevenueLines(store, invoice, invoice.lines || [], mapping, baseRevenue, "Vente", "credit");
+  errors.push(...revenueResult.errors);
 
   const existingEntries = store.entries || [];
   const existing = new Set(existingEntries.map(entry => String(entry.reference || "")));
@@ -113,7 +171,7 @@ export function buildBillingJournalEntries(store, invoice, mapping = {}) {
   if (!existing.has(invoiceReference)) {
     const lines = [
       { account: customer, label: "Créance client — " + invoice.number, third: thirdName(store, invoice.customerName), debit: baseTotal, credit: 0 },
-      { account: revenue, label: "Vente — " + invoice.number, third: "", debit: 0, credit: baseRevenue },
+      ...revenueResult.lines,
     ];
     if (baseTax > 0) lines.push({ account: tax, label: "Taxe collectée — " + invoice.number, third: "", debit: 0, credit: baseTax });
     entries.push({ date: invoice.date, journal: "VTE", reference: invoiceReference, lines });
@@ -216,7 +274,6 @@ export function buildCreditNoteJournalEntry(store, invoice, creditNote, mapping 
     return code;
   };
   const customer=requireAccount("customer","asset","client");
-  const revenue=requireAccount("revenue","income","de produits");
   const total=calculateBillingTotals(creditNote.lines||[]);
   const rate=Number(invoice.exchangeRate);
   if(!(rate>0)||!Number.isFinite(rate)) errors.push("Taux de conversion de la facture invalide.");
@@ -224,10 +281,12 @@ export function buildCreditNoteJournalEntry(store, invoice, creditNote, mapping 
   let tax="";
   if(baseTax>0) tax=requireAccount("tax","liability","de taxe collectée");
   if(!(baseTotal>0)) errors.push("Le montant de l'avoir doit être positif.");
+  const revenueResult=buildRevenueLines(store,invoice,creditNote.lines||[],mapping,baseRevenue,"Annulation des produits","debit");
+  errors.push(...revenueResult.errors);
   if(errors.length) return {ok:false,errors:[...new Set(errors)],entries:[]};
   const reference="AVOIR "+String(creditNote.number||creditNote.id);
   if((store.entries||[]).some(entry=>entry.reference===reference)) return {ok:false,errors:["L'écriture de cet avoir existe déjà."],entries:[]};
-  const lines=[{account:revenue,label:"Annulation des produits — avoir "+creditNote.number,third:"",debit:baseRevenue,credit:0}];
+  const lines=[...revenueResult.lines];
   if(baseTax>0) lines.push({account:tax,label:"Annulation de la taxe — avoir "+creditNote.number,third:"",debit:baseTax,credit:0});
   lines.push({account:customer,label:"Avoir client — "+creditNote.number,third:thirdName(store,invoice.customerName),debit:0,credit:baseTotal});
   const entry={date:creditNote.date,journal:"VTE",reference,lines};
@@ -305,7 +364,6 @@ export function buildFullCreditNoteJournalEntry(store, invoice, creditNote, mapp
     return code;
   };
   const customer = requireAccount("customer", "asset", "client");
-  const revenue = requireAccount("revenue", "income", "de produits");
   const total = calculateBillingTotals(invoice.lines || []);
   const rate = Number(invoice.exchangeRate);
   if (!(rate > 0) || !Number.isFinite(rate)) errors.push("Taux de conversion de la facture invalide.");
@@ -315,14 +373,14 @@ export function buildFullCreditNoteJournalEntry(store, invoice, creditNote, mapp
   let tax = "";
   if (baseTax > 0) tax = requireAccount("tax", "liability", "de taxe collectée");
   if (!(baseTotal > 0)) errors.push("Le total de l'avoir doit être positif.");
+  const revenueResult = buildRevenueLines(store,invoice,invoice.lines || [],mapping,baseRevenue,"Annulation des produits","debit");
+  errors.push(...revenueResult.errors);
   if (errors.length) return { ok: false, errors: [...new Set(errors)], entries: [] };
   const reference = "AVOIR " + String(creditNote.number || creditNote.id);
   if ((store.entries || []).some(entry => entry.reference === reference)) {
     return { ok: false, errors: ["L'écriture de cet avoir existe déjà."], entries: [] };
   }
-  const lines = [
-    { account: revenue, label: "Annulation des produits — avoir " + creditNote.number, third: "", debit: baseRevenue, credit: 0 },
-  ];
+  const lines = [...revenueResult.lines];
   if (baseTax > 0) lines.push({ account: tax, label: "Annulation de la taxe — avoir " + creditNote.number, third: "", debit: baseTax, credit: 0 });
   lines.push({ account: customer, label: "Avoir client — " + creditNote.number, third: thirdName(store, invoice.customerName), debit: 0, credit: baseTotal });
   const entry = { date: creditNote.date, journal: "VTE", reference, lines };

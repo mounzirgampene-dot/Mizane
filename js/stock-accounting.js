@@ -80,7 +80,7 @@ export function buildSalesStockCostJournalEntry(targetStore, document, movements
 
 const ISSUE_REASONS = new Set(["internal_consumption","damage","loss","theft","expiry","other"]);
 
-export function buildStockOperationJournalEntry(targetStore, document, movements, mapping = {}, accountingMode = "perpetual", reasonCode = "other") {
+export function buildStockOperationJournalEntry(targetStore, document, movements, mapping = {}, accountingMode = "perpetual", reasonCode = "other", products = []) {
   const sourceType = String(document?.source_type || "");
   const documentType = String(document?.document_type || "");
   if (accountingMode === "periodic") return {ok:true,skipped:true,entries:[],errors:[]};
@@ -101,8 +101,24 @@ export function buildStockOperationJournalEntry(targetStore, document, movements
   const existing = existingReference(targetStore,reference);
   if(existing) return {ok:true,duplicate:true,entries:[],reference,existing};
   const accounts=accountsFor(targetStore);
-  const inventory=requireAccount(accounts,mapping.inventory,"asset","stock");
-  if(!inventory) return {ok:false,entries:[],errors:["Configurez un compte de stock (actif) dans les paramètres de facturation."]};
+  const productMap=new Map((products||[]).map(product=>[String(product.id??product.product_id),product]));
+  const natureValues=new Map();
+  for(const movement of related){
+    const product=productMap.get(String(movement.product_id??movement.productId))||{};
+    const nature=stockNature(product.product_type||product.type||movement.product_type||movement.stock_type||movement.stockType);
+    const amount=Math.abs(Number(movement.value_delta||0));
+    if(!Number.isFinite(amount))return {ok:false,entries:[],errors:["Une valeur de mouvement de stock est invalide."]};
+    const group=natureValues.get(nature)||{negative:0,positive:0};
+    if(Number(movement.quantity_delta)<0)group.negative=round2(group.negative+amount);
+    if(Number(movement.quantity_delta)>0)group.positive=round2(group.positive+amount);
+    natureValues.set(nature,group);
+  }
+  const syscohada=String(targetStore.settings?.plan||"").toLowerCase()==="syscohada";
+  const inventoryFor=nature=>{
+    const defaults=SYSCOHADA_STOCK_NATURES[nature];
+    const code=mapping.inventoryByNature?.[nature]||(nature==="goods"?mapping.inventory:"")||(syscohada?defaults.inventory:mapping.inventory);
+    return requireAccount(accounts,code,"asset","stock "+nature);
+  };
   const lines=[];
   const add=(account,label,debit,credit)=>{if(debit>0||credit>0)lines.push({account,label,third:"",debit,credit});};
   if(documentType==="issue"){
@@ -113,18 +129,33 @@ export function buildStockOperationJournalEntry(targetStore, document, movements
     if(!expense) return {ok:false,entries:[],errors:[reasonCode==="internal_consumption"?"Configurez le compte de consommation interne (charge).":"Configurez le compte de pertes de stock (charge)."]};
     if(positive>0) return {ok:false,entries:[],errors:["Une sortie manuelle contient un mouvement positif inattendu."]};
     add(expense,expenseLabel+" — "+String(document.reference||document.id),negative,0);
-    add(inventory,"Diminution du stock — "+String(document.reference||document.id),0,negative);
+    for(const [nature,values] of natureValues){
+      if(!values.negative)continue;
+      const inventory=inventoryFor(nature);
+      if(!inventory)return {ok:false,entries:[],errors:["Configurez le compte de stock pour "+SYSCOHADA_STOCK_NATURES[nature].label+"."]};
+      add(inventory,"Diminution du stock — "+SYSCOHADA_STOCK_NATURES[nature].label,0,values.negative);
+    }
   } else {
     if(negative>0){
       const loss=requireAccount(accounts,mapping.stockAdjustmentLoss,"expense","pertes d'inventaire");
       if(!loss) return {ok:false,entries:[],errors:["Configurez le compte de pertes d'inventaire (charge)."]};
       add(loss,"Écart négatif d'inventaire — "+String(document.reference||document.id),negative,0);
-      add(inventory,"Diminution du stock — "+String(document.reference||document.id),0,negative);
+      for(const [nature,values] of natureValues){
+        if(!values.negative)continue;
+        const inventory=inventoryFor(nature);
+        if(!inventory)return {ok:false,entries:[],errors:["Configurez le compte de stock pour "+SYSCOHADA_STOCK_NATURES[nature].label+"."]};
+        add(inventory,"Diminution du stock — "+SYSCOHADA_STOCK_NATURES[nature].label,0,values.negative);
+      }
     }
     if(positive>0){
       const gain=requireAccount(accounts,mapping.stockAdjustmentGain,"income","gains d'inventaire");
       if(!gain) return {ok:false,entries:[],errors:["Configurez le compte de gains d'inventaire (produit)."]};
-      add(inventory,"Augmentation du stock — "+String(document.reference||document.id),positive,0);
+      for(const [nature,values] of natureValues){
+        if(!values.positive)continue;
+        const inventory=inventoryFor(nature);
+        if(!inventory)return {ok:false,entries:[],errors:["Configurez le compte de stock pour "+SYSCOHADA_STOCK_NATURES[nature].label+"."]};
+        add(inventory,"Augmentation du stock — "+SYSCOHADA_STOCK_NATURES[nature].label,values.positive,0);
+      }
       add(gain,"Écart positif d'inventaire — "+String(document.reference||document.id),0,positive);
     }
   }
@@ -134,8 +165,8 @@ export function buildStockOperationJournalEntry(targetStore, document, movements
   return {ok:true,entries:[entry],reference,negative,positive,errors:[]};
 }
 
-export function postStockOperationJournalEntry(targetStore,document,movements,mapping={},accountingMode="perpetual",reasonCode="other"){
-  const proposal=buildStockOperationJournalEntry(targetStore,document,movements,mapping,accountingMode,reasonCode);
+export function postStockOperationJournalEntry(targetStore,document,movements,mapping={},accountingMode="perpetual",reasonCode="other",products=[]){
+  const proposal=buildStockOperationJournalEntry(targetStore,document,movements,mapping,accountingMode,reasonCode,products);
   if(!proposal.ok||proposal.skipped||proposal.duplicate)return {...proposal,created:0};
   const posted=postBillingJournalEntriesAtomically(targetStore,proposal.entries);
   return {...posted,reference:proposal.reference,negative:proposal.negative,positive:proposal.positive};
@@ -174,7 +205,7 @@ export async function retryPendingStockAccountingOperations(targetStore,{company
         operation.lastError="Document de stock non confirmé comme comptabilisé par le serveur.";
         continue;
       }
-      const result=postStockOperationJournalEntry(targetStore,document,stock.movements||[],mapping,stock.settings?.accounting_mode||"perpetual",operation.reasonCode);
+      const result=postStockOperationJournalEntry(targetStore,document,stock.movements||[],mapping,stock.settings?.accounting_mode||"perpetual",operation.reasonCode,stock.products||[]);
       if(result.ok){
         operation.status=result.skipped?"skipped":"posted";
         operation.updatedAt=new Date().toISOString();

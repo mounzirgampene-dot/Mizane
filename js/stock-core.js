@@ -84,14 +84,17 @@ export function addProduct(store, input) {
 function consumeFifo(stock, productId, warehouseId, quantity) {
   let remaining = quantity, cost = 0;
   const layers = stock.layers.filter(l => l.productId === productId && l.warehouseId === warehouseId && l.remaining > 0).sort((a,b) => a.createdAt.localeCompare(b.createdAt));
+  const allocations = [];
   for (const layer of layers) {
     if (remaining <= 0) break;
     const take = Math.min(remaining, layer.remaining);
-    layer.remaining = round(layer.remaining - take);
+    allocations.push({ layer, remaining: round(layer.remaining - take) });
     remaining = round(remaining - take);
     cost = round(cost + take * layer.unitCost);
   }
+  // Ne jamais modifier une couche tant que la sortie complète n'est pas valorisable.
   if (remaining > 0) return { ok: false, error: "Couches FIFO insuffisantes pour cette sortie." };
+  for (const allocation of allocations) allocation.layer.remaining = allocation.remaining;
   return { ok: true, cost };
 }
 export function postStockMovement(store, input) {

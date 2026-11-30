@@ -485,7 +485,10 @@ function configureSupplierAccounting(doc) {
   const current = doc.accounting || {};
   const suggestions = suggestSupplierInvoiceAccounts(store, stockState?.settings?.accountingMode || "perpetual");
   const accounts = { ...suggestions.accounts };
-  for (const [key, value] of Object.entries(current.accounts || {})) if (String(value || "").trim()) accounts[key] = value;
+  for (const [key, value] of Object.entries(current.accounts || {})) {
+    const legacyCgncDefault = suggestions.planId === "cgnc" && ({stock:"314",purchases:"611",inputVat:"4456"})[key] === String(value || "");
+    if (String(value || "").trim() && !legacyCgncDefault) accounts[key] = value;
+  }
   const { box } = modal('<h2>Imputation comptable — ' + esc(doc.number) + '</h2>' +
     '<p class="muted">Suggestions du plan ' + esc(suggestions.planName) + ' ; les comptes déjà enregistrés sont conservés. Vérifiez les comptes proposés avant de sauvegarder.</p>' +
     '<div class="grid cols-2"><div><label>Taux de conversion vers ' + esc(store.settings.currency || "MAD") + '</label><input id="pac-rate" type="number" min="0.000001" step="0.000001" value="' + esc(current.exchangeRate ?? (doc.currency === store.settings.currency ? 1 : "")) + '"></div>' +

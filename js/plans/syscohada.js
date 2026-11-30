@@ -162,6 +162,7 @@ export const SYSCOHADA = {
     ["59", "Dépréciations et provisions pour risques à court terme", "asset"],
     ["601", "Achats de marchandises", "expense"],
     ["602", "Achats de matières premières et fournitures liées", "expense"],
+    ["603", "Variations des stocks de biens achetés", "expense"],
     ["6031", "Variations des stocks de marchandises", "expense"],
     ["6032", "Variations des stocks de matières premières et fournitures liées", "expense"],
     ["6033", "Variations des stocks d’autres approvisionnements", "expense"],

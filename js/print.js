@@ -7,7 +7,11 @@ const COLOR = /^#[0-9a-f]{6}$/i;
 const FONTS = { arial:"Arial,Helvetica,sans-serif", georgia:"Georgia,serif", system:"system-ui,sans-serif", verdana:"Verdana,Geneva,sans-serif", tahoma:"Tahoma,Geneva,sans-serif" };
 const validLogo = value => typeof value === "string" && value.length <= 500000 && /^data:image\/png;base64,[a-z0-9+/]+=*$/i.test(value);
 function brandingFor(kind, snapshot) {
-  const source = snapshot && typeof snapshot === "object" ? snapshot : (store.settings.documentBranding || {});
+  const live = store.settings.documentBranding && typeof store.settings.documentBranding === "object" ? store.settings.documentBranding : {};
+  const saved = snapshot && typeof snapshot === "object" ? snapshot : {};
+  // Les documents conservent leur logo et leurs coordonnées historiques, mais le modèle
+  // choisi dans les paramètres reste applicable même aux documents déjà créés.
+  const source = { ...live, ...saved, templates: { ...(saved.templates || {}), ...(live.templates || {}) } };
   const templates = source.templates && typeof source.templates === "object" ? source.templates : {};
   const candidate = templates[kind] || templates.default || (kind === "report" ? "classic" : "modern");
   return { template:TEMPLATES.has(candidate)?candidate:"classic", primaryColor:COLOR.test(source.primaryColor||"")?source.primaryColor:"#0f766e",

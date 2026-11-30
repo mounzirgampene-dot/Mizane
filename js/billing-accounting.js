@@ -4,7 +4,7 @@ import { validateEntry, postEntry, round2 } from "./accounting.js";
 import { calculateBillingTotals } from "./billing-core.js";
 
 const DEFAULT_CODES = {
-  syscohada: { customer: ["411"], revenue: ["701"], tax: ["4431"], bank: ["521"], cash: ["571"], fxGain: ["778"], fxLoss: ["675"] },
+  syscohada: { customer: ["411"], revenue: ["701"], tax: ["4431"], bank: ["521"], cash: ["571"], fxGain: ["776"], fxLoss: ["676"] },
   pcg: { customer: ["411"], revenue: ["707"], tax: ["4457", "4451"], bank: ["512"], cash: ["53"], fxGain: ["766"], fxLoss: [] },
   nct: { customer: ["411"], revenue: ["707"], tax: ["4431", "4455"], bank: ["512"], cash: ["53"], fxGain: ["766"], fxLoss: ["675"] },
   cgnc: { customer: ["3421"], revenue: ["7111"], tax: ["4455"], bank: ["5141"], cash: ["5161"], fxGain: ["733"], fxLoss: ["633"] },
@@ -31,7 +31,7 @@ export function suggestBillingAccounts(planId, accounts = []) {
 }
 
 const STOCK_ACCOUNT_DEFAULTS = {
-  syscohada: { inventory:"31", stockVariation:"603", stockVariationType:"expense" },
+  syscohada: { inventory:"311", stockVariation:"6031", stockVariationType:"expense" },
   pcg: { inventory:"37", stockVariation:"713", stockVariationType:"income" },
   nct: { inventory:"34", stockVariation:"713", stockVariationType:"income" },
   cgnc: { inventory:"3111", cogs:"6114", stockVariation:"6114", stockVariationType:"expense" },

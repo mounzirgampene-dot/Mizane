@@ -249,7 +249,7 @@ function readLines(box) {
     const item = product(row.querySelector(".pa-product").value), unit = row.querySelector(".pa-unit").value;
     const factor = Number(row.querySelector(".pa-unit").selectedOptions[0]?.dataset.factor || 1);
     const quantity = num(row.querySelector(".pa-quantity").value), unitCost = num(row.querySelector(".pa-cost").value), taxValue = row.querySelector(".pa-tax").value.trim();
-    return { lineType:"goods", productId:item?.id, warehouseId:row.querySelector(".pa-warehouse").value, unit, factor, quantity, unitCost, taxRate:taxValue===""?null:num(taxValue), trace:row.querySelector(".pa-trace")?.value.trim() || "", baseQuantity:round(quantity*factor), baseUnitCost:factor>0?round(unitCost/factor):0 };
+    return { lineType:"goods", stockType:["goods","raw","consumable","semi","finished"].includes(item?.type) ? item.type : "goods", productId:item?.id, warehouseId:row.querySelector(".pa-warehouse").value, unit, factor, quantity, unitCost, taxRate:taxValue===""?null:num(taxValue), trace:row.querySelector(".pa-trace")?.value.trim() || "", baseQuantity:round(quantity*factor), baseUnitCost:factor>0?round(unitCost/factor):0 };
   });
   const extras = [...box.querySelectorAll("[data-extra-line]")].filter(row => row.querySelector(".pa-extra-description").value.trim() || num(row.querySelector(".pa-extra-cost").value)>0 || num(row.querySelector(".pa-extra-quantity").value)!==1).map(row => {
     const taxValue=row.querySelector(".pa-tax").value.trim();

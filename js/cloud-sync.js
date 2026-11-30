@@ -101,8 +101,16 @@ export function syncCloudIfReady() {
     // Le stock possède désormais son propre journal transactionnel : ne plus le
     // réécrire dans company_billing. L'ancien champ reste lisible pour migration.
     delete billingPayload.stock;
-    const billingResult = await syncBilling(supabase, companyId, membership.role, billingPayload);
+    const assertBillingSnapshotUnchanged = () => {
+      if (localStorage.getItem("mizane_v1") !== localRaw) {
+        throw new Error("La comptabilité locale a changé pendant la synchronisation de la facturation. Aucune donnée n'a été remplacée ; relancez la synchronisation.");
+      }
+    };
+    const billingResult = await syncBilling(supabase, companyId, membership.role, billingPayload, {
+      assertLocalUnchanged: assertBillingSnapshotUnchanged,
+    });
     if (billingResult.pulled > 0) {
+      assertBillingSnapshotUnchanged();
       const syncedBilling = { ...billingResult.billing };
       if (!localStore.stock && syncedBilling.stock && typeof syncedBilling.stock === "object") localStore.stock = syncedBilling.stock;
       delete syncedBilling.stock;

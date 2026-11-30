@@ -30,6 +30,8 @@ export function printHTML(title, inner, options = {}) {
   if(!area){area=document.createElement("div");area.id="print-area";document.body.appendChild(area);}
   const kind=["invoice","quote","credit_note"].includes(options.kind)?options.kind:"report";
   const brand=brandingFor(kind,options.brandingSnapshot);
+  // Pour les factures historiques, le modèle courant est une surcharge explicite du snapshot.
+  if (kind === "invoice" && TEMPLATES.has(options.templateOverride)) brand.template=options.templateOverride;
   const language=store.settings.language||"fr",direction=language==="ar"?"rtl":"ltr";
   area.innerHTML='<div class="print-doc doc-template-'+brand.template+'" dir="'+direction+'" lang="'+esc(language)+'" style="--document-accent:'+brand.primaryColor+';--document-logo-width:'+brand.logoSize+'px;--document-font:'+brand.fontFamily+'">'+companyHeader(brand)+'<div class="print-head">'+esc(title)+'</div><main class="document-content">'+inner+'</main>'+(brand.footerNote?'<div class="document-custom-footer">'+esc(brand.footerNote)+'</div>':"")+'<div class="print-foot">Édité avec MIZANE — '+esc(store.settings.companyName)+' — '+new Date().toLocaleString()+'</div></div>';
   window.print();

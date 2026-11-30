@@ -1,5 +1,5 @@
 // MIZANE — Écrans : balance, résultat, bilan, tiers (avec impression).
-import { trialBalance, incomeStatement, balanceSheet, toCSV } from "../accounting.js";
+import { trialBalance, incomeStatement, balanceSheet, syscohadaSIG, toCSV } from "../accounting.js";
 import { saveStore, downloadBlob, exportXLS } from "../db.js";
 import { printHTML } from "../print.js";
 import { store, $app, router, toast, esc, money } from "../state.js";
@@ -70,6 +70,16 @@ export function viewIncome(period = null) {
   const exerciceStart = period?.start || store.settings.exerciceStart;
   const exerciceEnd = period?.end || store.settings.exerciceEnd;
   const is = incomeStatement(store, exerciceStart, exerciceEnd);
+  const sig = syscohadaSIG(store, exerciceStart, exerciceEnd);
+  const sigTable = sig.supported ? `
+    <div class="card table-wrap">
+      <h2>Soldes intermédiaires de gestion — SYSCOHADA révisé</h2>
+      <p class="muted">Calcul en cascade à partir des soldes des comptes de la période. Les variations de stocks sont signées selon leur solde débiteur ou créditeur.</p>
+      <table><thead><tr><th>Solde</th><th class="num">Montant</th><th class="num">% du chiffre d’affaires</th></tr></thead><tbody>
+        ${sig.rows.map(row => `<tr class="${["Résultat net","Excédent brut d’exploitation (EBE)"].includes(row.label)?"total":""}"><td>${esc(row.label)}</td><td class="num">${money(row.value)}</td><td class="num">${row.ratioCA==null?"—":row.ratioCA.toFixed(2)+" %"}</td></tr>`).join("")}
+      </tbody></table>
+      <p class="${Math.abs(sig.reconciliationDifference)<0.01?"ok-msg":"errors"}">${Math.abs(sig.reconciliationDifference)<0.01?"✓ Le résultat net des SIG concorde avec le compte de résultat.":"⚠ Écart de rapprochement SIG / compte de résultat : "+money(sig.reconciliationDifference)+". Vérifiez les comptes de résultat non repris dans la cascade."}</p>
+    </div>` : "";
   const priorRange = previousYearRange(exerciceStart, exerciceEnd);
   const prior = period?.compare === false ? null : incomeStatement(store, priorRange.start, priorRange.end);
   const comparison = prior ? comparisonTable("Comparaison avec N-1", exerciceStart + " → " + exerciceEnd, priorRange.start + " → " + priorRange.end, [
@@ -90,6 +100,7 @@ export function viewIncome(period = null) {
         <tr class="total"><td>Total produits</td><td class="num">${money(is.totProduits)}</td></tr></tbody></table>
       </div>
     </div>
+    ${sigTable}
     <div class="card kpi">
       <div class="value" style="color:${is.resultat >= 0 ? "var(--ok)" : "var(--danger)"}">${money(is.resultat)}</div>
       <div class="label">${is.resultat >= 0 ? "Bénéfice" : "Perte"} de l'exercice</div>

@@ -102,7 +102,7 @@ assert.match(companyStorage, /reason: "session-locked"/);
 assert.match(companyStorage, /lock\.companyId !== targetCompanyId/);
 assert.match(companyStorage, /authorizedCompanyMember = false/);
 assert.doesNotMatch(companyStorage, /removeItem\(["']mizane_v1["']\)/);
-assert.match(portal, /\["admin","accountant"\]\.includes\(lockedMembership\.role\)/);
+assert.match(portal, /\["admin","accountant","reader"\]\.includes\(lockedMembership\.role\)/);
 assert.match(portal, /unlockCompanyStorage\(session\.user\.id,sessionLock\.companyId,\{authorizedCompanyMember:true\}\)/);
 assert.match(app, /storageStatus\.reason === "session-locked"/);
 assert.match(portal, /async function associateLocalAccounting\(button\)/);

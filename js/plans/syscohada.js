@@ -1423,4 +1423,5 @@ export const SYSCOHADA = {
     ["97", "Comptes de différences de traitement comptable"],
     ["98", "Comptes de résultats"],
     ["99", "Comptes de liaisons internes"]
+  ]
 };

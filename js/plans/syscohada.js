@@ -16,8 +16,6 @@ export const SYSCOHADA = {
     { code: "9", name: "Comptes des engagements hors bilan et de la comptabilité analytique de gestion" },
   ],
   accounts: [
-    ["2844", "Amortissements du matériel et outillage industriel", "asset"],
-    ["2845", "Amortissements du matériel de transport", "asset"],
     ["401", "Fournisseurs, dettes en compte", "liability"],
     ["402", "Fournisseurs, effets à payer", "liability"],
     ["403", "Fournisseurs, retenues de garantie", "liability"],

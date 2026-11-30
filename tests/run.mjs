@@ -2065,6 +2065,13 @@ test("achats : facture fournisseur comptabilisée selon le mode de stock, la tax
   assert.equal(buildSupplierInvoiceJournalEntry(cgncStore,cgncInvoice,"perpetual").ok,true,"les comptes CGNC fournisseurs, stocks et TVA récupérable doivent être reconnus");
   const legacyCgncInvoice={...cgncInvoice,number:"FAF-CGNC-LEGACY",accounting:{...cgncInvoice.accounting,accounts:{supplier:"4411",stock:"314",purchases:"611",inputVat:"4456"}}};
   assert.equal(buildSupplierInvoiceJournalEntry(cgncStore,legacyCgncInvoice,"perpetual").ok,true,"les anciennes imputations CGNC par défaut sont migrées sans bloquer les factures non comptabilisées");
+  const cgncFixedAssetInvoice={...cgncInvoice,number:"FAF-CGNC-FIXED",lines:[{lineType:"fixed_asset",amount:100}],accounting:{...cgncInvoice.accounting,accounts:{...cgncInvoice.accounting.accounts,fixedAssets:"234"}}};
+  const cgncFixedAssetProposal=buildSupplierInvoiceJournalEntry(cgncStore,cgncFixedAssetInvoice,"perpetual");
+  assert.equal(cgncFixedAssetProposal.ok,true,cgncFixedAssetProposal.errors?.join(" "));
+  assert.ok(cgncFixedAssetProposal.entries[0].lines.some(line=>line.account==="34551"&&line.debit===40),"la TVA sur immobilisations utilise le compte 34551");
+  const cgncMixedTaxInvoice={...cgncInvoice,number:"FAF-CGNC-MIXED",lines:[{lineType:"goods",amount:50},{lineType:"fixed_asset",amount:50}],accounting:{...cgncInvoice.accounting,accounts:{...cgncInvoice.accounting.accounts,fixedAssets:"234"}}};
+  const cgncMixedTaxProposal=buildSupplierInvoiceJournalEntry(cgncStore,cgncMixedTaxInvoice,"perpetual");
+  assert.equal(cgncMixedTaxProposal.ok,false,"une facture mixte charges/immobilisations ne doit pas utiliser un compte de TVA unique");
   const cgncSupplierSuggestions=suggestSupplierInvoiceAccounts({settings:{plan:"cgnc",customAccounts:[]}},"perpetual");
   assert.deepEqual([cgncSupplierSuggestions.accounts.supplier,cgncSupplierSuggestions.accounts.stock,cgncSupplierSuggestions.accounts.purchases,cgncSupplierSuggestions.accounts.inputVat,cgncSupplierSuggestions.accounts.services],["4411","3111","6111","34552","61263"]);
   const periodic = buildSupplierInvoiceJournalEntry(store,{...invoice,number:"FAF-2026-0045",accounting:{...invoice.accounting,taxRecoverable:false}},"periodic");

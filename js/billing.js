@@ -298,7 +298,8 @@ async function submitInvoiceStockOperation(invoice, operation) {
         {document_id:result?.document_id,operation_uid:operation.operationUid,document_date:operation.documentDate,reference:invoice.number},
         stockState.movements || [],
         getBilling().settings.accountingAccounts || {},
-        accountingMode
+        accountingMode,
+        stockState.products || []
       );
       if(!accountingResult.ok) throw new Error("Sortie de stock enregistrée, mais coût des ventes non comptabilisé : "+(accountingResult.errors||["erreur inconnue"]).join(" "));
     }

@@ -244,13 +244,13 @@ export async function syncBilling(supabase, companyId, role, localValue, { asser
       if (!confirmed.data || confirmed.version !== version || hash(confirmed.data) !== hash(local)) {
         throw new Error("La facturation envoyée n'a pas pu être confirmée par le serveur.");
       }
-    assertLocalUnchanged();
-    saveShadow(companyId, confirmed.data, confirmed.version);
+      assertLocalUnchanged();
+      saveShadow(companyId, confirmed.data, confirmed.version);
       return { billing: local, pushed: 1, pulled: 0 };
     }
     if (!local.documents.length && !local.purchases?.documents?.length && !local.purchases?.suppliers?.length && !local.pendingStockAccountingOperations.length) {
-    assertLocalUnchanged();
-    saveShadow(companyId, remote.data, remote.version);
+      assertLocalUnchanged();
+      saveShadow(companyId, remote.data, remote.version);
       return { billing: remote.data, pushed: 0, pulled: 1 };
     }
     if (role === "reader") throw new Error("La première synchronisation doit être effectuée par un administrateur ou un comptable.");

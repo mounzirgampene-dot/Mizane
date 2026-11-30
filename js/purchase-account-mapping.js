@@ -4,7 +4,7 @@ import { allAccounts, getPlan } from "./plans.js";
 const KEYS = ["supplier", "stock", "purchases", "inputVat", "services", "fixedAssets"];
 const normalize = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase();
 
-function scoreAccount(account, key) {
+function scoreAccount(account, key, planId) {
   const code = String(account.code || "");
   const label = normalize(account.label);
   const type = account.type;
@@ -31,6 +31,7 @@ function scoreAccount(account, key) {
   }
   if (key === "inputVat") {
     if (type !== "asset" || !label.includes("tva") || /facturee|collectee|a payer|a decaisser/.test(label)) return -1;
+    if (planId === "cgnc" && code === "34552") return 150;
     if (/recuperable|deductible/.test(label)) return 125;
     if (/acquisition|achat/.test(label)) return 100;
     return -1;
@@ -65,7 +66,7 @@ export function suggestSupplierInvoiceAccounts(store, accountingMode = "perpetua
   const scores = {};
   for (const key of KEYS) {
     const ranked = [...candidates.values()]
-      .map(account => ({ account, score: scoreAccount(account, key) }))
+      .map(account => ({ account, score: scoreAccount(account, key, planId) }))
       .filter(item => item.score >= 0)
       .sort((a, b) => b.score - a.score || String(b.account.code).length - String(a.account.code).length || String(a.account.code).localeCompare(String(b.account.code)));
     if (ranked.length) {

@@ -2485,14 +2485,14 @@ test("SYSCOHADA : achats ventilés par nature de stock et comptes de TVA dédié
       {lineType:"fixed_asset",description:"Machine",quantity:1,unitCost:10,taxRate:10},
     ],
     accounting:{exchangeRate:1,taxRate:10,taxRecoverable:true,accounts:{
-      supplier:"4011",stock:"31",purchases:"601",services:"621",fixedAssets:"2411",inputVat:"4452",
+      supplier:"4011",stock:"31",purchases:"601",services:"622",fixedAssets:"2411",inputVat:"4452",
     }},
   };
   const perpetual=buildSupplierInvoiceJournalEntry(store,invoice,"perpetual");
   assert.equal(perpetual.ok,true,perpetual.errors?.join(" "));
   const lines=perpetual.entries[0].lines;
   for(const code of ["31","32","33","37","36"]) assert.ok(lines.some(line=>line.account===code&&line.debit===10), "stock nature account "+code);
-  assert.ok(lines.some(line=>line.account==="621"&&line.debit===10),"services use a charge account");
+  assert.ok(lines.some(line=>line.account==="622"&&line.debit===10),"services use a charge account");
   assert.ok(lines.some(line=>line.account==="2411"&&line.debit===10),"fixed assets use an immobilisation account");
   assert.equal(lines.find(line=>line.account==="4452").debit,5,"goods, raw materials, consumables and manufactured stock use recoverable VAT on purchases");
   assert.equal(lines.find(line=>line.account==="4454").debit,1,"services use recoverable VAT on services");

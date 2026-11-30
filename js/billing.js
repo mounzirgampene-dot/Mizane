@@ -64,7 +64,12 @@ const getBilling = () => {
     settings.accountingAccounts = mapping;
     settings.cgncStockAccountsVersion = 2;
   }
-  if (!settings.accountingAccounts) settings.accountingAccounts = { ...suggestedAccounts, inventory:suggestedStockAccounts.inventory, cogs:suggestedStockAccounts.cogs, stockVariation:suggestedStockAccounts.stockVariation };
+  if (!settings.accountingAccounts) settings.accountingAccounts = { ...suggestedAccounts, inventory:suggestedStockAccounts.inventory, cogs:suggestedStockAccounts.cogs, stockVariation:suggestedStockAccounts.stockVariation, inventoryByNature:suggestedStockAccounts.inventoryByNature, cogsByNature:suggestedStockAccounts.cogsByNature, stockVariationByNature:suggestedStockAccounts.stockVariationByNature };
+  else {
+    settings.accountingAccounts.inventoryByNature ||= suggestedStockAccounts.inventoryByNature;
+    settings.accountingAccounts.cogsByNature ||= suggestedStockAccounts.cogsByNature;
+    settings.accountingAccounts.stockVariationByNature ||= suggestedStockAccounts.stockVariationByNature;
+  }
   else for (const key of ["customer", "revenue", "tax", "bank", "cash", "fxGain", "fxLoss", "inventory", "cogs", "stockConsumption", "stockLoss", "stockAdjustmentGain", "stockAdjustmentLoss", "stockVariation"]) {
     const code = settings.accountingAccounts[key];
     const type = key === "revenue" || key === "fxGain" || (key === "stockVariation" && suggestedStockAccounts.stockVariationType === "income") ? "income" : key === "tax" ? "liability" : ["fxLoss","cogs","stockConsumption","stockLoss","stockAdjustmentLoss"].includes(key) || (key === "stockVariation" && suggestedStockAccounts.stockVariationType === "expense") ? "expense" : "asset";
@@ -1050,6 +1055,14 @@ function openSettings() {
       .map(account => `<option value="${esc(account.code)}" ${String(account.code) === String(selected) ? "selected" : ""}>${esc(account.code)} — ${esc(account.label)}</option>`).join("");
     return `<div><label for="bill-account-${key}">${label}</label><select id="bill-account-${key}"><option value="">— Choisir un compte —</option>${options}</select></div>`;
   };
+  const natureAccountSelect = (mapKey,nature,type,label) => {
+    const selected=settings.accountingAccounts?.[mapKey]?.[nature]||"";
+    const acceptedTypes=Array.isArray(type)?type:[type];
+    const options=billingAccounts.filter(account=>acceptedTypes.includes(account.type))
+      .sort((a,b)=>String(a.code).localeCompare(String(b.code),"fr",{numeric:true}))
+      .map(account=>`<option value="${esc(account.code)}" ${String(account.code)===String(selected)?"selected":""}>${esc(account.code)} — ${esc(account.label)}</option>`).join("");
+    return `<div><label for="bill-account-${mapKey}-${nature}">${label}</label><select id="bill-account-${mapKey}-${nature}"><option value="">— Automatique / choisir —</option>${options}</select></div>`;
+  };
   content.innerHTML = `<h2>Paramètres de facturation</h2>
     <h3>Entreprise</h3>
     <label>Pays de l'entreprise</label>
@@ -1082,6 +1095,20 @@ function openSettings() {
       ${accountSelect("stockAdjustmentGain", "income", "Compte de gains d’inventaire (produit)")}
       ${accountSelect("stockAdjustmentLoss", "expense", "Compte de pertes d’inventaire (charge)") }
     </div>
+    ${String(companySettings.plan || "").toLowerCase() === "syscohada" ? `<h4>Ventilation SYSCOHADA par nature d’article</h4>
+    <p class="muted">Ces comptes sont appliqués aux sorties commerciales et aux variations de clôture en inventaire intermittent. Les champs vides utilisent les comptes SYSCOHADA proposés par défaut ; un compte personnalisé saisi ici est prioritaire.</p>
+    <div class="grid cols-2">
+      ${natureAccountSelect("inventoryByNature","goods","asset","Stock — marchandises (31)")}
+      ${natureAccountSelect("cogsByNature","goods",["expense","income"],"Coût / variation — marchandises (6031)")}
+      ${natureAccountSelect("inventoryByNature","raw","asset","Stock — matières premières (32)")}
+      ${natureAccountSelect("cogsByNature","raw",["expense","income"],"Coût / variation — matières premières (6032)")}
+      ${natureAccountSelect("inventoryByNature","consumable","asset","Stock — autres approvisionnements (33)")}
+      ${natureAccountSelect("cogsByNature","consumable",["expense","income"],"Coût / variation — autres approvisionnements (6033)")}
+      ${natureAccountSelect("inventoryByNature","semi","asset","Stock — produits intermédiaires (37)")}
+      ${natureAccountSelect("cogsByNature","semi",["expense","income"],"Variation — produits intermédiaires (737)")}
+      ${natureAccountSelect("inventoryByNature","finished","asset","Stock — produits finis (36)")}
+      ${natureAccountSelect("cogsByNature","finished",["expense","income"],"Variation — produits finis (736)")}
+    </div>` : ""}
     <p class="muted">Les comptes proposés par défaut sont des suggestions à vérifier selon le plan comptable, l'activité et les règles fiscales de votre entreprise. Les comptes de gains et pertes de change ne sont nécessaires que si le taux du règlement diffère de celui de la facture ; si aucun compte adapté n'est proposé par votre plan, créez ou sélectionnez un compte conforme à votre référentiel avant de saisir un taux différent.</p>
     ${String(companySettings.plan || "").toLowerCase() === "cgnc" ? '<p class="muted"><strong>Précision CGNC :</strong> les comptes suggérés 3111 et 6114 correspondent aux marchandises. Le référentiel distingue aussi les matières premières (3121 / 6124), les produits en cours (3131 / 7131), les produits intermédiaires (3141 / 7132) et les produits finis (3151 / 7132). Le paramétrage global actuel ne ventile pas encore automatiquement ces natures : vérifiez les imputations avant de comptabiliser une entreprise qui gère plusieurs catégories de stock.</p>' : ""}
     <p class="muted">Les taux proposés sont des valeurs indicatives du profil pays. Vérifiez les règles fiscales applicables avant émission. Les paramètres n'attestent pas à eux seuls d'une conformité légale nationale.</p>
@@ -1131,9 +1158,15 @@ function openSettings() {
     settings.prefixQuote = content.querySelector("#bill-prefix-quote").value.trim() || "DEV";
     settings.prefixInvoice = content.querySelector("#bill-prefix-invoice").value.trim() || "FAC";
     settings.paymentTerms = content.querySelector("#bill-payment-terms").value.trim();
-    settings.accountingAccounts = Object.fromEntries(["customer", "revenue", "tax", "bank", "cash", "fxGain", "fxLoss", "inventory", "cogs", "stockConsumption", "stockLoss", "stockAdjustmentGain", "stockAdjustmentLoss", "stockVariation"].map(key => [
-      key, content.querySelector("#bill-account-" + key).value,
-    ]));
+    settings.accountingAccounts = {
+      ...settings.accountingAccounts,
+      ...Object.fromEntries(["customer", "revenue", "tax", "bank", "cash", "fxGain", "fxLoss", "inventory", "cogs", "stockConsumption", "stockLoss", "stockAdjustmentGain", "stockAdjustmentLoss", "stockVariation"].map(key => [
+        key, content.querySelector("#bill-account-" + key).value,
+      ])),
+      inventoryByNature:Object.fromEntries(["goods","raw","consumable","semi","finished"].map(nature=>[nature,content.querySelector("#bill-account-inventoryByNature-"+nature)?.value||""])),
+      cogsByNature:Object.fromEntries(["goods","raw","consumable","semi","finished"].map(nature=>[nature,content.querySelector("#bill-account-cogsByNature-"+nature)?.value||""])),
+      stockVariationByNature:Object.fromEntries(["goods","raw","consumable","semi","finished"].map(nature=>[nature,content.querySelector("#bill-account-cogsByNature-"+nature)?.value||""])),
+    };
     saveBilling();
     document.getElementById("modal").close();
     renderList();

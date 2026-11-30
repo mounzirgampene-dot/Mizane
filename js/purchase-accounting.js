@@ -16,7 +16,12 @@ function accountsFor(store) {
 export function buildSupplierInvoiceJournalEntry(store, invoice, accountingMode = "perpetual") {
   const errors = [];
   if (!invoice || invoice.type !== "invoice" || invoice.status === "cancelled") return { ok:false, errors:["Facture fournisseur absente ou annulée."], entries:[] };
-  const config = invoice.accounting || {}, mapping = config.accounts || {}, accounts = accountsFor(store), sourceTotal = Number(invoice.total);
+  const config = invoice.accounting || {}, mapping = { ...(config.accounts || {}) }, accounts = accountsFor(store), sourceTotal = Number(invoice.total);
+  if (String(store.settings?.plan || "").toLowerCase() === "cgnc") {
+    if (String(mapping.stock || "") === "314") mapping.stock = "3111";
+    if (String(mapping.purchases || "") === "611") mapping.purchases = "6111";
+    if (String(mapping.inputVat || "") === "4456") mapping.inputVat = "34552";
+  }
   const breakdown = supplierInvoiceTaxBreakdown(invoice);
   errors.push(...breakdown.errors);
   const normalized = breakdown.lines.map(line => ({ ...line, lineType:["service","fixed_asset"].includes(line.lineType) ? line.lineType : "goods" }));

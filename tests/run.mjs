@@ -15,7 +15,7 @@ import { readFileSync } from "node:fs";
 import { cleanSecrets, fingerprint, shouldRetryFunctionError, localSnapshot, orderOperations, syncAccounting, validateSyncStore } from "../js/accounting-sync.js";
 import {
   newStore, validDate, validateEntry, postEntry, reverseEntry, trialBalance, ledger,
-  incomeStatement, balanceSheet, checkAnomalies, cashBalance, toCSV, buildAccountCache,
+  incomeStatement, balanceSheet, syscohadaSIG, checkAnomalies, cashBalance, toCSV, buildAccountCache,
 } from "../js/accounting.js";
 import { allAccounts, findAccount, searchAccounts, PLANS, offBalanceAccounts, analyticalAccounts } from "../js/plans.js";
 import { COUNTRIES, formatMoney } from "../js/countries.js";
@@ -24,7 +24,7 @@ import { periodControls, previousYearRange, comparisonTable } from "../js/report
 import { validateBackup } from "../js/db.js";
 import { bindCompanyStorage, getCompanyStorageStatus } from "../js/company-storage.js";
 import { invokeWithRetry as invokeBillingWithRetry, syncBilling } from "../js/billing-sync.js";
-import { buildFullCreditNoteJournalEntry, buildCreditNoteJournalEntry, buildCreditNoteRefundJournalEntry, postBillingJournalEntriesAtomically, suggestBillingAccounts, suggestStockAccounts } from "../js/billing-accounting.js";
+import { buildBillingJournalEntries, buildFullCreditNoteJournalEntry, buildCreditNoteJournalEntry, buildCreditNoteRefundJournalEntry, postBillingJournalEntriesAtomically, suggestBillingAccounts, suggestStockAccounts } from "../js/billing-accounting.js";
 import { calculateOutstandingBase } from "../js/billing-core.js";
 import { getStock, addProduct, addWarehouse, postStockMovement, productBalance, stockBalance, stockValuation } from "../js/stock-core.js";
 import { planSupplierInvoiceReceiptAllocation } from "../js/purchase-receipts.js";
@@ -2329,6 +2329,54 @@ test("stock intermittent : valorisation locale historique, transferts neutres et
   assert.equal(transientNegative.negative_movements,1);
   const transientBlocked=buildPeriodicStockClosingJournalEntry(newStore(),{...transientNegative,period_start:"2026-02-01",period_end:"2026-02-28"},{});
   assert.equal(transientBlocked.ok,false);
+});
+
+
+test("SYSCOHADA : ventes mixtes ventilées par nature et reprises dans les avoirs", () => {
+  const store=newStore(); store.settings.plan="syscohada"; buildAccountCache(store,allAccounts("syscohada"));
+  const invoice={id:801,type:"invoice",number:"FAC-MIX-801",date:"2026-11-30",customerName:"Client mixte",exchangeRate:1,lines:[
+    {description:"Marchandises",quantity:1,unitPrice:100,taxRate:0,stockType:"goods"},
+    {description:"Produit fini",quantity:1,unitPrice:200,taxRate:0,stockType:"finished"},
+    {description:"Produit intermédiaire",quantity:1,unitPrice:300,taxRate:0,stockType:"semi"},
+    {description:"Prestation",quantity:1,unitPrice:50,taxRate:0},
+  ],payments:[]};
+  const mapping={customer:"411",revenue:"706",revenueByNature:{goods:"701",finished:"702",semi:"703"},tax:"4431"};
+  const proposal=buildBillingJournalEntries(store,invoice,mapping);
+  assert.equal(proposal.ok,true,proposal.errors?.join(" "));
+  assert.deepEqual(proposal.entries[0].lines.filter(line=>line.credit>0).map(line=>[line.account,line.credit]),[["701",100],["702",200],["703",300],["706",50]]);
+  const custom=buildBillingJournalEntries(store,invoice,{...mapping,revenueByNature:{...mapping.revenueByNature,goods:"707"}});
+  assert.equal(custom.ok,true,custom.errors?.join(" "));
+  assert.equal(custom.entries[0].lines.find(line=>line.account==="707")?.credit,100);
+  const note={id:802,type:"credit_note",number:"AVO-MIX-802",date:"2026-11-30",sourceInvoiceId:801,lines:[
+    {description:"Produit fini",sourceLineIndex:1,quantity:1,unitPrice:200,taxRate:0,stockType:"finished"},
+    {description:"Prestation",sourceLineIndex:3,quantity:1,unitPrice:50,taxRate:0},
+  ]};
+  const credit=buildCreditNoteJournalEntry(store,invoice,note,mapping);
+  assert.equal(credit.ok,true,credit.errors?.join(" "));
+  assert.deepEqual(credit.entries[0].lines.filter(line=>line.debit>0).map(line=>[line.account,line.debit]),[["702",200],["706",50]]);
+  assert.equal(buildBillingJournalEntries(store,invoice,{...mapping,revenueByNature:{goods:"999"}}).ok,false);
+});
+
+test("SYSCOHADA : cascade SIG et rapprochement avec le résultat comptable", () => {
+  const store=newStore(); store.settings.plan="syscohada"; buildAccountCache(store,allAccounts("syscohada"));
+  const amounts={
+    "701":[0,1000],"702":[0,500],"73":[0,50],"72":[0,20],"71":[0,10],"75":[0,30],"781":[0,5],
+    "601":[300,0],"6031":[20,0],"602":[100,0],"6032":[5,0],"604":[30,0],"6033":[2,0],
+    "61":[10,0],"62":[15,0],"63":[3,0],"64":[5,0],"65":[6,0],"66":[200,0],
+    "681":[25,0],"691":[5,0],"791":[0,8],"77":[0,12],"797":[0,2],"787":[0,1],
+    "67":[7,0],"697":[1,0],"82":[0,3],"84":[0,4],"81":[2,0],"83":[1,0],"85":[1,0],"87":[1,0],"89":[10,0],
+  };
+  store.entries=Object.entries(amounts).map(([account,[debit,credit]],index)=>({id:index+1,date:"2026-11-30",journal:"OD",reference:"SIG-"+account,
+    lines:[{account,debit,credit},{account:"471",debit:credit,credit:debit}]}));
+  const sig=syscohadaSIG(store,"2026-01-01","2026-12-31");
+  assert.equal(sig.supported,true);
+  const values=Object.fromEntries(sig.rows.map(row=>[row.label,row.value]));
+  assert.equal(values["Marge commerciale"],680); assert.equal(values["Valeur ajoutée"],1119);
+  assert.equal(values["Excédent brut d’exploitation (EBE)"],919); assert.equal(values["Résultat d’exploitation"],897);
+  assert.equal(values["Résultat financier"],7); assert.equal(values["Résultat des activités ordinaires"],904);
+  assert.equal(values["Résultat hors activités ordinaires (HAO)"],3); assert.equal(values["Résultat net"],896);
+  assert.equal(sig.reconciliationDifference,0);
+  store.settings.plan="pcg"; assert.equal(syscohadaSIG(store,"2026-01-01","2026-12-31").supported,false);
 });
 
 test("stock intermittent : comptes automatiques par plan comptable", () => {

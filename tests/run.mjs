@@ -2822,7 +2822,8 @@ test("assistant IA : lecture de justificatif avec validation humaine obligatoire
 
 const companyAiFunctionSource = readFileSync(new URL("../supabase/functions/company-ai/index.ts", import.meta.url), "utf8");
 test("assistant IA cloud : accès strictement réservé aux administrateurs et comptables", () => {
-  assert.match(companyAiFunctionSource, /const AI_ALLOWED_ROLES = new Set\(\["admin","accountant","reader"\]\)/);
+  assert.match(companyAiFunctionSource, /const AI_ALLOWED_ROLES = new Set\(\["admin","accountant"\]\)/);
+  assert.doesNotMatch(companyAiFunctionSource, /const AI_ALLOWED_ROLES = new Set\(\[[^\]]*"reader"/);
   assert.match(companyAiFunctionSource, /!AI_ALLOWED_ROLES\.has\(member\.role\)/);
   assert.doesNotMatch(companyAiFunctionSource, /\["admin","accountant","reader"\]/);
   assert.ok(companyAiFunctionSource.indexOf("!AI_ALLOWED_ROLES.has(member.role)") < companyAiFunctionSource.indexOf("if(action===\"configure\")"));

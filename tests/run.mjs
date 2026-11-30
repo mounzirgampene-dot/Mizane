@@ -230,6 +230,9 @@ test("SYSCOHADA : classes hors bilan et analytique disponibles séparément", ()
   assert.ok(offBalanceAccounts("syscohada").some(account => account[0] === "9088"));
   assert.ok(analyticalAccounts("syscohada").some(account => account[0] === "99"));
   assert.equal(allAccounts("syscohada").some(account => account.code === "9011"), false);
+  const generalLedgerCodes = allAccounts("syscohada").map(account => account.code);
+  assert.equal(generalLedgerCodes.every(code => /^\\d{2,4}$/.test(code)), true);
+  assert.equal(new Set(generalLedgerCodes).size, generalLedgerCodes.length);
 });
 test("findAccount : correspondance exacte puis par préfixe", () => {
   assert.equal(findAccount("syscohada", "401").code, "401");

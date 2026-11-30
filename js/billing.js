@@ -66,6 +66,7 @@ const getBilling = () => {
   }
   if (!settings.accountingAccounts) settings.accountingAccounts = { ...suggestedAccounts, inventory:suggestedStockAccounts.inventory, cogs:suggestedStockAccounts.cogs, stockVariation:suggestedStockAccounts.stockVariation, inventoryByNature:suggestedStockAccounts.inventoryByNature, cogsByNature:suggestedStockAccounts.cogsByNature, stockVariationByNature:suggestedStockAccounts.stockVariationByNature };
   else {
+    settings.accountingAccounts.revenueByNature ||= suggestedAccounts.revenueByNature;
     settings.accountingAccounts.inventoryByNature ||= suggestedStockAccounts.inventoryByNature;
     settings.accountingAccounts.cogsByNature ||= suggestedStockAccounts.cogsByNature;
     settings.accountingAccounts.stockVariationByNature ||= suggestedStockAccounts.stockVariationByNature;
@@ -1103,7 +1104,12 @@ function openSettings() {
     ${String(companySettings.plan || "").toLowerCase() === "syscohada" ? `<h4>Ventilation SYSCOHADA par nature d’article</h4>
     <p class="muted">Ces comptes sont appliqués aux sorties commerciales et aux variations de clôture en inventaire intermittent. Les champs vides utilisent les comptes SYSCOHADA proposés par défaut ; un compte personnalisé saisi ici est prioritaire.</p>
     <div class="grid cols-2">
-      ${natureAccountSelect("inventoryByNature","goods","asset","Stock — marchandises (31)")}
+      ${natureAccountSelect("revenueByNature","goods","income","Ventes de marchandises (701)")}
+      ${natureAccountSelect("revenueByNature","finished","income","Ventes de produits finis (702)")}
+      ${natureAccountSelect("revenueByNature","semi","income","Ventes de produits intermédiaires (703)")}
+      ${natureAccountSelect("revenueByNature","raw","income","Ventes de matières premières (compte personnalisé / générique)")}
+      ${natureAccountSelect("revenueByNature","consumable","income","Ventes d’approvisionnements (compte personnalisé / générique)")}
+      ${natureAccountSelect("inventoryByNature","goods","asset","Stock — marchandises (31)")
       ${natureAccountSelect("cogsByNature","goods",["expense","income"],"Coût / variation — marchandises (6031)")}
       ${natureAccountSelect("inventoryByNature","raw","asset","Stock — matières premières (32)")}
       ${natureAccountSelect("cogsByNature","raw",["expense","income"],"Coût / variation — matières premières (6032)")}
@@ -1178,6 +1184,7 @@ function openSettings() {
       inventoryByNature:readNatureMap("inventoryByNature"),
       cogsByNature:cogsNatureMap,
       stockVariationByNature:natureSelectorsVisible?cogsNatureMap:readNatureMap("stockVariationByNature"),
+      revenueByNature:natureSelectorsVisible?readNatureMap("revenueByNature"):(settings.accountingAccounts?.revenueByNature||{}),
     };
     saveBilling();
     document.getElementById("modal").close();

@@ -60,13 +60,15 @@ export function suggestSupplierInvoiceAccounts(store, accountingMode = "perpetua
   const plan = getPlan(planId);
   const candidates = new Map(allAccounts(planId).map(account => [String(account.code), account]));
   for (const [code, account] of Object.entries(store?.__accountCache || {})) candidates.set(String(code), { code: String(code), ...account });
-  for (const account of store?.settings?.customAccounts || []) candidates.set(String(account.code), account);
+  const customAccounts = store?.settings?.customAccounts || [];
+  const customCodes = new Set(customAccounts.map(account => String(account.code)));
+  for (const account of customAccounts) candidates.set(String(account.code), account);
   const accounts = {};
   const labels = {};
   const scores = {};
   for (const key of KEYS) {
     const ranked = [...candidates.values()]
-      .map(account => ({ account, score: scoreAccount(account, key, planId) }))
+      .map(account => ({ account, score: scoreAccount(account, key, planId) + (customCodes.has(String(account.code)) ? 1000 : 0) }))
       .filter(item => item.score >= 0)
       .sort((a, b) => b.score - a.score || String(b.account.code).length - String(a.account.code).length || String(a.account.code).localeCompare(String(b.account.code)));
     if (ranked.length) {

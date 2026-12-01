@@ -154,10 +154,10 @@ Deno.serve(async (request: Request) => {
   const entryIdsRaw = metadata.entry_ids;
   if (!validUuid(companyId) || !validUuid(documentId) ||
       !Array.isArray(entryIdsRaw) || entryIdsRaw.length < 1 || entryIdsRaw.length > 100 ||
-      entryIdsRaw.some((id) => !Number.isSafeInteger(id) || id <= 0)) {
+      entryIdsRaw.some((id) => !validUuid(id))) {
     return json(400, { error: "Entreprise, justificatif ou écritures invalides." }, cors);
   }
-  const entryIds = [...new Set(entryIdsRaw as number[])];
+  const entryIds = [...new Set(entryIdsRaw as string[])];
   if (entryIds.length !== entryIdsRaw.length) return json(400, { error: "Écritures dupliquées." }, cors);
 
   const { data: membership, error: membershipError } = await admin

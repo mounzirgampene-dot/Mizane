@@ -57,16 +57,15 @@ try {
     throw new Error("Le compte de test n'a aucune entreprise active.");
   }
   let selectedMembership = null;
-  let entryId = 1;
+  let entryId = crypto.randomUUID();
   // Choisir une entreprise où le compte financier possède réellement une écriture.
-  // Un rôle admin/comptable dans une entreprise vide ne permet pas de tester le coffre.
+  // Les identifiants des écritures MIZANE sont des UUID.
   for (const membership of memberships.body.filter(row => ["admin", "accountant"].includes(row.role))) {
     const entries = await api(`/rest/v1/accounting_entries?select=id&company_id=eq.${membership.company_id}&order=id.desc&limit=1`);
-    if (entries.ok && Array.isArray(entries.body) && entries.body.length) {
-      const candidateEntryId = Number(entries.body[0].id);
-      if (!Number.isSafeInteger(candidateEntryId) || candidateEntryId <= 0) continue;
+    if (entries.ok && Array.isArray(entries.body) && entries.body.length &&
+        typeof entries.body[0].id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(entries.body[0].id)) {
       selectedMembership = membership;
-      entryId = candidateEntryId;
+      entryId = entries.body[0].id;
       break;
     }
   }

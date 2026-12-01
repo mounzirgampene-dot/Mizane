@@ -7,6 +7,8 @@ const anonKey = __ENV.SUPABASE_ANON_KEY || "";
 const testEmail = __ENV.MIZANE_TEST_EMAIL || "";
 const testPassword = __ENV.MIZANE_TEST_PASSWORD || "";
 const companyId = __ENV.COMPANY_ID || "";
+const knownSettingsVersion = Number(__ENV.KNOWN_SETTINGS_VERSION || 0);
+const hasLocalDocumentLogo = __ENV.HAS_LOCAL_DOCUMENT_LOGO === "true";
 const peakVus = Math.max(1, Number(__ENV.MAX_VUS || 25));
 
 const statusCounts = new Counter("read_accounting_status_count");
@@ -33,6 +35,9 @@ export function setup() {
     throw new Error(
       "Définir SUPABASE_URL, SUPABASE_ANON_KEY, MIZANE_TEST_EMAIL, MIZANE_TEST_PASSWORD et COMPANY_ID.",
     );
+  }
+  if (!Number.isSafeInteger(knownSettingsVersion) || knownSettingsVersion < 0) {
+    throw new Error("KNOWN_SETTINGS_VERSION doit être un entier positif ou nul.");
   }
   if (!/^https:\/\//.test(supabaseUrl)) {
     throw new Error("SUPABASE_URL doit être une URL HTTPS.");
@@ -72,7 +77,7 @@ export function setup() {
 export default function (data) {
   const response = http.post(
     `${supabaseUrl}/functions/v1/read-accounting`,
-    JSON.stringify({ company_id: companyId, limit: 100, offset: 0, changes_since: 0 }),
+    JSON.stringify({ company_id: companyId, limit: 100, offset: 0, changes_since: 0, known_settings_version: knownSettingsVersion, has_local_document_logo: hasLocalDocumentLogo }),
     {
       headers: {
         "Content-Type": "application/json",

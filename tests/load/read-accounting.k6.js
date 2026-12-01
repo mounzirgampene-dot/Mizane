@@ -13,10 +13,14 @@ const peakVus = Math.max(1, Number(__ENV.MAX_VUS || 25));
 const statusCounts = new Counter("read_accounting_status_count");
 const responseBytes = new Trend("read_accounting_response_bytes");
 const edgeExecutionMs = new Trend("read_accounting_edge_execution_ms", true);
+const failureDetails = new Counter("read_accounting_failure_details");
 
 export const options = {
   setupTimeout: "30s",
   summaryTrendStats: ["avg", "min", "med", "max", "p(90)", "p(95)", "p(99)"],
+  // Décompose la latence HTTP pour distinguer attente, connexion, TLS et transfert.
+  // Ces métriques sont essentielles lorsque le temps Edge est inférieur au temps client.
+
   stages: [
     { duration: "20s", target: Math.max(1, Math.ceil(peakVus * 0.1)) },
     { duration: "30s", target: Math.ceil(peakVus * 0.5) },
@@ -86,6 +90,12 @@ export default function (data) {
   );
 
   statusCounts.add(1, { status: String(response.status) });
+  if (response.status !== 200 || response.error_code) {
+    failureDetails.add(1, {
+      status: String(response.status),
+      error_code: response.error_code ? String(response.error_code) : "none",
+    });
+  }
   responseBytes.add(response.body ? response.body.length : 0);
 
   const upstreamTime = Number(

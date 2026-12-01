@@ -13,6 +13,8 @@ const peakVus = Math.max(1, Number(__ENV.MAX_VUS || 25));
 const statusCounts = new Counter("read_accounting_status_count");
 const responseBytes = new Trend("read_accounting_response_bytes");
 const edgeExecutionMs = new Trend("read_accounting_edge_execution_ms", true);
+const serverAuthMs = new Trend("read_accounting_server_auth_ms", true);
+const serverRpcMs = new Trend("read_accounting_server_rpc_ms", true);
 const failureDetails = new Counter("read_accounting_failure_details");
 const fastPathCount = new Counter("read_accounting_fast_path_count");
 const httpBlockedMs = new Trend("read_accounting_http_blocked_ms", true);
@@ -123,8 +125,9 @@ export default function (data) {
       error_code: response.error_code ? String(response.error_code) : "none",
     });
     // Log only transport/status diagnostics; never log response bodies or credentials.
+    const t = response.timings || {};
     console.warn(
-      `[read-accounting failure] status=${response.status} error_code=${response.error_code || "none"} error=${String(response.error || "").slice(0, 240)}`,
+      `[read-accounting failure] at=${new Date().toISOString()} status=${response.status} error_code=${response.error_code || "none"} error=${String(response.error || "").slice(0, 240)} blocked=${t.blocked ?? 0} connect=${t.connecting ?? 0} tls=${t.tls_handshaking ?? 0} waiting=${t.waiting ?? 0} receiving=${t.receiving ?? 0} cf_ray=${response.headers["Cf-Ray"] || response.headers["cf-ray"] || "none"} request_id=${response.headers["Sb-Request-Id"] || response.headers["sb-request-id"] || response.headers["X-Request-Id"] || "none"} server_timing=${response.headers["Server-Timing"] || response.headers["server-timing"] || "none"}`,
     );
   }
   responseBytes.add(response.body ? response.body.length : 0);
@@ -144,6 +147,12 @@ export default function (data) {
   if (Number.isFinite(timings.sending)) httpSendingMs.add(timings.sending);
   if (Number.isFinite(timings.waiting)) httpWaitingMs.add(timings.waiting);
   if (Number.isFinite(timings.receiving)) httpReceivingMs.add(timings.receiving);
+
+  const serverTiming = String(response.headers["Server-Timing"] || response.headers["server-timing"] || "");
+  const authMatch = serverTiming.match(/auth;dur=([0-9.]+)/i);
+  const rpcMatch = serverTiming.match(/rpc;dur=([0-9.]+)/i);
+  if (authMatch) serverAuthMs.add(Number(authMatch[1]));
+  if (rpcMatch) serverRpcMs.add(Number(rpcMatch[1]));
 
   const upstreamTime = Number(
     response.headers["X-Envoy-Upstream-Service-Time"] ||

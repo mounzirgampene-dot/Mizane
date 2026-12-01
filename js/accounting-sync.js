@@ -147,21 +147,63 @@ export async function invokeWithRetry(invoke, options, { maxAttempts = 4, baseDe
   return lastResult || { data: null, error: new Error("Échec temporaire de la requête.") };
 }
 
-async function readCloud(supabase, companyId) {
-  const all={settings:null,custom_accounts:[],thirds:[],assets:[],entries:[]};
-  let offset=0, first=true;
-  do {
-    const {data,error}=await invokeWithRetry(options => supabase.functions.invoke("read-accounting",options),{body:{company_id:companyId,limit:100,offset,changes_since:0}});
-    if(error) throw await edgeError(error,"Lecture cloud impossible.");
-    if(!data||data.company_id!==companyId) throw new Error("Réponse cloud incohérente.");
-    if(first){all.settings=data.settings;all.custom_accounts=data.custom_accounts||[];all.thirds=data.thirds||[];all.assets=data.assets||[];first=false;}
-    all.entries.push(...(data.entries||[]));
-    if(data.pagination?.has_more){
-      const nextOffset=data.pagination.next_offset;
-      if(!Number.isInteger(nextOffset)||nextOffset<=offset)throw new Error("Pagination cloud invalide : le curseur n'avance pas.");
-      offset=nextOffset;
-    } else break;
-  } while(true);
+async function readCloud(supabase, companyId, { cachedLogoDataUrl = null, knownSettingsVersion = null } = {}) {
+  const canReuseLogo = typeof cachedLogoDataUrl === "string" &&
+    cachedLogoDataUrl.length > 0 &&
+    Number.isFinite(Number(knownSettingsVersion)) &&
+    Number(knownSettingsVersion) > 0;
+
+  const loadSnapshot = async (includeLogo) => {
+    const all = { settings: null, custom_accounts: [], thirds: [], assets: [], entries: [] };
+    let offset = 0;
+    let first = true;
+    do {
+      const { data, error } = await invokeWithRetry(
+        options => supabase.functions.invoke("read-accounting", options),
+        { body: { company_id: companyId, limit: 100, offset, changes_since: 0, include_logo: includeLogo } },
+      );
+      if (error) throw await edgeError(error, "Lecture cloud impossible.");
+      if (!data || data.company_id !== companyId) throw new Error("Réponse cloud incohérente.");
+      if (first) {
+        all.settings = data.settings;
+        all.custom_accounts = data.custom_accounts || [];
+        all.thirds = data.thirds || [];
+        all.assets = data.assets || [];
+        first = false;
+      }
+      all.entries.push(...(data.entries || []));
+      if (data.pagination?.has_more) {
+        const nextOffset = data.pagination.next_offset;
+        if (!Number.isInteger(nextOffset) || nextOffset <= offset) {
+          throw new Error("Pagination cloud invalide : le curseur n'avance pas.");
+        }
+        offset = nextOffset;
+      } else break;
+    } while (true);
+    return all;
+  };
+
+  // Sans version de référence fiable, on conserve le comportement historique
+  // et on télécharge le logo complet (première synchronisation / nouvel appareil).
+  let all = await loadSnapshot(!canReuseLogo);
+  if (canReuseLogo) {
+    const remoteVersion = Number(all.settings?.sync_version);
+    if (remoteVersion === Number(knownSettingsVersion)) {
+      const remoteSettings = all.settings?.settings;
+      if (remoteSettings && typeof remoteSettings === "object") {
+        const branding = remoteSettings.documentBranding &&
+          typeof remoteSettings.documentBranding === "object" &&
+          !Array.isArray(remoteSettings.documentBranding)
+          ? remoteSettings.documentBranding
+          : {};
+        remoteSettings.documentBranding = { ...branding, logoDataUrl: cachedLogoDataUrl };
+      }
+    } else {
+      // La version des paramètres a changé : relire une fois le snapshot complet
+      // pour récupérer notamment un éventuel nouveau logo depuis le cloud.
+      all = await loadSnapshot(true);
+    }
+  }
   return all;
 }
 async function edgeError(error,fallback) {
@@ -323,11 +365,13 @@ async function syncAccountingUnlocked(supabase, companyId, role) {
         throw new Error("La comptabilité locale a été modifiée dans un autre onglet pendant la synchronisation. Aucune donnée n'a été écrasée ; relancez la synchronisation.");
       }
     };
-    const cloud=await readCloud(supabase,companyId);
+    const shadow=getShadow(companyId);
+    const cachedLogoDataUrl=store.settings?.documentBranding?.logoDataUrl;
+    const knownSettingsVersion=shadow?.settings?.settings?.version;
+    const cloud=await readCloud(supabase,companyId,{cachedLogoDataUrl,knownSettingsVersion});
     if(!cloud.settings)throw new Error("La comptabilité cloud n'a pas encore été initialisée. Effectuez d'abord l'import initial.");
     const remote=remoteSnapshot(cloud,store);
     const current=localSnapshot(store);
-    const shadow=getShadow(companyId);
     if(!shadow) {
       const kinds=["settings","custom_account","third","asset","entry"];
       const initialOperations=[];
@@ -402,7 +446,7 @@ async function syncAccountingUnlocked(supabase, companyId, role) {
       await pushBatches(supabase,companyId,operations);
       // Après une écriture, relire le serveur reste indispensable pour récupérer
       // les versions confirmées et les éventuelles modifications concurrentes.
-      const finalCloud=await readCloud(supabase,companyId);
+      const finalCloud=await readCloud(supabase,companyId,{cachedLogoDataUrl,knownSettingsVersion});
       finalRemote=remoteSnapshot(finalCloud,store);
     } else {
       // Sans écriture locale, la lecture initiale est déjà le snapshot cloud de
@@ -476,7 +520,11 @@ async function restoreAccountingFromCloudUnlocked(supabase, companyId) {
     store.entries = [];
     store.nextId = 1;
 
-    const cloud = await readCloud(supabase, companyId);
+    const shadow = getShadow(companyId);
+    const cloud = await readCloud(supabase, companyId, {
+      cachedLogoDataUrl: store.settings?.documentBranding?.logoDataUrl,
+      knownSettingsVersion: shadow?.settings?.settings?.version,
+    });
     if (!cloud.settings) throw new Error("La comptabilité cloud n'est pas initialisée pour cette entreprise.");
     const remote = remoteSnapshot(cloud, store);
 

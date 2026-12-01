@@ -147,7 +147,16 @@ Deno.serve(async (request) => {
   // Les comptes personnalisés ont leur propre table et leur propre version.
   // Ne pas exposer la copie historique intégrée aux paramètres importés.
   if (cloudSettings?.settings && typeof cloudSettings.settings === "object" && !Array.isArray(cloudSettings.settings)) {
-    delete (cloudSettings.settings as Record<string, unknown>).customAccounts;
+    const settings = cloudSettings.settings as Record<string, unknown>;
+    delete settings.customAccounts;
+    // Le logo reste stocké dans accounting_settings, mais n'est pas retransmis
+    // pendant les synchronisations qui disposent déjà d'une copie locale valide.
+    if (body.include_logo === false) {
+      const branding = settings.documentBranding;
+      if (branding && typeof branding === "object" && !Array.isArray(branding)) {
+        delete (branding as Record<string, unknown>).logoDataUrl;
+      }
+    }
   }
 
   return json(200, {

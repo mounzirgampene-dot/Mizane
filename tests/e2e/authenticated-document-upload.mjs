@@ -1,0 +1,127 @@
+import { chromium } from "playwright";
+
+const SUPABASE_URL = "https://rudsovhdvinvyrwjamfo.supabase.co";
+const ANON_KEY = "sb_publishable_5cImmW9yyPsBMz931gxAiA_U3D9sJaa";
+const PREVIEW_URL = "https://feat-stock-integrated-dev.mizane-test-preview.pages.dev";
+const COMPANY_ID = "8867da86-27cc-4160-8b55-949e29418cdc";
+const email = process.env.MIZANE_TEST_EMAIL;
+const password = process.env.MIZANE_TEST_PASSWORD;
+if (!email || !password) throw new Error("Secrets de compte de test absents.");
+
+const browser = await chromium.launch({ headless: true });
+const page = await browser.newPage();
+let accessToken = "";
+let uploadedId = "";
+let storagePath = "";
+let cleanupErrors = [];
+const api = async (path, options = {}) => page.evaluate(async ({ url, key, token, path, options }) => {
+  const headers = { apikey: key, Authorization: `Bearer ${token}`, ...(options.headers || {}) };
+  const response = await fetch(url + path, { ...options, headers });
+  const text = await response.text();
+  let body;
+  try { body = text ? JSON.parse(text) : null; } catch { body = text; }
+  return { status: response.status, ok: response.ok, body };
+}, { url: SUPABASE_URL, key: ANON_KEY, token: accessToken, path, options });
+
+try {
+  let loaded = false;
+  for (let attempt = 0; attempt < 18; attempt++) {
+    try {
+      const response = await page.goto(PREVIEW_URL + "/espace.html", { waitUntil: "domcontentloaded", timeout: 20000 });
+      if (response && response.ok()) { loaded = true; break; }
+    } catch {}
+    await page.waitForTimeout(5000);
+  }
+  if (!loaded) throw new Error("La prévisualisation n'est pas accessible.");
+  await page.locator("#auth-form").waitFor({ state: "visible", timeout: 30000 });
+  await page.locator("#email").fill(email);
+  await page.locator("#password").fill(password);
+  await page.locator("#auth-form button[type=submit]").click();
+  await page.getByRole("heading", { name: /Mes entreprises/i }).waitFor({ state: "visible", timeout: 30000 });
+
+  const session = await page.evaluate(() => {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key?.startsWith("sb-") || !key.endsWith("-auth-token")) continue;
+      try {
+        const value = JSON.parse(localStorage.getItem(key) || "{}");
+        if (value.access_token) return { key, access_token: value.access_token };
+      } catch {}
+    }
+    return null;
+  });
+  if (!session) throw new Error("Session Supabase absente après connexion navigateur.");
+  accessToken = session.access_token;
+
+  const membership = await api(`/rest/v1/company_memberships?select=role,status&company_id=eq.${COMPANY_ID}&limit=1`);
+  if (!membership.ok || !Array.isArray(membership.body) || !membership.body.length ||
+      membership.body[0].status !== "active" || !["admin", "accountant"].includes(membership.body[0].role)) {
+    throw new Error("Le compte de test n'a pas le rôle comptable requis dans l'entreprise cible.");
+  }
+
+  const entries = await api(`/rest/v1/accounting_entries?select=id&company_id=eq.${COMPANY_ID}&order=id.desc&limit=1`);
+  if (!entries.ok || !Array.isArray(entries.body) || !entries.body.length) {
+    throw new Error("Aucune écriture de test disponible dans l'entreprise.");
+  }
+  const entryId = entries.body[0].id;
+  uploadedId = crypto.randomUUID();
+  const uploadResult = await page.evaluate(async ({ url, key, token, companyId, documentId, entryId }) => {
+    const form = new FormData();
+    const pdf = new Blob(["%PDF-1.4\\n% MIZANE authenticated E2E test\\n1 0 obj<</Type/Catalog>>endobj\\n%%EOF"], { type: "application/pdf" });
+    form.append("file", pdf, "mizane-e2e-justificatif.pdf");
+    form.append("metadata", JSON.stringify({
+      company_id: companyId,
+      id: documentId,
+      entry_ids: [entryId],
+      document_type: "other",
+      document_date: "2026-12-01",
+      counterparty: "MIZANE E2E",
+      document_reference: "E2E-" + documentId.slice(0, 8),
+      journal_code: "OD",
+      notes: "Document temporaire de test automatisé, supprimé après vérification."
+    }));
+    const response = await fetch(url + "/functions/v1/upload-accounting-document", {
+      method: "POST",
+      headers: { apikey: key, Authorization: "Bearer " + token },
+      body: form
+    });
+    const text = await response.text();
+    let body; try { body = JSON.parse(text); } catch { body = text; }
+    return { status: response.status, ok: response.ok, body };
+  }, { url: SUPABASE_URL, key: ANON_KEY, token: accessToken, companyId: COMPANY_ID, documentId: uploadedId, entryId });
+  if (!uploadResult.ok) throw new Error("Dépôt refusé (" + uploadResult.status + "): " + JSON.stringify(uploadResult.body));
+  storagePath = COMPANY_ID + "/" + uploadedId + "/mizane-e2e-justificatif.pdf";
+
+  const metadata = await api(`/rest/v1/accounting_documents?select=id,file_name,mime_type,file_size,storage_path&company_id=eq.${COMPANY_ID}&id=eq.${uploadedId}`);
+  if (!metadata.ok || !Array.isArray(metadata.body) || metadata.body.length !== 1) {
+    throw new Error("Métadonnées du justificatif non retrouvées.");
+  }
+  const links = await api(`/rest/v1/accounting_document_entry_links?select=entry_id&company_id=eq.${COMPANY_ID}&document_id=eq.${uploadedId}`);
+  if (!links.ok || !Array.isArray(links.body) || links.body.length !== 1 || String(links.body[0].entry_id) !== String(entryId)) {
+    throw new Error("Lien justificatif-écriture absent ou incorrect.");
+  }
+  const download = await api("/storage/v1/object/authenticated/accounting-evidence/" + storagePath.split("/").map(encodeURIComponent).join("/"));
+  if (!download.ok || typeof download.body !== "string" || !download.body.includes("%PDF-1.4")) {
+    throw new Error("Lecture du fichier privé impossible ou contenu altéré.");
+  }
+
+  const deleteLinks = await api(`/rest/v1/accounting_document_entry_links?company_id=eq.${COMPANY_ID}&document_id=eq.${uploadedId}`, { method: "DELETE" });
+  if (!deleteLinks.ok) cleanupErrors.push("liens: " + JSON.stringify(deleteLinks.body));
+  const deleteMetadata = await api(`/rest/v1/accounting_documents?company_id=eq.${COMPANY_ID}&id=eq.${uploadedId}`, { method: "DELETE" });
+  if (!deleteMetadata.ok) cleanupErrors.push("métadonnées: " + JSON.stringify(deleteMetadata.body));
+  const deleteObject = await api("/storage/v1/object/accounting-evidence/" + storagePath.split("/").map(encodeURIComponent).join("/"), { method: "DELETE" });
+  if (!deleteObject.ok) cleanupErrors.push("fichier: " + JSON.stringify(deleteObject.body));
+  if (cleanupErrors.length) throw new Error("Parcours validé, mais nettoyage incomplet: " + cleanupErrors.join(" | "));
+  uploadedId = "";
+
+  console.log("PASS: connexion navigateur, rôle admin/comptable, dépôt PDF, contrôle de signature, métadonnées, lien à l'écriture, lecture privée et suppression complète.");
+} finally {
+  if (uploadedId && storagePath && accessToken) {
+    try {
+      await api(`/rest/v1/accounting_document_entry_links?company_id=eq.${COMPANY_ID}&document_id=eq.${uploadedId}`, { method: "DELETE" });
+      await api(`/rest/v1/accounting_documents?company_id=eq.${COMPANY_ID}&id=eq.${uploadedId}`, { method: "DELETE" });
+      await api("/storage/v1/object/accounting-evidence/" + storagePath.split("/").map(encodeURIComponent).join("/"), { method: "DELETE" });
+    } catch (error) { console.error("Nettoyage de secours:", error); }
+  }
+  await browser.close();
+}

@@ -7,6 +7,7 @@ const anonKey = __ENV.SUPABASE_ANON_KEY || "";
 const testEmail = __ENV.MIZANE_TEST_EMAIL || "";
 const testPassword = __ENV.MIZANE_TEST_PASSWORD || "";
 const companyId = __ENV.COMPANY_ID || "";
+const includeLogo = __ENV.INCLUDE_LOGO === "true";
 const peakVus = Math.max(1, Number(__ENV.MAX_VUS || 25));
 
 const statusCounts = new Counter("read_accounting_status_count");
@@ -72,7 +73,7 @@ export function setup() {
 export default function (data) {
   const response = http.post(
     `${supabaseUrl}/functions/v1/read-accounting`,
-    JSON.stringify({ company_id: companyId, limit: 100, offset: 0, changes_since: 0, include_logo: false }),
+    JSON.stringify({ company_id: companyId, limit: 100, offset: 0, changes_since: 0, include_logo: includeLogo }),
     {
       headers: {
         "Content-Type": "application/json",

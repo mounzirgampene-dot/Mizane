@@ -10,7 +10,7 @@ const companyId = __ENV.COMPANY_ID || "";
 const peakVus = Math.max(1, Number(__ENV.MAX_VUS || 25));
 
 const statusCounts = new Counter("read_accounting_status_count");
-const responseBytes = new Trend("read_accounting_response_bytes", true);
+const responseBytes = new Trend("read_accounting_response_bytes");
 const edgeExecutionMs = new Trend("read_accounting_edge_execution_ms", true);
 
 export const options = {
@@ -23,8 +23,8 @@ export const options = {
     { duration: "20s", target: 0 },
   ],
   thresholds: {
-    http_req_failed: ["rate<0.01"],
-    http_req_duration: ["p(95)<2000", "p(99)<5000"],
+     "http_req_failed{endpoint:read-accounting}": ["rate<0.01"],
+    "http_req_duration{endpoint:read-accounting}": ["p(95)<2000", "p(99)<5000"],
   },
 };
 

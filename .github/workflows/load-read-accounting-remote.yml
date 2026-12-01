@@ -1,6 +1,11 @@
 name: Read accounting load test (remote)
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/load-read-accounting-remote.yml"
   workflow_dispatch:
     inputs:
       max_vus:

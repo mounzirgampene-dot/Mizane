@@ -13,7 +13,7 @@ const page = await browser.newPage();
 let accessToken = "";
 let uploadedId = "";
 let storagePath = "";
-let cleanupErrors = [];
+const cleanupErrors = [];
 const api = async (path, options = {}) => page.evaluate(async ({ url, key, token, path, options }) => {
   const headers = { apikey: key, Authorization: `Bearer ${token}`, ...(options.headers || {}) };
   const response = await fetch(url + path, { ...options, headers });

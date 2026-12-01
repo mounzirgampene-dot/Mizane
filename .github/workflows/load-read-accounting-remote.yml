@@ -47,7 +47,7 @@ jobs:
           MIZANE_TEST_EMAIL: ${{ secrets.MIZANE_TEST_EMAIL }}
           MIZANE_TEST_PASSWORD: ${{ secrets.MIZANE_TEST_PASSWORD }}
           COMPANY_ID: 8867da86-27cc-4160-8b55-949e29418cdc
-          MAX_VUS: ${{ inputs.max_vus }}
+          MAX_VUS: ${{ inputs.max_vus || '500' }}
         run: |
           test -n "$MIZANE_TEST_EMAIL" || (echo "Missing MIZANE_TEST_EMAIL secret" && exit 1)
           test -n "$MIZANE_TEST_PASSWORD" || (echo "Missing MIZANE_TEST_PASSWORD secret" && exit 1)

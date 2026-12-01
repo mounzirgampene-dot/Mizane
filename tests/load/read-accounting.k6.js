@@ -77,13 +77,33 @@ export function setup() {
     throw new Error("Le jeton obtenu expire trop tôt pour ce test ; vérifiez la configuration Auth.");
   }
 
-  return { accessToken: authData.access_token };
+  const primeResponse = http.post(
+    `${supabaseUrl}/functions/v1/read-accounting`,
+    JSON.stringify({ company_id: companyId, limit: 100, offset: 0, changes_since: 0, include_logo: includeLogo }),
+    {
+      headers: {
+        "Content-Type": "application/json",
+        apikey: anonKey,
+        Authorization: `Bearer ${authData.access_token}`,
+      },
+      timeout: "20s",
+      tags: { endpoint: "read-accounting-prime", scenario: "setup" },
+    },
+  );
+  let primeData = null;
+  try { primeData = primeResponse.json(); } catch {}
+  if (primeResponse.status !== 200 || !primeData?.settings) {
+    throw new Error(`Initialisation du test de lecture impossible (HTTP ${primeResponse.status}).`);
+  }
+  const changeCursor = Number(primeData.changes_pagination?.next_cursor || 0);
+  if (!Number.isSafeInteger(changeCursor) || changeCursor < 0) throw new Error("Curseur initial de synchronisation invalide.");
+  return { accessToken: authData.access_token, changeCursor };
 }
 
 export default function (data) {
   const response = http.post(
     `${supabaseUrl}/functions/v1/read-accounting`,
-    JSON.stringify({ company_id: companyId, limit: 100, offset: 0, changes_since: 0, include_logo: includeLogo }),
+    JSON.stringify({ company_id: companyId, limit: 100, offset: 0, changes_since: data.changeCursor, include_logo: includeLogo }),
     {
       headers: {
         "Content-Type": "application/json",

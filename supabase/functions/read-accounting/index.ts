@@ -117,6 +117,11 @@ Deno.serve(async (request) => {
   if (offset > 1_000_000) return fail(400, "Position de lecture invalide.");
   const changesSince = body.changes_since == null ? 0 : Number(body.changes_since);
   if (!Number.isSafeInteger(changesSince) || changesSince < 0) return fail(400, "Curseur de synchronisation invalide.");
+  const knownSettingsVersion = body.known_settings_version == null ? null : Number(body.known_settings_version);
+  if (knownSettingsVersion !== null && (!Number.isSafeInteger(knownSettingsVersion) || knownSettingsVersion < 0)) {
+    return fail(400, "Version locale des paramètres invalide.");
+  }
+  const hasLocalDocumentLogo = body.has_local_document_logo === true;
 
   // Une seule RPC regroupe le contrôle d'appartenance et les lectures comptables.
   // La fonction SQL est SECURITY INVOKER et son EXECUTE est réservé à service_role.
@@ -148,6 +153,25 @@ Deno.serve(async (request) => {
   // Ne pas exposer la copie historique intégrée aux paramètres importés.
   if (cloudSettings?.settings && typeof cloudSettings.settings === "object" && !Array.isArray(cloudSettings.settings)) {
     delete (cloudSettings.settings as Record<string, unknown>).customAccounts;
+  }
+
+  // Le logo reste stocké dans accounting_settings. On cesse seulement de le
+  // retransmettre si le client possède déjà la même version des paramètres.
+  // Une version cloud différente force automatiquement le renvoi du logo.
+  const currentSettingsVersion = Number(
+    snapshot.settings && typeof snapshot.settings === "object"
+      ? (snapshot.settings as Record<string, unknown>).sync_version
+      : NaN,
+  );
+  if (hasLocalDocumentLogo && knownSettingsVersion !== null &&
+      knownSettingsVersion === currentSettingsVersion) {
+    const settings = cloudSettings?.settings;
+    if (settings && typeof settings === "object" && !Array.isArray(settings)) {
+      const branding = (settings as Record<string, unknown>).documentBranding;
+      if (branding && typeof branding === "object" && !Array.isArray(branding)) {
+        delete (branding as Record<string, unknown>).logoDataUrl;
+      }
+    }
   }
 
   return json(200, {

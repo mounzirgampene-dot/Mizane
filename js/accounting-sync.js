@@ -397,9 +397,18 @@ async function syncAccountingUnlocked(supabase, companyId, role) {
         }
       }
     }
-    if(operations.length)await pushBatches(supabase,companyId,operations);
-    const finalCloud=await readCloud(supabase,companyId);
-    const finalRemote=remoteSnapshot(finalCloud,store);
+    let finalRemote;
+    if(operations.length) {
+      await pushBatches(supabase,companyId,operations);
+      // Après une écriture, relire le serveur reste indispensable pour récupérer
+      // les versions confirmées et les éventuelles modifications concurrentes.
+      const finalCloud=await readCloud(supabase,companyId);
+      finalRemote=remoteSnapshot(finalCloud,store);
+    } else {
+      // Sans écriture locale, la lecture initiale est déjà le snapshot cloud de
+      // référence : une seconde lecture identique ajoute de la latence et du trafic.
+      finalRemote=remote;
+    }
     // Les changements arrivés pendant le push sont appliqués seulement si aucun
     // changement local concurrent n'est apparu depuis la lecture initiale.
     const finalShadow={settings:{},custom_account:{},third:{},asset:{},entry:{}};

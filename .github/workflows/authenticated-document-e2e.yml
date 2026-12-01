@@ -1,0 +1,44 @@
+name: MIZANE authenticated document E2E
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/stock-integrated-dev
+    paths:
+      - ".github/workflows/authenticated-document-e2e.yml"
+      - "tests/e2e/authenticated-document-upload.mjs"
+      - "supabase/functions/upload-accounting-document/index.ts"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mizane-authenticated-document-e2e
+  cancel-in-progress: false
+
+jobs:
+  authenticated-document:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Récupérer DEV
+        uses: actions/checkout@v4
+        with:
+          ref: feat/stock-integrated-dev
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Installer Chromium et Playwright
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - name: Tester le parcours navigateur authentifié et le coffre documentaire
+        env:
+          MIZANE_TEST_EMAIL: ${{ secrets.MIZANE_TEST_EMAIL }}
+          MIZANE_TEST_PASSWORD: ${{ secrets.MIZANE_TEST_PASSWORD }}
+        run: |
+          test -n "$MIZANE_TEST_EMAIL" || (echo "Secret MIZANE_TEST_EMAIL absent" && exit 1)
+          test -n "$MIZANE_TEST_PASSWORD" || (echo "Secret MIZANE_TEST_PASSWORD absent" && exit 1)
+          node tests/e2e/authenticated-document-upload.mjs

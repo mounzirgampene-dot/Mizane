@@ -38,6 +38,8 @@ jobs:
         env:
           MIZANE_TEST_EMAIL: ${{ secrets.MIZANE_TEST_EMAIL }}
           MIZANE_TEST_PASSWORD: ${{ secrets.MIZANE_TEST_PASSWORD }}
+          MIZANE_ADMIN_TEST_EMAIL: ${{ secrets.MIZANE_ADMIN_TEST_EMAIL }}
+          MIZANE_ADMIN_TEST_PASSWORD: ${{ secrets.MIZANE_ADMIN_TEST_PASSWORD }}
         run: |
           test -n "$MIZANE_TEST_EMAIL" || (echo "Secret MIZANE_TEST_EMAIL absent" && exit 1)
           test -n "$MIZANE_TEST_PASSWORD" || (echo "Secret MIZANE_TEST_PASSWORD absent" && exit 1)

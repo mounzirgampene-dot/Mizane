@@ -83,7 +83,7 @@ Deno.serve(async (request) => {
   let body: Record<string, unknown>;
   try {
     const raw = await readLimitedText(request, 500_000);
-    if (raw === null) return json(413, "Le lot dépasse la taille maximale de 500 Ko.");
+    if (raw === null) return json(413, { error: "Le lot dépasse la taille maximale de 500 Ko." });
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
       return json(400, { error: "Corps de requête invalide." });

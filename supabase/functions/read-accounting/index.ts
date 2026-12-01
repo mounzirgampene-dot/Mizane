@@ -1,6 +1,16 @@
 // MIZANE — Lecture comptable cloud sécurisée pour le portail et l'assistant SaaS.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+// Client technique réutilisé par cette instance Edge.
+// Aucun état de session utilisateur n'y est stocké : chaque JWT est fourni explicitement à getClaims().
+const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const adminClient = supabaseUrl && serviceRoleKey
+  ? createClient(supabaseUrl, serviceRoleKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    })
+  : null;
+
 const allowedOrigins = new Set([
   "https://mounzirgampene-dot.github.io",
   "http://localhost:8000",
@@ -79,17 +89,13 @@ Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.method !== "POST") return fail(405, "Méthode non autorisée.");
 
-  const url = Deno.env.get("SUPABASE_URL");
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!url || !serviceKey) return fail(500, "Configuration serveur incomplète.");
+  if (!adminClient) return fail(500, "Configuration serveur incomplète.");
+  const admin = adminClient;
 
   const authorization = request.headers.get("Authorization") ?? "";
   const jwt = authorization.replace(/^Bearer\s+/i, "");
   if (!jwt || jwt === authorization) return fail(401, "Authentification requise.");
 
-  const admin = createClient(url, serviceKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
   // Vérifie cryptographiquement le JWT. Avec une clé asymétrique, getClaims
   // utilise le JWKS mis en cache et évite un aller-retour Auth à chaque lecture.
   // Avec HS256, le SDK conserve la validation côté Auth : aucun affaiblissement.

@@ -56,16 +56,24 @@ try {
   if (!memberships.ok || !Array.isArray(memberships.body) || !memberships.body.length) {
     throw new Error("Le compte de test n'a aucune entreprise active.");
   }
-  const financeMembership = memberships.body.find(row => ["admin", "accountant"].includes(row.role));
-  const selectedMembership = financeMembership || memberships.body.find(row => row.role === "reader");
-  if (!selectedMembership) throw new Error("Aucun rôle d'entreprise exploitable pour le test.");
-  const companyId = selectedMembership.company_id;
-
-  const entries = await api(`/rest/v1/accounting_entries?select=id&company_id=eq.${companyId}&order=id.desc&limit=1`);
-  if (!entries.ok || !Array.isArray(entries.body) || !entries.body.length) {
-    throw new Error("Aucune écriture de test disponible dans l'entreprise.");
+  const candidates = [
+    ...memberships.body.filter(row => ["admin", "accountant"].includes(row.role)),
+    ...memberships.body.filter(row => row.role === "reader")
+  ];
+  let selectedMembership = null;
+  let entryId = null;
+  for (const candidate of candidates) {
+    const entries = await api(`/rest/v1/accounting_entries?select=id&company_id=eq.${candidate.company_id}&order=id.desc&limit=1`);
+    if (entries.ok && Array.isArray(entries.body) && entries.body.length) {
+      selectedMembership = candidate;
+      entryId = entries.body[0].id;
+      break;
+    }
   }
-  const entryId = entries.body[0].id;
+  if (!selectedMembership || entryId === null) {
+    throw new Error("Aucune entreprise active ne possède d'écriture accessible pour le test.");
+  }
+  const companyId = selectedMembership.company_id;
   uploadedId = crypto.randomUUID();
   const uploadResult = await page.evaluate(async ({ url, key, token, companyId, documentId, entryId }) => {
     const form = new FormData();

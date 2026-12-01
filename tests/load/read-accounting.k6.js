@@ -72,7 +72,7 @@ export function setup() {
 export default function (data) {
   const response = http.post(
     `${supabaseUrl}/functions/v1/read-accounting`,
-    JSON.stringify({ company_id: companyId, limit: 100, offset: 0, changes_since: 0 }),
+    JSON.stringify({ company_id: companyId, limit: 100, offset: 0, changes_since: 0, include_logo: false }),
     {
       headers: {
         "Content-Type": "application/json",

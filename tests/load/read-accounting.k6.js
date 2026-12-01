@@ -14,6 +14,7 @@ const statusCounts = new Counter("read_accounting_status_count");
 const responseBytes = new Trend("read_accounting_response_bytes");
 const edgeExecutionMs = new Trend("read_accounting_edge_execution_ms", true);
 const failureDetails = new Counter("read_accounting_failure_details");
+const fastPathCount = new Counter("read_accounting_fast_path_count");
 const httpBlockedMs = new Trend("read_accounting_http_blocked_ms", true);
 const httpConnectingMs = new Trend("read_accounting_http_connecting_ms", true);
 const httpTlsMs = new Trend("read_accounting_http_tls_ms", true);
@@ -127,6 +128,13 @@ export default function (data) {
     );
   }
   responseBytes.add(response.body ? response.body.length : 0);
+  if (response.status === 200) {
+    try {
+      if (response.json().unchanged === true) fastPathCount.add(1);
+    } catch {
+      // The regular HTTP/JSON checks below report malformed responses.
+    }
+  }
 
   // Explicit phase metrics: k6's compact default summary may omit these built-in trends.
   const timings = response.timings || {};

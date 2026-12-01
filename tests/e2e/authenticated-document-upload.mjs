@@ -56,18 +56,26 @@ try {
   if (!memberships.ok || !Array.isArray(memberships.body) || !memberships.body.length) {
     throw new Error("Le compte de test n'a aucune entreprise active.");
   }
-  const financeMembership = memberships.body.find(row => ["admin", "accountant"].includes(row.role));
-  const selectedMembership = financeMembership || memberships.body.find(row => row.role === "reader");
-  if (!selectedMembership) throw new Error("Aucun rôle d'entreprise exploitable pour le test.");
-  const companyId = selectedMembership.company_id;
+  let selectedMembership = null;
   let entryId = 1;
-  if (selectedMembership.role !== "reader") {
-    const entries = await api(`/rest/v1/accounting_entries?select=id&company_id=eq.${companyId}&order=id.desc&limit=1`);
-    if (!entries.ok || !Array.isArray(entries.body) || !entries.body.length) {
-      throw new Error("Aucune écriture de test disponible dans l'entreprise comptable.");
+  // Choisir une entreprise où le compte financier possède réellement une écriture.
+  // Un rôle admin/comptable dans une entreprise vide ne permet pas de tester le coffre.
+  for (const membership of memberships.body.filter(row => ["admin", "accountant"].includes(row.role))) {
+    const entries = await api(`/rest/v1/accounting_entries?select=id&company_id=eq.${membership.company_id}&order=id.desc&limit=1`);
+    if (entries.ok && Array.isArray(entries.body) && entries.body.length) {
+      selectedMembership = membership;
+      entryId = entries.body[0].id;
+      break;
     }
-    entryId = entries.body[0].id;
   }
+  // Si aucun espace financier ne contient d'écriture, vérifier au minimum le refus du rôle lecteur.
+  if (!selectedMembership) {
+    selectedMembership = memberships.body.find(row => row.role === "reader") || null;
+  }
+  if (!selectedMembership) {
+    throw new Error("Aucun espace de test adapté : ajouter une écriture dans l'espace admin/comptable ou fournir un compte lecteur.");
+  }
+  const companyId = selectedMembership.company_id;
   uploadedId = crypto.randomUUID();
   const uploadResult = await page.evaluate(async ({ url, key, token, companyId, documentId, entryId }) => {
     const form = new FormData();

@@ -335,9 +335,13 @@ async function syncAccountingUnlocked(supabase, companyId, role) {
         throw new Error("La comptabilité locale a été modifiée dans un autre onglet pendant la synchronisation. Aucune donnée n'a été écrasée ; relancez la synchronisation.");
       }
     };
-    const hasLocalDocumentLogo = typeof store.settings?.documentBranding?.logoDataUrl === "string" &&
-      store.settings.documentBranding.logoDataUrl.length > 0;
     const previousShadow = getShadow(companyId);
+    const localSettingsData = localSnapshot(store).settings.settings.data.settings;
+    const localSettingsUnchanged = !!previousShadow?.settings?.settings?.hash &&
+      fingerprint(localSettingsData) === previousShadow.settings.settings.hash;
+    const hasLocalDocumentLogo = localSettingsUnchanged &&
+      typeof store.settings?.documentBranding?.logoDataUrl === "string" &&
+      store.settings.documentBranding.logoDataUrl.length > 0;
     const knownSettingsVersion = hasLocalDocumentLogo
       ? Number(previousShadow?.settings?.settings?.version) || 0
       : 0;

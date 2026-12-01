@@ -147,24 +147,28 @@ export async function invokeWithRetry(invoke, options, { maxAttempts = 4, baseDe
   return lastResult || { data: null, error: new Error("Échec temporaire de la requête.") };
 }
 
-async function readCloud(supabase, companyId, { cachedLogoDataUrl = null, knownSettingsVersion = null } = {}) {
+async function readCloud(supabase, companyId, { cachedLogoDataUrl = null, knownSettingsVersion = null, changeCursor = 0 } = {}) {
   const canReuseLogo = typeof cachedLogoDataUrl === "string" &&
     cachedLogoDataUrl.length > 0 &&
     Number.isFinite(Number(knownSettingsVersion)) &&
     Number(knownSettingsVersion) > 0;
 
   const loadSnapshot = async (includeLogo) => {
-    const all = { settings: null, custom_accounts: [], thirds: [], assets: [], entries: [] };
+    const all = { settings: null, custom_accounts: [], thirds: [], assets: [], entries: [], change_cursor: Number(changeCursor) || 0 };
     let offset = 0;
     let first = true;
     do {
       const { data, error } = await invokeWithRetry(
         options => supabase.functions.invoke("read-accounting", options),
-        { body: { company_id: companyId, limit: 100, offset, changes_since: 0, include_logo: includeLogo } },
+        { body: { company_id: companyId, limit: 100, offset, changes_since: Number.isSafeInteger(Number(changeCursor)) && Number(changeCursor) > 0 ? Number(changeCursor) : 0, include_logo: includeLogo } },
       );
       if (error) throw await edgeError(error, "Lecture cloud impossible.");
       if (!data || data.company_id !== companyId) throw new Error("Réponse cloud incohérente.");
       if (first) {
+        if (data.unchanged === true) {
+          return { company_id: companyId, unchanged: true, change_cursor: Number(data.changes_pagination?.next_cursor ?? changeCursor) || 0 };
+        }
+        all.change_cursor = Number(data.changes_pagination?.next_cursor ?? changeCursor) || 0;
         all.settings = data.settings;
         all.custom_accounts = data.custom_accounts || [];
         all.thirds = data.thirds || [];
@@ -186,6 +190,7 @@ async function readCloud(supabase, companyId, { cachedLogoDataUrl = null, knownS
   // Sans version de référence fiable, on conserve le comportement historique
   // et on télécharge le logo complet (première synchronisation / nouvel appareil).
   let all = await loadSnapshot(!canReuseLogo);
+  if (all.unchanged) return all;
   if (canReuseLogo) {
     const remoteVersion = Number(all.settings?.sync_version);
     if (remoteVersion === Number(knownSettingsVersion)) {
@@ -232,6 +237,7 @@ function remoteSnapshot(cloud, store) {
     lines:(x.lines||[]).map(l=>({account_code:l.account_code,label:l.label||"",third_name:l.third_name||"",debit:Number(l.debit)||0,credit:Number(l.credit)||0}))
   },version:Number(x.sync_version)||1};
   out.__ids=nextIds;out.__entryIds=byUidLocalId;out.__nextId=next;
+  out.__changeCursor=Number(cloud.change_cursor)||0;
   return out;
 }
 function installRemote(store, kind, uid, remote, cloud) {
@@ -340,6 +346,7 @@ function saveShadow(companyId, records) {
     clean[kind]={};
     for(const [uid,item] of Object.entries(records[kind]||{}))clean[kind][uid]={hash:fingerprint(item.data),version:Number(item.version)||1};
   }
+  clean.changeCursor = Number(records.__changeCursor) || 0;
   localStorage.setItem(SHADOW_PREFIX+companyId,JSON.stringify(clean));
 }
 async function syncAccountingUnlocked(supabase, companyId, role) {
@@ -375,7 +382,36 @@ async function syncAccountingUnlocked(supabase, companyId, role) {
       ? store.settings?.documentBranding?.logoDataUrl
       : null;
     const knownSettingsVersion=shadow?.settings?.settings?.version;
-    const cloud=await readCloud(supabase,companyId,{cachedLogoDataUrl,knownSettingsVersion});
+    let cloud=await readCloud(supabase,companyId,{cachedLogoDataUrl,knownSettingsVersion,changeCursor:Number(shadow?.changeCursor)||0});
+    if (cloud.unchanged && shadow) {
+      const currentFast = localSnapshot(store);
+      const fastOperations = [];
+      for (const kind of ["settings", "custom_account", "third", "asset", "entry"]) {
+        const oldRecords = shadow[kind] || {};
+        const localRecords = currentFast[kind] || {};
+        const keys = new Set([...Object.keys(oldRecords), ...Object.keys(localRecords)]);
+        for (const uid of keys) {
+          const base = kind === "settings" ? (oldRecords.settings || null) : (oldRecords[uid] || null);
+          const localRec = kind === "settings" ? (localRecords.settings || null) : (localRecords[uid] || null);
+          const localData = localRec?.data ?? null;
+          const baseHash = base?.hash ?? fingerprint(base?.data ?? null);
+          if (fingerprint(localData) === baseHash) continue;
+          if (role === "reader") throw new Error("Votre rôle est en lecture seule. Des modifications locales existent et ne peuvent pas être envoyées.");
+          if (kind === "settings") {
+            if (!localData) throw new Error("Les paramètres comptables ne peuvent pas être supprimés.");
+            fastOperations.push(makeOperation("settings", "settings", "upsert", base?.version ?? 0, { settings: localData.settings }));
+          } else {
+            fastOperations.push(makeOperation(kind, uid, localRec ? "upsert" : "delete", base?.version ?? 0, localRec?.data || {}));
+          }
+        }
+      }
+      if (!fastOperations.length) {
+        assertLocalUnchanged();
+        return { pushed: 0, pulled: 0, conflicts: 0, initialized: false, unchanged: true };
+      }
+      await pushBatches(supabase, companyId, fastOperations);
+      cloud = await readCloud(supabase, companyId, { changeCursor: 0 });
+    }
     if(!cloud.settings)throw new Error("La comptabilité cloud n'a pas encore été initialisée. Effectuez d'abord l'import initial.");
     const remote=remoteSnapshot(cloud,store);
     const current=localSnapshot(store);
@@ -490,6 +526,7 @@ async function syncAccountingUnlocked(supabase, companyId, role) {
     }
     assertLocalUnchanged();
     localStorage.setItem(LOCAL_KEY,JSON.stringify(store));
+    finalShadow.__changeCursor = Number(finalRemote.__changeCursor) || 0;
     saveShadow(companyId,finalShadow);
     return {pushed:operations.length,pulled,conflicts:0,initialized:false};
   } finally { running=false; }

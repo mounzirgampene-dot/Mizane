@@ -35,4 +35,7 @@ finally {
     }
 }
 
-exit $exitCode
+$global:LASTEXITCODE = $exitCode
+if ($exitCode -ne 0) {
+    Write-Host "k6 a terminé avec le code $exitCode." -ForegroundColor Red
+}

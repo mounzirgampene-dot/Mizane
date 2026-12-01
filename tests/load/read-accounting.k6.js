@@ -14,6 +14,12 @@ const statusCounts = new Counter("read_accounting_status_count");
 const responseBytes = new Trend("read_accounting_response_bytes");
 const edgeExecutionMs = new Trend("read_accounting_edge_execution_ms", true);
 const failureDetails = new Counter("read_accounting_failure_details");
+const httpBlockedMs = new Trend("read_accounting_http_blocked_ms", true);
+const httpConnectingMs = new Trend("read_accounting_http_connecting_ms", true);
+const httpTlsMs = new Trend("read_accounting_http_tls_ms", true);
+const httpSendingMs = new Trend("read_accounting_http_sending_ms", true);
+const httpWaitingMs = new Trend("read_accounting_http_waiting_ms", true);
+const httpReceivingMs = new Trend("read_accounting_http_receiving_ms", true);
 
 export const options = {
   setupTimeout: "30s",
@@ -95,8 +101,21 @@ export default function (data) {
       status: String(response.status),
       error_code: response.error_code ? String(response.error_code) : "none",
     });
+    // Log only transport/status diagnostics; never log response bodies or credentials.
+    console.warn(
+      `[read-accounting failure] status=${response.status} error_code=${response.error_code || "none"} error=${String(response.error || "").slice(0, 240)}`,
+    );
   }
   responseBytes.add(response.body ? response.body.length : 0);
+
+  // Explicit phase metrics: k6's compact default summary may omit these built-in trends.
+  const timings = response.timings || {};
+  if (Number.isFinite(timings.blocked)) httpBlockedMs.add(timings.blocked);
+  if (Number.isFinite(timings.connecting)) httpConnectingMs.add(timings.connecting);
+  if (Number.isFinite(timings.tls_handshaking)) httpTlsMs.add(timings.tls_handshaking);
+  if (Number.isFinite(timings.sending)) httpSendingMs.add(timings.sending);
+  if (Number.isFinite(timings.waiting)) httpWaitingMs.add(timings.waiting);
+  if (Number.isFinite(timings.receiving)) httpReceivingMs.add(timings.receiving);
 
   const upstreamTime = Number(
     response.headers["X-Envoy-Upstream-Service-Time"] ||

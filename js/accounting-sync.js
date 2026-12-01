@@ -147,11 +147,11 @@ export async function invokeWithRetry(invoke, options, { maxAttempts = 4, baseDe
   return lastResult || { data: null, error: new Error("Échec temporaire de la requête.") };
 }
 
-async function readCloud(supabase, companyId) {
+async function readCloud(supabase, companyId, knownSettingsVersion = 0, hasLocalDocumentLogo = false) {
   const all={settings:null,custom_accounts:[],thirds:[],assets:[],entries:[]};
   let offset=0, first=true;
   do {
-    const {data,error}=await invokeWithRetry(options => supabase.functions.invoke("read-accounting",options),{body:{company_id:companyId,limit:100,offset,changes_since:0}});
+    const {data,error}=await invokeWithRetry(options => supabase.functions.invoke("read-accounting",options),{body:{company_id:companyId,limit:100,offset,changes_since:0,known_settings_version:knownSettingsVersion,has_local_document_logo:hasLocalDocumentLogo}});
     if(error) throw await edgeError(error,"Lecture cloud impossible.");
     if(!data||data.company_id!==companyId) throw new Error("Réponse cloud incohérente.");
     if(first){all.settings=data.settings;all.custom_accounts=data.custom_accounts||[];all.thirds=data.thirds||[];all.assets=data.assets||[];first=false;}
@@ -180,7 +180,19 @@ function remoteSnapshot(cloud, store) {
     nextIds.set(e.client_uid,id);
   }
   const out={settings:{},custom_account:{},third:{},asset:{},entry:{}};
-  if(cloud.settings)out.settings.settings={data:{settings:cleanSecrets(cloud.settings.settings||{})},version:Number(cloud.settings.sync_version)||1};
+  if(cloud.settings) {
+    const remoteSettings = cleanSecrets(cloud.settings.settings || {});
+    const localLogo = store.settings?.documentBranding?.logoDataUrl;
+    const remoteBranding = remoteSettings.documentBranding;
+    // Le logo omis par le serveur reste dans l'instantané local pour éviter
+    // toute suppression ou réémission accidentelle lors d'une synchronisation.
+    if (localLogo && remoteBranding && typeof remoteBranding === "object" &&
+        !Array.isArray(remoteBranding) &&
+        !Object.prototype.hasOwnProperty.call(remoteBranding, "logoDataUrl")) {
+      remoteSettings.documentBranding = { ...remoteBranding, logoDataUrl: localLogo };
+    }
+    out.settings.settings={data:{settings:remoteSettings},version:Number(cloud.settings.sync_version)||1};
+  }
   for(const x of cloud.custom_accounts||[])out.custom_account[x.client_uid]={data:{code:x.code,label:x.label,account_type:x.account_type},version:Number(x.sync_version)||1};
   for(const x of cloud.thirds||[])out.third[x.client_uid]={data:{name:x.name,third_type:x.third_type,phone:x.phone||"",email:x.email||""},version:Number(x.sync_version)||1};
   for(const x of cloud.assets||[])out.asset[x.client_uid]={data:{name:x.name,account_code:x.account_code,amount:Number(x.amount)||0,years:Number(x.years)||0,method:x.method||"lineaire",service_date:x.service_date,amortized:Number(x.amortized)||0},version:Number(x.sync_version)||1};
@@ -323,7 +335,17 @@ async function syncAccountingUnlocked(supabase, companyId, role) {
         throw new Error("La comptabilité locale a été modifiée dans un autre onglet pendant la synchronisation. Aucune donnée n'a été écrasée ; relancez la synchronisation.");
       }
     };
-    const cloud=await readCloud(supabase,companyId);
+    const previousShadow = getShadow(companyId);
+    const localSettingsData = localSnapshot(store).settings.settings.data.settings;
+    const localSettingsUnchanged = !!previousShadow?.settings?.settings?.hash &&
+      fingerprint(localSettingsData) === previousShadow.settings.settings.hash;
+    const hasLocalDocumentLogo = localSettingsUnchanged &&
+      typeof store.settings?.documentBranding?.logoDataUrl === "string" &&
+      store.settings.documentBranding.logoDataUrl.length > 0;
+    const knownSettingsVersion = hasLocalDocumentLogo
+      ? Number(previousShadow?.settings?.settings?.version) || 0
+      : 0;
+    const cloud=await readCloud(supabase,companyId,knownSettingsVersion,hasLocalDocumentLogo);
     if(!cloud.settings)throw new Error("La comptabilité cloud n'a pas encore été initialisée. Effectuez d'abord l'import initial.");
     const remote=remoteSnapshot(cloud,store);
     const current=localSnapshot(store);
@@ -357,7 +379,7 @@ async function syncAccountingUnlocked(supabase, companyId, role) {
         }
       }
       if(initialOperations.length)await pushBatches(supabase,companyId,initialOperations);
-      const initialCloud=await readCloud(supabase,companyId);
+      const initialCloud=await readCloud(supabase,companyId,knownSettingsVersion,hasLocalDocumentLogo);
       const initialRemote=remoteSnapshot(initialCloud,store);
       assertLocalUnchanged();
       localStorage.setItem(LOCAL_KEY,JSON.stringify(store));
@@ -402,7 +424,7 @@ async function syncAccountingUnlocked(supabase, companyId, role) {
       await pushBatches(supabase,companyId,operations);
       // Après une écriture, relire le serveur reste indispensable pour récupérer
       // les versions confirmées et les éventuelles modifications concurrentes.
-      const finalCloud=await readCloud(supabase,companyId);
+      const finalCloud=await readCloud(supabase,companyId,knownSettingsVersion,hasLocalDocumentLogo);
       finalRemote=remoteSnapshot(finalCloud,store);
     } else {
       // Sans écriture locale, la lecture initiale est déjà le snapshot cloud de

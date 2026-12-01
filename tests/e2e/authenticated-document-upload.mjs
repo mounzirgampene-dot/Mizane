@@ -77,6 +77,37 @@ try {
     throw new Error("Aucun espace de test adapté : ajouter une écriture dans l'espace admin/comptable ou fournir un compte lecteur.");
   }
   const companyId = selectedMembership.company_id;
+  // Refuser un fichier dont l'extension et le MIME déclarent un PDF, mais dont le contenu n'a aucune signature PDF.
+  const invalidDocumentId = crypto.randomUUID();
+  const invalidUpload = await page.evaluate(async ({ url, key, token, companyId, documentId, entryId }) => {
+    const form = new FormData();
+    form.append("file", new Blob(["ceci n'est pas un document PDF"], { type: "application/pdf" }), "faux-document.pdf");
+    form.append("metadata", JSON.stringify({
+      company_id: companyId,
+      id: documentId,
+      entry_ids: [entryId],
+      document_type: "other"
+    }));
+    const response = await fetch(url + "/functions/v1/upload-accounting-document", {
+      method: "POST",
+      headers: { apikey: key, Authorization: "Bearer " + token },
+      body: form
+    });
+    const text = await response.text();
+    let body; try { body = JSON.parse(text); } catch { body = text; }
+    return { status: response.status, body };
+  }, { url: SUPABASE_URL, key: ANON_KEY, token: accessToken, companyId, documentId: invalidDocumentId, entryId });
+  if (selectedMembership.role === "reader") {
+    if (invalidUpload.status !== 403) throw new Error("Le lecteur doit être bloqué avant tout traitement de fichier (403), reçu: " + invalidUpload.status);
+  } else if (invalidUpload.status !== 415) {
+    throw new Error("Un faux PDF doit être refusé pour signature invalide (415), reçu: " + invalidUpload.status);
+  }
+  const invalidMetadata = await api(`/rest/v1/accounting_documents?select=id&company_id=eq.${companyId}&id=eq.${invalidDocumentId}`);
+  if (!invalidMetadata.ok || (Array.isArray(invalidMetadata.body) && invalidMetadata.body.length)) {
+    throw new Error("Le fichier invalide a laissé des métadonnées.");
+  }
+  console.log("PASS: rejet du fichier à contenu incohérent sans création de métadonnées.");
+
   uploadedId = crypto.randomUUID();
   const uploadResult = await page.evaluate(async ({ url, key, token, companyId, documentId, entryId }) => {
     const form = new FormData();

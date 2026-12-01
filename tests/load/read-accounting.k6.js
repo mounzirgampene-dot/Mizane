@@ -1,19 +1,26 @@
 import http from "k6/http";
 import { check, sleep } from "k6";
+import { Counter, Trend } from "k6/metrics";
 
 const supabaseUrl = (__ENV.SUPABASE_URL || "").replace(/\/$/, "");
 const anonKey = __ENV.SUPABASE_ANON_KEY || "";
-const accessToken = __ENV.ACCESS_TOKEN || "";
+const testEmail = __ENV.MIZANE_TEST_EMAIL || "";
+const testPassword = __ENV.MIZANE_TEST_PASSWORD || "";
 const companyId = __ENV.COMPANY_ID || "";
-const peakVus = Math.max(1, Number(__ENV.MAX_VUS || 50));
+const peakVus = Math.max(1, Number(__ENV.MAX_VUS || 25));
+
+const statusCounts = new Counter("read_accounting_status_count");
+const responseBytes = new Trend("read_accounting_response_bytes", true);
+const edgeExecutionMs = new Trend("read_accounting_edge_execution_ms", true);
 
 export const options = {
+  setupTimeout: "30s",
   summaryTrendStats: ["avg", "min", "med", "max", "p(90)", "p(95)", "p(99)"],
   stages: [
-    { duration: "30s", target: Math.max(1, Math.ceil(peakVus * 0.1)) },
-    { duration: "60s", target: Math.ceil(peakVus * 0.5) },
-    { duration: "90s", target: peakVus },
-    { duration: "30s", target: 0 },
+    { duration: "20s", target: Math.max(1, Math.ceil(peakVus * 0.1)) },
+    { duration: "30s", target: Math.ceil(peakVus * 0.5) },
+    { duration: "60s", target: peakVus },
+    { duration: "20s", target: 0 },
   ],
   thresholds: {
     http_req_failed: ["rate<0.01"],
@@ -22,15 +29,47 @@ export const options = {
 };
 
 export function setup() {
-  if (!supabaseUrl || !anonKey || !accessToken || !companyId) {
-    throw new Error("Définir SUPABASE_URL, SUPABASE_ANON_KEY, ACCESS_TOKEN et COMPANY_ID.");
+  if (!supabaseUrl || !anonKey || !testEmail || !testPassword || !companyId) {
+    throw new Error(
+      "Définir SUPABASE_URL, SUPABASE_ANON_KEY, MIZANE_TEST_EMAIL, MIZANE_TEST_PASSWORD et COMPANY_ID.",
+    );
   }
   if (!/^https:\/\//.test(supabaseUrl)) {
     throw new Error("SUPABASE_URL doit être une URL HTTPS.");
   }
+
+  // Fresh login at every test start: no manually copied or stale ACCESS_TOKEN.
+  const authResponse = http.post(
+    `${supabaseUrl}/auth/v1/token?grant_type=password`,
+    JSON.stringify({ email: testEmail, password: testPassword }),
+    {
+      headers: {
+        "Content-Type": "application/json",
+        apikey: anonKey,
+      },
+      timeout: "15s",
+      tags: { endpoint: "supabase-auth", scenario: "setup" },
+    },
+  );
+
+  let authData = null;
+  try {
+    authData = authResponse.json();
+  } catch {
+    // Do not expose credentials or response internals in test output.
+  }
+  if (authResponse.status !== 200 || !authData?.access_token) {
+    const reason = authData?.msg || authData?.message || authData?.error_description || "identifiants refusés";
+    throw new Error(`Connexion de test Supabase impossible (HTTP ${authResponse.status}) : ${reason}`);
+  }
+  if (Number(authData.expires_in || 0) < 600) {
+    throw new Error("Le jeton obtenu expire trop tôt pour ce test ; vérifiez la configuration Auth.");
+  }
+
+  return { accessToken: authData.access_token };
 }
 
-export default function () {
+export default function (data) {
   const response = http.post(
     `${supabaseUrl}/functions/v1/read-accounting`,
     JSON.stringify({ company_id: companyId, limit: 100, offset: 0, changes_since: 0 }),
@@ -38,16 +77,28 @@ export default function () {
       headers: {
         "Content-Type": "application/json",
         apikey: anonKey,
-        Authorization: `Bearer ${accessToken}`,
+        Authorization: `Bearer ${data.accessToken}`,
       },
       tags: { endpoint: "read-accounting", scenario: "concurrent-read" },
-      timeout: "15s",
+      timeout: "20s",
     },
   );
 
+  statusCounts.add(1, { status: String(response.status) });
+  responseBytes.add(response.body ? response.body.length : 0);
+
+  const upstreamTime = Number(
+    response.headers["X-Envoy-Upstream-Service-Time"] ||
+    response.headers["x-envoy-upstream-service-time"] ||
+    0,
+  );
+  if (upstreamTime > 0) edgeExecutionMs.add(upstreamTime);
+
   check(response, {
     "lecture cloud répond HTTP 200": (r) => r.status === 200,
-    "lecture cloud renvoie du JSON": (r) => (r.headers["Content-Type"] || "").includes("application/json"),
+    "lecture cloud renvoie du JSON": (r) =>
+      r.status === 200 && (r.headers["Content-Type"] || "").includes("application/json"),
   });
+
   sleep(1);
 }

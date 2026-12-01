@@ -160,7 +160,7 @@ async function readCloud(supabase, companyId, { cachedLogoDataUrl = null, knownS
     do {
       const { data, error } = await invokeWithRetry(
         options => supabase.functions.invoke("read-accounting", options),
-        { body: { company_id: companyId, limit: 100, offset, changes_since: Number.isSafeInteger(Number(changeCursor)) && Number(changeCursor) > 0 ? Number(changeCursor) : 0, include_logo: includeLogo } },
+        { body: { company_id: companyId, limit: 100, offset, changes_since: Number.isSafeInteger(Number(changeCursor)) && Number(changeCursor) > 0 ? Number(changeCursor) : 0, include_logo: includeLogo }, region: "eu-west-2" },
       );
       if (error) throw await edgeError(error, "Lecture cloud impossible.");
       if (!data || data.company_id !== companyId) throw new Error("Réponse cloud incohérente.");

@@ -147,6 +147,16 @@ Deno.serve(async (request) => {
     return fail(403, "Vous n'êtes pas autorisé à consulter cette comptabilité.");
   }
 
+  if (snapshot.unchanged === true) {
+    return json(200, {
+      company_id: companyId,
+      role: snapshot.role,
+      unchanged: true,
+      changes: [],
+      changes_pagination: snapshot.changes_pagination,
+    });
+  }
+
   const cloudSettings = snapshot.settings
     ? redactSecrets(snapshot.settings) as Record<string, unknown>
     : null;
@@ -168,6 +178,7 @@ Deno.serve(async (request) => {
   return json(200, {
     company_id: companyId,
     role: snapshot.role,
+    unchanged: false,
     settings: cloudSettings,
     custom_accounts: snapshot.custom_accounts ?? [],
     thirds: snapshot.thirds ?? [],

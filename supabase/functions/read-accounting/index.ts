@@ -78,11 +78,18 @@ Deno.serve(async (request) => {
     "Vary": "Origin",
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Expose-Headers": "Server-Timing",
   };
+  let authDurationMs = 0;
+  let rpcDurationMs = 0;
   const json = (status: number, body: Record<string, unknown>) =>
     new Response(JSON.stringify(body), {
       status,
-      headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8" },
+      headers: {
+        ...corsHeaders,
+        "Content-Type": "application/json; charset=utf-8",
+        "Server-Timing": `auth;dur=${authDurationMs.toFixed(2)}, rpc;dur=${rpcDurationMs.toFixed(2)}`,
+      },
     });
   const fail = (status: number, message: string) => json(status, { error: message });
 
@@ -99,7 +106,9 @@ Deno.serve(async (request) => {
   // Vérifie cryptographiquement le JWT. Avec une clé asymétrique, getClaims
   // utilise le JWKS mis en cache et évite un aller-retour Auth à chaque lecture.
   // Avec HS256, le SDK conserve la validation côté Auth : aucun affaiblissement.
+  const authStartedAt = performance.now();
   const { data: claimsData, error: claimsError } = await admin.auth.getClaims(jwt);
+  authDurationMs = performance.now() - authStartedAt;
   const actorId = claimsData?.claims?.sub;
   if (claimsError || typeof actorId !== "string" || !validUuid(actorId)) {
     return fail(401, "Session invalide ou expirée.");
@@ -126,6 +135,7 @@ Deno.serve(async (request) => {
 
   // Une seule RPC regroupe le contrôle d'appartenance et les lectures comptables.
   // La fonction SQL est SECURITY INVOKER et son EXECUTE est réservé à service_role.
+  const rpcStartedAt = performance.now();
   const { data: snapshotData, error: snapshotError } = await admin.rpc("read_accounting_snapshot", {
     p_company_id: companyId,
     p_actor_user_id: actorId,
@@ -133,6 +143,7 @@ Deno.serve(async (request) => {
     p_limit: limit,
     p_changes_since: changesSince,
   });
+  rpcDurationMs = performance.now() - rpcStartedAt;
 
   if (snapshotError) {
     console.error("read-accounting snapshot RPC:", snapshotError.message);

@@ -63,8 +63,10 @@ try {
   for (const membership of memberships.body.filter(row => ["admin", "accountant"].includes(row.role))) {
     const entries = await api(`/rest/v1/accounting_entries?select=id&company_id=eq.${membership.company_id}&order=id.desc&limit=1`);
     if (entries.ok && Array.isArray(entries.body) && entries.body.length) {
+      const candidateEntryId = Number(entries.body[0].id);
+      if (!Number.isSafeInteger(candidateEntryId) || candidateEntryId <= 0) continue;
       selectedMembership = membership;
-      entryId = entries.body[0].id;
+      entryId = candidateEntryId;
       break;
     }
   }

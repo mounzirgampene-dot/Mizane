@@ -366,7 +366,14 @@ async function syncAccountingUnlocked(supabase, companyId, role) {
       }
     };
     const shadow=getShadow(companyId);
-    const cachedLogoDataUrl=store.settings?.documentBranding?.logoDataUrl;
+    // Réutiliser le logo local uniquement si les paramètres locaux n'ont pas
+    // changé depuis la dernière synchronisation confirmée.
+    const localSettingsData=localSnapshot(store).settings.settings.data.settings;
+    const localSettingsUnchanged=!!shadow?.settings?.settings?.hash &&
+      fingerprint(localSettingsData)===shadow.settings.settings.hash;
+    const cachedLogoDataUrl=localSettingsUnchanged
+      ? store.settings?.documentBranding?.logoDataUrl
+      : null;
     const knownSettingsVersion=shadow?.settings?.settings?.version;
     const cloud=await readCloud(supabase,companyId,{cachedLogoDataUrl,knownSettingsVersion});
     if(!cloud.settings)throw new Error("La comptabilité cloud n'a pas encore été initialisée. Effectuez d'abord l'import initial.");
@@ -520,11 +527,9 @@ async function restoreAccountingFromCloudUnlocked(supabase, companyId) {
     store.entries = [];
     store.nextId = 1;
 
-    const shadow = getShadow(companyId);
-    const cloud = await readCloud(supabase, companyId, {
-      cachedLogoDataUrl: store.settings?.documentBranding?.logoDataUrl,
-      knownSettingsVersion: shadow?.settings?.settings?.version,
-    });
+    // Une restauration doit toujours relire le logo cloud autoritaire,
+    // et ne pas conserver une copie locale potentiellement périmée.
+    const cloud = await readCloud(supabase, companyId);
     if (!cloud.settings) throw new Error("La comptabilité cloud n'est pas initialisée pour cette entreprise.");
     const remote = remoteSnapshot(cloud, store);
 

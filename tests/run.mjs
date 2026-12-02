@@ -283,7 +283,7 @@ test("opérations comptables complémentaires : charges, immobilisations, tréso
   const cases = [
     ["charges sociales patronales", "664"],
     ["cotisations sociales part salariale", "431"],
-    ["impôt sur les salaires ITS IRPP", "441"],
+    ["impôt sur les salaires ITS IRPP", "442"],
     ["achat de fournitures de bureau", "6052"],
     ["entretien et réparations des biens immobiliers", "624"],
     ["primes d'assurance multirisque véhicule", "625"],

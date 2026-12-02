@@ -142,6 +142,10 @@ function tokens(value) {
 export function searchAccountsByDescription(accounts, query, limit = 10) {
   const queryTokens = tokens(query);
   if (!queryTokens.length) return [];
+  const normalizedQuery = normalize(query);
+  const telecomServiceIntent =
+    /\\b(facture|factures|paiement|paiements|abonnement|abonnements|frais)\\b/.test(normalizedQuery) &&
+    /\\b(internet|wifi|telephone|mobile)\\b/.test(normalizedQuery);
   const expandedQuery = new Set(queryTokens);
   for (const token of queryTokens) {
     for (const related of CONCEPTS[token] || []) {
@@ -155,6 +159,13 @@ export function searchAccountsByDescription(accounts, query, limit = 10) {
     for (const token of expandedQuery) {
       if (labelSet.has(token)) score += queryTokens.includes(token) ? 5 : 2;
       else if (labelTokens.some((label) => label.startsWith(token) || token.startsWith(label))) score += 1;
+    }
+    // « Facture internet » décrit normalement une dépense télécom, pas un site web
+    // immobilisé ni une vente réalisée sur Internet.
+    if (telecomServiceIntent) {
+      if (account.type === "expense") score += 8;
+      else if (account.type === "asset" || account.type === "income") score -= 3;
+      if (labelSet.has("telecommunication") || labelSet.has("telephone") || labelSet.has("abonnement")) score += 6;
     }
     // Les comptes de détail passent avant les comptes collectifs en cas d'égalité.
     return { account, score: score + Math.min(String(account.code).length, 6) * 0.01 };

@@ -16,7 +16,7 @@
 
 ## 2. Tables RLS sans politique
 
-L'advisor remonte 14 tables, dont plusieurs tables internes du schéma `private`. Pour les cinq tables du schéma `public` contrôlées explicitement (`accounting_sync_operations`, `boussole_editor_audit`, `boussole_editor_roles`, `company_billing`, `company_billing_sync_operations`), la requête sur `information_schema.role_table_grants` et `pg_policies` n'a retourné ni privilège `anon`/`authenticated`/`PUBLIC`, ni politique. Elles ne sont donc pas accessibles à ces rôles par l'API Data dans l'état observé. Il ne faut pas créer de politiques pour faire disparaître l'alerte sans besoin fonctionnel.
+L'advisor remonte 14 tables : neuf dans le schéma `private` et cinq dans `public`. Le contrôle a été étendu aux quatorze : aucune ne possède de privilège de table `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES` ou `TRIGGER` pour `anon` ou `authenticated`, et aucune ne possède de politique RLS. Les cinq tables publiques (`accounting_sync_operations`, `boussole_editor_audit`, `boussole_editor_roles`, `company_billing`, `company_billing_sync_operations`) ne sont donc pas accessibles à ces rôles par l'API Data dans l'état observé. Il ne faut pas créer de politiques pour faire disparaître l'alerte sans besoin fonctionnel.
 
 Les tables internes du schéma `private` doivent rester hors de l'API publique et ne doivent pas recevoir de privilèges navigateur simplement pour satisfaire l'advisor.
 

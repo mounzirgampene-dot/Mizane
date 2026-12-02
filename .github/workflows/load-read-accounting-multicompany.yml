@@ -31,7 +31,7 @@ concurrency:
 
 jobs:
   load-test-selected:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.max_vus != '1000'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -57,7 +57,7 @@ jobs:
           k6 run tests/load/read-accounting-multicompany.k6.js
 
   load-test-progressive:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.event.inputs.max_vus == '1000')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:

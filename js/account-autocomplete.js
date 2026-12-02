@@ -146,6 +146,12 @@ export function searchAccountsByDescription(accounts, query, limit = 10) {
   const telecomServiceIntent =
     /\b(facture|factures|paiement|paiements|abonnement|abonnements|frais)\b/.test(normalizedQuery) &&
     /\b(internet|wifi|telephone|mobile)\b/.test(normalizedQuery);
+  const merchandiseSaleIntent =
+    /\b(vente|ventes)\b/.test(normalizedQuery) &&
+    /\b(marchandise|marchandises)\b/.test(normalizedQuery);
+  const purchaseTransportIntent =
+    /\b(transport|transports)\b/.test(normalizedQuery) &&
+    /\b(achat|achats)\b/.test(normalizedQuery);
   const expandedQuery = new Set(queryTokens);
   for (const token of queryTokens) {
     for (const related of CONCEPTS[token] || []) {
@@ -166,6 +172,21 @@ export function searchAccountsByDescription(accounts, query, limit = 10) {
       if (account.type === "expense") score += 8;
       else if (account.type === "asset" || account.type === "income") score -= 3;
       if (labelSet.has("telecommunication") || labelSet.has("telephone") || labelSet.has("abonnement")) score += 6;
+    }
+    // Une vente de marchandises doit proposer le compte de produits (classe 70),
+    // et non les comptes de stock ou d'achats (classe 60).
+    if (merchandiseSaleIntent) {
+      if (String(account.code).startsWith("701")) score += 24;
+      else if (account.type === "expense") score -= 6;
+      else if (account.type === "asset") score -= 4;
+    }
+    // Le transport imputable à l'approvisionnement relève du compte 611,
+    // distinct du transport sur ventes (612) et des autres transports (618).
+    if (purchaseTransportIntent) {
+      if (String(account.code).startsWith("611") || (labelSet.has("transport") && labelSet.has("achats"))) score += 28;
+      else if (String(account.code).startsWith("612")) score -= 8;
+      else if (String(account.code).startsWith("618")) score -= 3;
+      else if (account.type === "asset") score -= 6;
     }
     // Les comptes de détail passent avant les comptes collectifs en cas d'égalité.
     return { account, score: score + Math.min(String(account.code).length, 6) * 0.01 };

@@ -950,6 +950,7 @@ export const SYSCOHADA = {
     ["6085", "Frais sur achats d’emballages", "expense"],
     ["6089", "Rabais, remises et ristournes obtenus sur emballages", "income"],
     ["61", "Transports", "expense"],
+    ["611", "Transports sur achats", "expense"],
     ["612", "Transports sur ventes", "expense"],
     ["613", "Transports pour le compte de tiers", "expense"],
     ["614", "Transports du personnel", "expense"],

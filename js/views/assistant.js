@@ -680,7 +680,6 @@ export function viewSettings() {
     document.getElementById("s-vat").textContent = c.vatRates.length ? `Taux indicatifs enregistrés pour ${c.name} : ${c.vatRates.join("%, ")}% — Devise locale suggérée : ${currencyOptionLabel(c.currency, s.locale || "fr")} — Plan : ${PLANS[c.plan]?.name || "à choisir"}` : `Devise locale suggérée pour ${c.name} : ${currencyOptionLabel(c.currency, s.locale || "fr")}. Profil fiscal non configuré : vérifiez et renseignez les règles locales. Choisissez le plan comptable adapté.`;
     document.getElementById("s-country-currency-hint").textContent = `Pour ${c.name}, MIZANE propose : ${currencyOptionLabel(c.currency, s.locale || "fr")}.`;
   };
-  const currencyInput = document.getElementById("s-currency");
   const countrySelect = document.getElementById("s-country");
   document.getElementById("s-country-search").addEventListener("input", (e) => {
     const query = e.target.value.trim().toLocaleLowerCase("fr");

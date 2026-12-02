@@ -58,23 +58,15 @@ export function viewBalance(period = null) {
   document.getElementById("bal-print").addEventListener("click", () =>
     printHTML(`Balance générale — ${store.settings.companyName} (${exerciceStart} → ${exerciceEnd})`, table));
   document.getElementById("bal-csv").addEventListener("click", () => {
-    const rows = filteredRows();
-    if (!rows.length) return toast("Aucun compte à exporter.");
-    downloadBlob(new Blob(["\\ufeff" + toCSV(rows)], { type: "text/csv;charset=utf-8" }), "mizane-balance.csv");
+    downloadBlob(new Blob(["\ufeff" + toCSV(tb.rows)], { type: "text/csv;charset=utf-8" }), "mizane-balance.csv");
   });
   document.getElementById("bal-xls").addEventListener("click", () => {
-    const rows = filteredRows();
-    if (!rows.length) return toast("Aucun compte à exporter.");
     const card = $app.querySelector(".card.table-wrap table");
     if (!card) return toast("Aucune donnée à exporter.");
-    const clone = card.cloneNode(true);
-    clone.querySelectorAll("[data-bal-row]").forEach((row) => {
-      const query = normalize(document.getElementById("bal-search")?.value);
-      if (query && !normalize(row.dataset.search).includes(query)) row.remove();
-    });
-    exportXLS(`Balance générale — ${store.settings.companyName}`, clone.outerHTML, "mizane-balance.xls");
+    exportXLS(`Balance générale — ${store.settings.companyName}`, card.outerHTML, "mizane-balance.xls");
   });
 }
+
 export function viewIncome(period = null) {
   const exerciceStart = period?.start || store.settings.exerciceStart;
   const exerciceEnd = period?.end || store.settings.exerciceEnd;
@@ -261,9 +253,7 @@ export function viewThirds(readOnly = false) {
       const usedInEntries = (store.entries || []).some((entry) =>
         (entry.lines || []).some((line) => String(line.third || "").trim() === String(third.name || "").trim())
       );
-      if (usedInEntries) {
-        return toast("Suppression impossible : ce tiers est déjà utilisé dans une ou plusieurs écritures comptables.");
-      }
+      if (usedInEntries) return toast("Suppression impossible : ce tiers est déjà utilisé dans une ou plusieurs écritures comptables.");
       if (!window.confirm(`Confirmer la suppression du tiers « ${third.name} » ?`)) return;
       store.thirds.splice(index, 1);
       saveStore(store);

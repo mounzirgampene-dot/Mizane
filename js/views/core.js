@@ -16,6 +16,27 @@ import {
   getDraftLines, setDraftLines, getDraftHeader, setDraftHeader, resetDraft, openModal, closeModal,
 } from "../state.js";
 
+function parseEntryDate(value, format = "YMD") {
+  const raw = String(value || "").trim();
+  const match = format === "DMY"
+    ? /^(\\d{1,2})[/. -](\\d{1,2})[/. -](\\d{4})$/.exec(raw)
+    : /^(\\d{4})-(\\d{1,2})-(\\d{1,2})$/.exec(raw);
+  if (!match) return null;
+  const day = Number(format === "DMY" ? match[1] : match[3]);
+  const month = Number(format === "DMY" ? match[2] : match[2]);
+  const year = Number(format === "DMY" ? match[3] : match[1]);
+  const check = new Date(Date.UTC(year, month - 1, day));
+  if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) return null;
+  return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+function formatEntryDate(value, format = "DMY") {
+  const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(value || ""));
+  if (!match) return "";
+  const [, year, month, day] = match;
+  return format === "DMY" ? `${day}/${month}/${year}` : `${year}-${month}-${day}`;
+}
+
 export function viewDashboard(readOnly = false) {
   const { exerciceStart, exerciceEnd } = store.settings;
   const is = incomeStatement(store, exerciceStart, exerciceEnd);

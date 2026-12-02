@@ -19,7 +19,7 @@ const serverTimingMissing = new Counter("multi_company_server_timing_missing_cou
 export const options = {
   setupTimeout: "240s",
   summaryTrendStats: ["avg", "min", "med", "max", "p(90)", "p(95)", "p(99)"],
-  stages: [
+  gracefulStop: "200s",\n  stages: [
     { duration: "20s", target: Math.max(1, Math.ceil(peakVus * 0.1)) },
     { duration: "30s", target: Math.ceil(peakVus * 0.5) },
     { duration: "60s", target: peakVus },
@@ -50,7 +50,7 @@ export function setup() {
   const authResponse = postWithRetry(
     `${supabaseUrl}/auth/v1/token?grant_type=password`,
     JSON.stringify({ email: testEmail, password: testPassword }),
-    { headers: { "Content-Type": "application/json", apikey: anonKey }, timeout: "15s", tags: { endpoint: "supabase-auth", scenario: "setup" } },
+    { headers: { "Content-Type": "application/json", apikey: anonKey }, timeout: "20s", tags: { endpoint: "supabase-auth", scenario: "setup" } },
   );
 
   let authData = null;

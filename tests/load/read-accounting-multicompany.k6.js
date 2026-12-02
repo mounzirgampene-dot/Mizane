@@ -91,8 +91,6 @@ export function setup() {
 }
 
 export default function (data) {
-  // Répartit les ouvertures de session sur 60 secondes, comme une vague d’utilisateurs actifs.
-  sleep((__VU - 1) % 60);
   // Répartit les ouvertures de session sur 60 secondes : chaque VU représente
   // un utilisateur actif qui synchronise une fois, pas un robot qui interroge chaque seconde.
   sleep((__VU - 1) % 60);

@@ -19,12 +19,14 @@ const serverTimingMissing = new Counter("multi_company_server_timing_missing_cou
 export const options = {
   setupTimeout: "240s",
   summaryTrendStats: ["avg", "min", "med", "max", "p(90)", "p(95)", "p(99)"],
-  gracefulStop: "200s",\n  stages: [
-    { duration: "20s", target: Math.max(1, Math.ceil(peakVus * 0.1)) },
-    { duration: "30s", target: Math.ceil(peakVus * 0.5) },
-    { duration: "60s", target: peakVus },
-    { duration: "20s", target: 0 },
-  ],
+  scenarios: {
+    startup_wave: {
+      executor: "per-vu-iterations",
+      vus: peakVus,
+      iterations: 1,
+      maxDuration: "180s",
+    },
+  },
   thresholds: {
     "http_req_failed{endpoint:read-accounting}": ["rate<0.01"],
     "http_req_duration{endpoint:read-accounting}": ["p(95)<2000", "p(99)<5000"],
@@ -89,6 +91,9 @@ export function setup() {
 }
 
 export default function (data) {
+  // Répartit les ouvertures de session sur 60 secondes : chaque VU représente
+  // un utilisateur actif qui synchronise une fois, pas un robot qui interroge chaque seconde.
+  sleep((__VU - 1) % 60);
   const index = (__VU - 1) % companyIds.length;
   const companyId = companyIds[index];
   const cursor = data.cursors[companyId];
@@ -127,5 +132,4 @@ export default function (data) {
     "réponse JSON valide": (r) => (r.headers["Content-Type"] || "").includes("application/json"),
   });
 
-  // L’application synchronise à l’ouverture, au retour au premier plan ou après une modification,\n  // pas à chaque seconde. Une seule lecture par VU modélise un utilisateur actif qui démarre sa session.\n  // Le délai dépasse la durée totale des stages pour empêcher les itérations artificielles répétées.\n  sleep(180);
 }

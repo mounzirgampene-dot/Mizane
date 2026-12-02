@@ -1,5 +1,3 @@
-import { fileURLToPath } from "node:url";
-
 const clientStub = new URL("./stubs/supabase-client.mjs", import.meta.url).href;
 const configStub = new URL("./stubs/supabase-config.mjs", import.meta.url).href;
 

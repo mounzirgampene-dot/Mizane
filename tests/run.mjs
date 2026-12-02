@@ -51,6 +51,7 @@ const accountingAnomalyReportingMigration = readFileSync(new URL("../supabase/mi
 const notificationsSource = readFileSync(new URL("../js/notifications.js", import.meta.url), "utf8");
 const appSource = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
 const coreSource = readFileSync(new URL("../js/views/core.js", import.meta.url), "utf8");
+const stockUiSource = readFileSync(new URL("../js/stock.js", import.meta.url), "utf8");
 
 const stockServerMigration = readFileSync(new URL("../supabase/migrations/20261123085959_stock_server_engine.sql", import.meta.url), "utf8");
 const stockIndexesMigration = readFileSync(new URL("../supabase/migrations/20261123090112_stock_foreign_key_indexes.sql", import.meta.url), "utf8");
@@ -211,6 +212,17 @@ test("graphiques financiers : modes tableau/graphiques pour les quatre états", 
   assert.match(chart,/80/);
   assert.match(chart,/chart-bar-fill/);
   assert.match(renderHorizontalBars("Vide",[],[{key:"amount",label:"Montant"}]),/Aucune donnée/);
+});
+
+test("interface MIZANE : graphiques du stock, suppression d'écritures et pièces justificatives accessibles", () => {
+  assert.match(stockUiSource,/chartModeControls\("stock"\)/);
+  assert.match(stockUiSource,/bindChartMode\("stock"\)/);
+  assert.match(stockUiSource,/id="stock-table-view"/);
+  assert.match(stockUiSource,/id="stock-chart-view" hidden/);
+  assert.match(coreSource,/data-delete-entry/);
+  assert.match(coreSource,/data-accounting-documents/);
+  assert.match(coreSource,/id="accounting-doc-upload"/);
+  assert.match(coreSource,/Joindre le justificatif/);
 });
 
 console.log("— Plans comptables —");

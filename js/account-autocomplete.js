@@ -144,8 +144,8 @@ export function searchAccountsByDescription(accounts, query, limit = 10) {
   if (!queryTokens.length) return [];
   const normalizedQuery = normalize(query);
   const telecomServiceIntent =
-    /\\b(facture|factures|paiement|paiements|abonnement|abonnements|frais)\\b/.test(normalizedQuery) &&
-    /\\b(internet|wifi|telephone|mobile)\\b/.test(normalizedQuery);
+    /\b(facture|factures|paiement|paiements|abonnement|abonnements|frais)\b/.test(normalizedQuery) &&
+    /\b(internet|wifi|telephone|mobile)\b/.test(normalizedQuery);
   const expandedQuery = new Set(queryTokens);
   for (const token of queryTokens) {
     for (const related of CONCEPTS[token] || []) {

@@ -62,7 +62,7 @@ export const PROVIDERS = {
 export function detectedProviderFromEndpoint(endpoint) {
   const ep = endpoint || "";
   for (const [id, p] of Object.entries(PROVIDERS)) if (p.endpoint === ep) return id;
-  return "mistral";
+  return "custom";
 }
 
 export function providerOf(store) {

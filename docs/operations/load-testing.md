@@ -114,3 +114,21 @@ La répétition de la tentative 4 s'est terminée avec succès :
 - [Campagne progressive — tentative 4](https://github.com/mounzirgampene-dot/Mizane/actions/runs/46866608694).
 
 Le résultat de répétition est nettement meilleur que le premier passage 500 VU (P95 1,83 s, P99 3,13 s et deux erreurs). La campagne confirme désormais les seuils à 400 et 500 VU sur plusieurs répétitions. Elle ne prouve toujours pas la capacité à 500 comptes clients indépendants, car un seul JWT de test est partagé entre les VU. Le palier 1 000 VU reste non validé.
+
+
+### Corrélation du test 1 000 VU avec les journaux DEV — 2 décembre 2026
+
+Le run GitHub Actions 1 000 VU (démarré à 12:20:20 UTC, terminé à 12:32:54 UTC) a échoué :
+
+- 8 824 itérations ; 8 827 requêtes HTTP.
+- 34,48 % d'échecs vus par k6 ; P95 et P99 HTTP à 20 s, au plafond du délai configuré.
+- Les logs k6 contiennent des expirations du délai HTTP de 20 s.
+- Le run n'a donc pas validé le palier 1 000 VU.
+
+La corrélation Supabase a montré des réponses Edge HTTP 200, sans 5xx sur la fenêtre agrégée consultée, mais avec une forte queue de latence. Les statistiques par tranches de cinq minutes atteignent un P95 Edge de 7,28 s, un P99 de 10,82 s et un maximum proche de 20 s. Le nombre de 77 940 invocations Edge trouvé dans la fenêtre dépasse les 8 827 requêtes k6 ; il inclut potentiellement d'autres appels au même endpoint et ne doit donc pas être attribué intégralement à ce job.
+
+La requête PostgREST qui appelle `read_accounting_snapshot` apparaît 413 162 fois dans `pg_stat_statements`, avec une moyenne cumulée de 1,50 ms et un maximum de 2 639 ms. Ces statistiques sont cumulées et non isolées au run. Aucun événement PostgreSQL ERROR/WARNING/timeout/cancel, aucun timeout PgBouncer et aucune erreur `function_logs` n'ont été relevés dans la fenêtre précise consultée.
+
+**Interprétation provisoire :** les données ne justifient pas de modifier la fonction SQL ni d'ajouter des index sans preuve. La lenteur semble se situer dans l'attente autour du chemin Edge → PostgREST/connexion DB ou dans une saturation transitoire sous concurrence, mais la couche responsable n'est pas encore formellement identifiée. Il faut instrumenter séparément les durées Auth, RPC, Edge et HTTP, puis corréler les identifiants de requête à chaque palier. Ne pas modifier le plan Supabase ou les paramètres du pool avant cette mesure.
+
+Périmètre : DEV uniquement. Les essais utilisent un JWT partagé entre les VU et ne représentent pas des comptes clients indépendants. Aucun changement de schéma, migration ou déploiement n'a été effectué pendant cette investigation.

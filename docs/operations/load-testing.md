@@ -70,3 +70,15 @@ Le test à 1 000 VU du 1er décembre a échoué avec 8,29 % d'erreurs et des P95
 - `multi_company_server_rpc_ms` : durée RPC remontée par `Server-Timing` lorsqu'elle est présente.
 
 Ces mesures sont des métriques du scénario et ne remplacent pas les métriques historiques détaillées de la base. Comparer les paliers avec le même script, les mêmes deux entreprises, le même compte de test et le même projet DEV.
+
+### Répétition du palier 400 VU — 2 décembre 2026
+
+Le premier passage à 400 VU avait échoué sur le P99 (7,67 s). Une répétition du même palier a ensuite réussi :
+
+- P95 HTTP : **490 ms** ; P99 HTTP : **982 ms**.
+- P95 Edge : 191 ms ; P99 Edge : 779 ms.
+- P95 RPC : 152 ms ; P99 RPC : 717 ms.
+- 1 erreur HTTP sur 20 586 lectures ; seuils P95/P99 atteints.
+- Le workflow a terminé avec succès à la tentative 2 : [exécution](https://github.com/mounzirgampene-dot/Mizane/actions/runs/46866608694).
+
+L'écart entre les deux passages à 400 VU révèle une variabilité importante de la latence de queue. Un nouveau passage est lancé pour confirmer que le résultat rapide est reproductible ; ne pas considérer le seul second passage comme une preuve de stabilité.

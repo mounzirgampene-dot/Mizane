@@ -45,3 +45,28 @@ Ces seuils sont des objectifs initiaux de test, pas une garantie de capacité co
 ## Ce que ce test ne mesure pas
 
 Ce scénario ne valide pas les écritures concurrentes. Les tests d'écriture doivent utiliser une entreprise jetable et des comptes de test dédiés, avec vérification des soldes, de l'idempotence et de l'isolation entre entreprises. Ne jamais générer des écritures fictives dans une comptabilité réelle.
+
+
+## Campagne multi-entreprise DEV — 2 décembre 2026
+
+Le scénario dédié `tests/load/read-accounting-multicompany.k6.js` alterne entre deux entreprises DEV avec un seul compte authentifié partagé par tous les VU. Les VU représentent donc des requêtes concurrentes, pas des comptes clients distincts. Le scénario reste strictement en lecture seule.
+
+Exécution séquentielle via GitHub Actions : [campagne progressive](https://github.com/mounzirgampene-dot/Mizane/actions/runs/46866608694).
+
+| Palier | Requêtes | Erreurs HTTP | P95 | P99 | Seuils |
+|---:|---:|---:|---:|---:|---|
+| 250 VU | 13 326 | 1 | 372 ms | 1,19 s | Réussi |
+| 400 VU | 18 961 | 1 | 791 ms | 7,67 s | Échec : P99 supérieur à 5 s |
+| 500 VU | 21 678 | 2 | 1,83 s | 3,13 s | Réussi selon les seuils actuels |
+
+Le palier 500 atteint ses seuils P95/P99 et le taux d'échec reste inférieur à 1 %, mais les deux erreurs HTTP et les délais maximaux de 20 secondes doivent être pris en compte. Le palier 400 échoue sur la latence de queue, même si son P95 reste inférieur à 2 secondes. Ces résultats ne justifient donc pas une déclaration de capacité stable à 500 VU, ni une extrapolation vers 1 000 utilisateurs.
+
+Le test à 1 000 VU du 1er décembre a échoué avec 8,29 % d'erreurs et des P95/P99 à 20 secondes. Ne pas augmenter la charge avant répétition du palier 400 VU et analyse de la latence RPC/Edge. Aucun SQL, index ou forfait Supabase ne doit être modifié sans diagnostic démontré et validation des coûts.
+
+### Lecture des métriques personnalisées
+
+- `multi_company_fast_path_count` : nombre de réponses ayant utilisé le chemin sans changement.
+- `multi_company_edge_execution_ms` : durée Edge mesurée via l'en-tête upstream disponible.
+- `multi_company_server_rpc_ms` : durée RPC remontée par `Server-Timing` lorsqu'elle est présente.
+
+Ces mesures sont des métriques du scénario et ne remplacent pas les métriques historiques détaillées de la base. Comparer les paliers avec le même script, les mêmes deux entreprises, le même compte de test et le même projet DEV.

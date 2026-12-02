@@ -2,7 +2,7 @@
 
 **Contrôle :** 2 décembre 2026  
 **Projet Supabase :** MIZANE-DEV (`rudsovhdvinvyrwjamfo`)  
-**Branche examinée :** `feat/stock-integrated-dev` — `3606435e1109f54f892d35d7d26acf56aa87033e`  
+**Branche examinée :** `feat/stock-integrated-dev` — `e6cb5036cb0caedbac567cd7aed74afe028400c8`  
 **Branche de comparaison :** source de la PR #60, `feat/cloud-accounting-dev`  
 **Périmètre :** lecture seule. Aucune migration n'a été appliquée, rejouée, supprimée ou réparée.
 

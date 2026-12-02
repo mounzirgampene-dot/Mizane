@@ -796,40 +796,63 @@ await testAsync("toGeminiBody : conversion messages texte et image", async () =>
   assert.equal(body.generationConfig.temperature, 0.5);
 });
 
-await testAsync("chat : image_url encapsulée en {url} hors Mistral (mock fetch)", async () => {
+await testAsync("chat : envoi via l'Edge Function sécurisée, jamais directement au fournisseur", async () => {
   const { chat } = await import("../js/ai.js");
   const calls = [];
-  const orig = globalThis.fetch;
+  const originalFetch = globalThis.fetch;
+  const originalStorage = globalThis.localStorage;
+  globalThis.localStorage = {
+    getItem: key => key === "mizane_active_company_v1" ? "company-test" : null,
+    setItem: () => {},
+  };
   globalThis.fetch = async (url, opts) => {
-    calls.push({ url, body: JSON.parse(opts.body) });
-    return { ok: true, json: async () => ({ choices: [{ message: { content: "ok" } }] }) };
+    calls.push({ url: String(url), headers: opts.headers, body: JSON.parse(opts.body) });
+    return { ok: true, json: async () => ({ content: "ok" }) };
   };
   try {
-    const s = { settings: { aiEndpoint: "https://api.groq.com/openai/v1/chat/completions", aiKey: "k", aiModel: "llama-3.3-70b-versatile", companyName: "T", country: "SN", currency: "XOF", plan: "syscohada", exerciceStart: "2025-01-01", exerciceEnd: "2025-12-31", customAccounts: [] } };
-    await chat(s, [], [{ type: "text", text: "Lis" }, { type: "image_url", image_url: "data:image/jpeg;base64,QUJD" }]);
+    const s = { settings: { aiProvider: "groq", aiEndpoint: "https://api.groq.com/openai/v1/chat/completions", aiModel: "llama-3.3-70b-versatile", companyName: "T", country: "SN", currency: "XOF", plan: "syscohada", exerciceStart: "2025-01-01", exerciceEnd: "2025-12-31", customAccounts: [] } };
+    const result = await chat(s, [], [{ type: "text", text: "Lis" }, { type: "image_url", image_url: "data:image/jpeg;base64,QUJD" }]);
+    assert.equal(result, "ok");
     assert.equal(calls.length, 1);
-    assert.equal(calls[0].url, "https://api.groq.com/openai/v1/chat/completions");
+    assert.equal(calls[0].url, "https://test.supabase.co/functions/v1/company-ai");
+    assert.equal(calls[0].headers.Authorization, "Bearer test-token");
+    assert.equal(calls[0].body.action, "chat");
+    assert.equal(calls[0].body.provider, "groq");
     const img = calls[0].body.messages[1].content.find((p) => p.type === "image_url");
-    assert.deepEqual(img.image_url, { url: "data:image/jpeg;base64,QUJD" });
-  } finally { globalThis.fetch = orig; }
+    assert.equal(img.image_url, "data:image/jpeg;base64,QUJD");
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalStorage === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = originalStorage;
+  }
 });
 
-await testAsync("chat Gemini : modèle retiré -> nouvelle tentative avec le modèle actuel (mock fetch)", async () => {
+await testAsync("chat Gemini : le modèle est transmis au contrôle serveur", async () => {
   const { chat } = await import("../js/ai.js");
-  const urls = [];
-  const orig = globalThis.fetch;
-  globalThis.fetch = async (url) => {
-    urls.push(String(url));
-    if (urls.length === 1) return { ok: false, status: 404, text: async () => JSON.stringify({ error: { code: 404, message: "models/gemini-2.0-flash is no longer available" } }) };
-    return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: "ok" }] } }] }) };
+  const calls = [];
+  const originalFetch = globalThis.fetch;
+  const originalStorage = globalThis.localStorage;
+  globalThis.localStorage = {
+    getItem: key => key === "mizane_active_company_v1" ? "company-test" : null,
+    setItem: () => {},
+  };
+  globalThis.fetch = async (url, opts) => {
+    calls.push({ url: String(url), body: JSON.parse(opts.body) });
+    return { ok: true, json: async () => ({ content: "ok" }) };
   };
   try {
-    const s = { settings: { aiEndpoint: "https://generativelanguage.googleapis.com/v1beta", aiKey: "k", aiModel: "gemini-2.0-flash", companyName: "T", country: "SN", currency: "XOF", plan: "syscohada", exerciceStart: "2025-01-01", exerciceEnd: "2025-12-31", customAccounts: [] } };
-    const r = await chat(s, [], [{ type: "text", text: "Lis" }]);
-    assert.equal(r, "ok");
-    assert.ok(urls[0].includes("gemini-2.0-flash"));
-    assert.ok(urls[1].includes("gemini-3.8-flash"));
-  } finally { globalThis.fetch = orig; }
+    const s = { settings: { aiProvider: "gemini", aiEndpoint: "https://generativelanguage.googleapis.com/v1beta", aiModel: "gemini-2.0-flash", companyName: "T", country: "SN", currency: "XOF", plan: "syscohada", exerciceStart: "2025-01-01", exerciceEnd: "2025-12-31", customAccounts: [] } };
+    const result = await chat(s, [], [{ type: "text", text: "Lis" }]);
+    assert.equal(result, "ok");
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, "https://test.supabase.co/functions/v1/company-ai");
+    assert.equal(calls[0].body.provider, "gemini");
+    assert.equal(calls[0].body.model, "gemini-2.0-flash");
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalStorage === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = originalStorage;
+  }
 });
 
 test("service worker : les dépendances locales directes de l'application sont précachées", () => {

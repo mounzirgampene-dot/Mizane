@@ -152,6 +152,12 @@ export function searchAccountsByDescription(accounts, query, limit = 10) {
   const purchaseTransportIntent =
     /\b(transport|transports)\b/.test(normalizedQuery) &&
     /\b(achat|achats)\b/.test(normalizedQuery);
+  const salesTransportIntent =
+    /\b(transport|transports)\b/.test(normalizedQuery) &&
+    /\b(vente|ventes)\b/.test(normalizedQuery);
+  const computerEquipmentIntent =
+    /\b(achat|achats|acquisition)\b/.test(normalizedQuery) &&
+    /\b(materiel|informatique|ordinateur)\b/.test(normalizedQuery);
   const expandedQuery = new Set(queryTokens);
   for (const token of queryTokens) {
     for (const related of CONCEPTS[token] || []) {
@@ -187,6 +193,20 @@ export function searchAccountsByDescription(accounts, query, limit = 10) {
       else if (String(account.code).startsWith("612")) score -= 8;
       else if (String(account.code).startsWith("618")) score -= 3;
       else if (account.type === "asset") score -= 6;
+    }
+    if (salesTransportIntent) {
+      if (String(account.code).startsWith("612") || (labelSet.has("transport") && labelSet.has("ventes"))) score += 28;
+      else if (String(account.code).startsWith("611")) score -= 8;
+      else if (String(account.code).startsWith("618")) score -= 3;
+      else if (account.type === "asset") score -= 6;
+    }
+    // Un achat d'équipement informatique peut relever d'une immobilisation.
+    // Le compte 2442 est donc prioritaire, tout en conservant les comptes de
+    // petit matériel et d'équipements en charges parmi les suggestions.
+    if (computerEquipmentIntent) {
+      if (String(account.code).startsWith("2442")) score += 20;
+      else if (String(account.code).startsWith("6056") || String(account.code).startsWith("6058")) score += 8;
+      else if (account.type === "income") score -= 4;
     }
     // Les comptes de détail passent avant les comptes collectifs en cas d'égalité.
     return { account, score: score + Math.min(String(account.code).length, 6) * 0.01 };

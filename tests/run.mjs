@@ -269,7 +269,7 @@ test("recherche par libellé d'opération : vocabulaire courant", () => {
     ["assurance du local", "625"],
     ["vente de marchandises", "701"],
     ["frais bancaires", "631"],
-    ["achat de matériel informatique", "6055"],
+    ["achat de matériel informatique", "2442"],
   ];
   for (const [query, expectedCode] of cases) {
     const results = searchAccountsByDescription(accounts, query);

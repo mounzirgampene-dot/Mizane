@@ -92,6 +92,14 @@ jobs:
           node --check tests/load/provision-1000-user-pool.mjs
           node --check tests/load/cleanup-1000-user-pool.mjs
 
+      - name: Installer k6 pour valider le scénario multi-utilisateur
+        uses: grafana/setup-k6-action@v1
+      - name: Vérifier la syntaxe du scénario k6 1 000 VU
+        run: |
+          mkdir -p .loadtest
+          printf '[]\n' > .loadtest/users.json
+          k6 inspect tests/load/read-accounting-1000-userpool.k6.js
+
       - name: Vérifier le style et les erreurs
         run: npm run lint
       - name: Exécuter les tests fonctionnels et de résilience

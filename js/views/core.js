@@ -1,10 +1,11 @@
 // MIZANE — Écrans : tableau de bord, saisie, écritures, grand livre.
-import { JOURNALS, postEntry, reverseEntry, validateEntry, trialBalance, ledger, incomeStatement, checkAnomalies, cashBalance, toCSV, validDate } from "../accounting.js";
-import { isDateInClosedPeriod } from "../periods.js";
+import { JOURNALS, postEntry, reverseEntry, trialBalance, ledger, incomeStatement, checkAnomalies, cashBalance, toCSV } from "../accounting.js";
 import { aiConfigured, suggestEntry, parseEntryFromTextLocal, imageFileToDataUrl } from "../ai.js";
 import { printHTML, invoiceHTML } from "../print.js";
 import { saveStore, downloadBlob, exportXLS } from "../db.js";
 import { hasAccountingSyncBaseline } from "../accounting-sync.js";
+import { attachAccountAutocomplete } from "../account-autocomplete.js";
+import { openCalculator } from "./ops.js";
 import { notifyDetectedAnomalies } from "../notifications.js";
 import { buildStrategicDashboardSnapshot } from "../strategic-dashboard-core.js";
 import { buildAccountingControlReport, accountingControlRows } from "../accounting-controls.js";

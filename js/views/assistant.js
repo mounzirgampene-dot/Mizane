@@ -2,7 +2,7 @@
 import { validateEntry, postEntry, checkAnomalies } from "../accounting.js";
 import { PLANS, getPlan, allAccounts, ACCOUNT_TYPES } from "../plans.js";
 import { getCountryAccountingFramework } from "../plans/frameworks.js";
-import { COUNTRIES, getCountry, currencyOptionLabel } from "../countries.js";
+import { getCountry, currencyOptionLabel } from "../countries.js";
 import {
   aiConfigured, chat, chatWithImage, aiAudit, buildAiAuditSnapshot, localAssist, localAuditSummary,
   imageFileToDataUrl, suggestEntry, importEntriesFromText, parseEntriesFromTextLocal, PROVIDERS, providerOf,
@@ -681,11 +681,6 @@ export function viewSettings() {
     document.getElementById("s-country-currency-hint").textContent = `Pour ${c.name}, MIZANE propose : ${currencyOptionLabel(c.currency, s.locale || "fr")}.`;
   };
   const currencyInput = document.getElementById("s-currency");
-  const updateCurrencyName = () => {
-    document.getElementById("s-currency-name").textContent =
-      currencyOptionLabel(currencyInput.value.trim().toUpperCase(), s.locale || "fr");
-  };
-  let selectedCountryCode = s.country;
   const countrySelect = document.getElementById("s-country");
   document.getElementById("s-country-search").addEventListener("input", (e) => {
     const query = e.target.value.trim().toLocaleLowerCase("fr");

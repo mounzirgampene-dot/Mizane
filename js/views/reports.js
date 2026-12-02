@@ -5,6 +5,7 @@ import { printHTML } from "../print.js";
 import { store, $app, router, toast, esc, money } from "../state.js";
 import { chartModeControls, bindChartMode, renderHorizontalBars } from "../charts.js";
 import { periodControls, bindPeriodControls, previousYearRange, comparisonTable } from "../report-periods.js";
+import { syncCloudIfReady } from "../cloud-sync.js";
 
 export function viewBalance(period = null) {
   const exerciceStart = period?.start || store.settings.exerciceStart;
@@ -244,12 +245,12 @@ export function viewThirds(readOnly = false) {
       ${store.thirds.length ? `<div class="actions"><button class="secondary" id="t-print">🖨 Imprimer</button></div>` : ""}
     </div>
   `;
-  if (!readOnly) document.getElementById("t-add").addEventListener("click", () => {
+  if (!readOnly) document.getElementById("t-add").addEventListener("click", async () => {
     const name = document.getElementById("t-name").value.trim();
     if (!name) return toast("Le nom est obligatoire.");
     store.thirds.push({ name, type: document.getElementById("t-type").value, phone: document.getElementById("t-phone").value, email: document.getElementById("t-email").value });
     saveStore(store);
-    await syncThirdsChange("ajouté");
+    await syncCloudIfReady();
     router.render();
   });
   if (!readOnly) $app.querySelectorAll("[data-del-third]").forEach((b) => {
@@ -266,7 +267,7 @@ export function viewThirds(readOnly = false) {
       if (!window.confirm(`Confirmer la suppression du tiers « ${third.name} » ?`)) return;
       store.thirds.splice(index, 1);
       saveStore(store);
-      await syncThirdsChange("supprimé");
+      await syncCloudIfReady();
       router.render();
     });
   });

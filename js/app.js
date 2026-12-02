@@ -5,7 +5,6 @@ import { store, $nav, $app, $modalContent, router, setRoute, currentRoute, initS
 import { setLang, applyI18n, t } from "./i18n.js";
 import { viewDashboard, viewEntry, viewEntries, viewLedger } from "./views/core.js";
 import { viewBalance, viewIncome, viewSheet, viewThirds } from "./views/reports.js";
-import { viewFinancial } from "./views/financial.js";
 import { viewAssistant, viewSettings } from "./views/assistant.js";
 import { viewTools, viewCalculator } from "./views/ops.js";
 import { viewFinancial } from "./views/financial.js";

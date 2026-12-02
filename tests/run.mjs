@@ -18,6 +18,7 @@ import {
   incomeStatement, balanceSheet, syscohadaSIG, checkAnomalies, cashBalance, toCSV, buildAccountCache,
 } from "../js/accounting.js";
 import { allAccounts, findAccount, searchAccounts, PLANS, offBalanceAccounts, analyticalAccounts } from "../js/plans.js";
+import { searchAccountsByDescription } from "../js/account-autocomplete.js";
 import { COUNTRIES, formatMoney } from "../js/countries.js";
 import { chartModeControls, renderHorizontalBars } from "../js/charts.js";
 import { periodControls, previousYearRange, comparisonTable } from "../js/report-periods.js";

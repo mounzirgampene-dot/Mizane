@@ -253,6 +253,31 @@ Deno.serve(async (request) => {
         return fail(400, "Le rôle d'invitation doit être comptable ou lecteur.");
       }
 
+      // Limitation serveur par utilisateur : 10 invitations/heure et 30/jour.
+      const { data: rateRows, error: rateError } = await adminClient.rpc("consume_mizane_rate_limit", {
+        p_user_id: actor.id,
+        p_action: "create_invitation",
+      });
+      if (rateError) {
+        console.error("Invitation rate limit check:", rateError.message);
+        return fail(503, "La protection anti-abus est momentanément indisponible. Réessayez plus tard.");
+      }
+      const rate = Array.isArray(rateRows) ? rateRows[0] : rateRows;
+      if (!rate) return fail(503, "La protection anti-abus n'a pas confirmé la requête.");
+      if (!rate.allowed) {
+        return new Response(JSON.stringify({
+          error: "Limite d'invitations atteinte. Réessayez après le délai indiqué.",
+          retryable: true,
+        }), {
+          status: 429,
+          headers: {
+            ...corsHeaders,
+            "Content-Type": "application/json; charset=utf-8",
+            "Retry-After": String(rate.retry_after_seconds || 3600),
+          },
+        });
+      }
+
       const token = makeToken();
       const tokenHash = await hashToken(token);
       const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();

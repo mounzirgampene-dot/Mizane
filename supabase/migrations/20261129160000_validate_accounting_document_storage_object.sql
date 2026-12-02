@@ -1,14 +1,18 @@
+-- Valide les justificatifs déposés par la fonction Edge avec service_role.
+-- Un marqueur court, à usage unique et émis uniquement par service_role,
+-- atteste le lien entre l'utilisateur, l'entreprise, le document et l'objet Storage.
 begin;
 
-create or replace function private.validate_accounting_document_storage_object()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $function$
+CREATE OR REPLACE FUNCTION private.validate_accounting_document_storage_object()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
 declare
   v_object storage.objects%rowtype;
   v_size_text text;
+  v_verified boolean := false;
 begin
   if auth.uid() is null or new.uploaded_by is distinct from auth.uid() then
     raise exception 'Le justificatif doit être déposé par l’utilisateur authentifié.'
@@ -48,11 +52,6 @@ begin
       using errcode = '23503';
   end if;
 
-  if v_object.owner_id is distinct from auth.uid()::text then
-    raise exception 'Le fichier du coffre n’appartient pas à l’utilisateur qui enregistre le justificatif.'
-      using errcode = '42501';
-  end if;
-
   v_size_text := v_object.metadata->>'size';
   if v_size_text is null or v_size_text !~ '^[0-9]+$'
      or v_size_text::bigint <> new.file_size
@@ -61,9 +60,28 @@ begin
       using errcode = '23514';
   end if;
 
+  if v_object.owner_id is distinct from auth.uid()::text then
+    delete from private.accounting_document_upload_verifications v
+    where v.bucket_id = 'accounting-evidence'
+      and v.object_path = new.storage_path
+      and v.company_id = new.company_id
+      and v.document_id = new.id
+      and v.actor_id = auth.uid()
+      and v.file_size = new.file_size
+      and v.mime_type = new.mime_type
+      and v.expires_at > pg_catalog.clock_timestamp()
+    returning true into v_verified;
+
+    if not coalesce(v_verified, false) then
+      raise exception 'Le fichier doit provenir du processus de dépôt sécurisé.'
+        using errcode = '42501';
+    end if;
+  end if;
+
   return new;
 end;
-$function$;
+$function$
+
 
 revoke all on function private.validate_accounting_document_storage_object() from public, anon, authenticated;
 

@@ -5,7 +5,7 @@ const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const ai = read("../supabase/functions/company-ai/index.ts");
 const members = read("../supabase/functions/manage-company-members/index.ts");
 const upload = read("../supabase/functions/upload-accounting-document/index.ts");
-const migration = read("../supabase/migrations/20261129160000_validate_accounting_document_storage_object.sql");
+const migration = read("../supabase/migrations/20261202230138_validate_accounting_document_storage_object.sql");
 
 assert.match(ai, /consume_company_ai_rate_limit/);
 assert.match(ai, /p_per_minute:\s*12/);

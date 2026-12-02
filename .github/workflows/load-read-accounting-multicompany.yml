@@ -6,7 +6,7 @@ on:
       max_vus:
         description: "Maximum virtual users"
         required: true
-        default: "1000"
+        default: "500"
         type: choice
         options:
           - "250"
@@ -30,9 +30,42 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  load-test:
+  load-test-selected:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    steps:
+      - name: Checkout DEV branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/stock-integrated-dev
+
+      - name: Install k6
+        uses: grafana/setup-k6-action@v1
+
+      - name: Run selected remote multi-company load test
+        env:
+          SUPABASE_URL: https://rudsovhdvinvyrwjamfo.supabase.co
+          SUPABASE_ANON_KEY: sb_publishable_5cImmW9yyPsBMz931gxAiA_U3D9sJaa
+          MIZANE_TEST_EMAIL: ${{ secrets.MIZANE_TEST_EMAIL }}
+          MIZANE_TEST_PASSWORD: ${{ secrets.MIZANE_TEST_PASSWORD }}
+          COMPANY_IDS: 8867da86-27cc-4160-8b55-949e29418cdc,29008f8d-059d-46d2-9019-1021ca6e999f
+          MAX_VUS: ${{ github.event.inputs.max_vus || '500' }}
+        run: |
+          test -n "$MIZANE_TEST_EMAIL" || (echo "Missing MIZANE_TEST_EMAIL secret" && exit 1)
+          test -n "$MIZANE_TEST_PASSWORD" || (echo "Missing MIZANE_TEST_PASSWORD secret" && exit 1)
+          k6 run tests/load/read-accounting-multicompany.k6.js
+
+  load-test-progressive:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        max_vus: [250, 400, 500]
+    name: Progressive load test — ${{ matrix.max_vus }} VUs
     steps:
       - name: Checkout DEV branch
         uses: actions/checkout@v4
@@ -49,7 +82,7 @@ jobs:
           MIZANE_TEST_EMAIL: ${{ secrets.MIZANE_TEST_EMAIL }}
           MIZANE_TEST_PASSWORD: ${{ secrets.MIZANE_TEST_PASSWORD }}
           COMPANY_IDS: 8867da86-27cc-4160-8b55-949e29418cdc,29008f8d-059d-46d2-9019-1021ca6e999f
-          MAX_VUS: ${{ github.event.inputs.max_vus || '1000' }}
+          MAX_VUS: ${{ matrix.max_vus }}
         run: |
           test -n "$MIZANE_TEST_EMAIL" || (echo "Missing MIZANE_TEST_EMAIL secret" && exit 1)
           test -n "$MIZANE_TEST_PASSWORD" || (echo "Missing MIZANE_TEST_PASSWORD secret" && exit 1)

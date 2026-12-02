@@ -253,6 +253,22 @@ Deno.serve(async (request) => {
         return fail(400, "Le rôle d'invitation doit être comptable ou lecteur.");
       }
 
+      const { data: rateRows, error: rateError } = await adminClient.rpc("consume_mizane_rate_limit", {
+        p_user_id: actor.id,
+        p_action: "create_invitation",
+      });
+      const rate = Array.isArray(rateRows) ? rateRows[0] : rateRows;
+      if (rateError || !rate) {
+        console.error("invitation rate limit:", rateError?.message || "missing result");
+        return fail(503, "Le contrôle de fréquence des invitations est temporairement indisponible.");
+      }
+      if (!rate.allowed) {
+        return json(429, {
+          error: "Limite de création d’invitations atteinte. Réessayez plus tard.",
+          retry_after_seconds: rate.retry_after_seconds,
+        });
+      }
+
       const token = makeToken();
       const tokenHash = await hashToken(token);
       const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();

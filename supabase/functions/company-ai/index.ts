@@ -88,6 +88,21 @@ Deno.serve(async (req)=>{
  if(body.json!==undefined&&typeof body.json!=="boolean")return json(400,{error:"Format de réponse invalide."});
  const model=String(body.model||providers[provider].models[0]);
  if(!providers[provider].models.includes(model))return json(400,{error:"Modèle non autorisé."});
+ const {data:rateRows,error:rateError}=await admin.rpc("consume_company_ai_rate_limit",{
+   p_user_id:authData.user.id,
+   p_company_id:companyId,
+ });
+ const rate=Array.isArray(rateRows)?rateRows[0]:rateRows;
+ if(rateError||!rate){
+   console.error("company AI rate limit:",rateError?.message||"missing result");
+   return json(503,{error:"Le contrôle de fréquence de l’assistant IA est temporairement indisponible. Réessayez plus tard."});
+ }
+ if(!rate.allowed){
+   return new Response(JSON.stringify({error:"Limite d’utilisation de l’assistant IA atteinte. Réessayez plus tard.",retry_after_seconds:rate.retry_after_seconds}),{
+     status:429,
+     headers:{...cors,"Content-Type":"application/json; charset=utf-8","Retry-After":String(rate.retry_after_seconds||60)},
+   });
+ }
  const {data:key,error:keyError}=await admin.rpc("mizane_get_company_ai_secret",{p_company_id:companyId,p_provider:provider});
  if(keyError){console.error("AI credential read:",keyError.message);return json(500,{error:"Clé IA indisponible."});}
  if(!key)return json(409,{error:"Aucune clé IA n'est configurée pour cette entreprise."});

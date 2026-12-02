@@ -39,11 +39,16 @@ jobs:
       - name: Install k6
         uses: grafana/setup-k6-action@v1
 
+      - name: Validate harness syntax before provisioning
+        run: |
+          node --check tests/load/provision-1000-user-pool.mjs
+          node --check tests/load/cleanup-1000-user-pool.mjs
+
       - name: Validate DEV-only prerequisites
         env:
           SUPABASE_URL: https://rudsovhdvinvyrwjamfo.supabase.co
           SUPABASE_ANON_KEY: sb_publishable_5cImmW9yyPsBMz931gxAiA_U3D9sJaa
-          MIZANE_SUPABASE_SERVICE_ROLE_KEY: \${{ secrets.MIZANE_SUPABASE_SERVICE_ROLE_KEY }}
+          MIZANE_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.MIZANE_SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           test "$SUPABASE_URL" = "https://rudsovhdvinvyrwjamfo.supabase.co"
           test -n "$SUPABASE_ANON_KEY"
@@ -55,7 +60,7 @@ jobs:
         env:
           SUPABASE_URL: https://rudsovhdvinvyrwjamfo.supabase.co
           SUPABASE_ANON_KEY: sb_publishable_5cImmW9yyPsBMz931gxAiA_U3D9sJaa
-          MIZANE_SUPABASE_SERVICE_ROLE_KEY: \${{ secrets.MIZANE_SUPABASE_SERVICE_ROLE_KEY }}
+          MIZANE_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.MIZANE_SUPABASE_SERVICE_ROLE_KEY }}
           COMPANY_IDS: 8867da86-27cc-4160-8b55-949e29418cdc,29008f8d-059d-46d2-9019-1021ca6e999f
           LOAD_TEST_USER_COUNT: "50"
           AUTH_LOGIN_DELAY_MS: "11000"
@@ -67,12 +72,12 @@ jobs:
           SUPABASE_ANON_KEY: sb_publishable_5cImmW9yyPsBMz931gxAiA_U3D9sJaa
           COMPANY_IDS: 8867da86-27cc-4160-8b55-949e29418cdc,29008f8d-059d-46d2-9019-1021ca6e999f
           MIZANE_LOAD_TEST_USERS_FILE: .loadtest/users.json
-          MAX_VUS: \${{ github.event.inputs.max_vus || '1000' }}
+          MAX_VUS: ${{ github.event.inputs.max_vus || '1000' }}
         run: k6 run tests/load/read-accounting-1000-userpool.k6.js
 
       - name: Always delete temporary Auth users
         if: always()
         env:
           SUPABASE_URL: https://rudsovhdvinvyrwjamfo.supabase.co
-          MIZANE_SUPABASE_SERVICE_ROLE_KEY: \${{ secrets.MIZANE_SUPABASE_SERVICE_ROLE_KEY }}
+          MIZANE_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.MIZANE_SUPABASE_SERVICE_ROLE_KEY }}
         run: node tests/load/cleanup-1000-user-pool.mjs

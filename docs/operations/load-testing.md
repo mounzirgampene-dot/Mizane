@@ -82,3 +82,20 @@ Le premier passage à 400 VU avait échoué sur le P99 (7,67 s). Une répétitio
 - Le workflow a terminé avec succès à la tentative 2 : [exécution](https://github.com/mounzirgampene-dot/Mizane/actions/runs/46866608694).
 
 L'écart entre les deux passages à 400 VU révèle une variabilité importante de la latence de queue. Un nouveau passage est lancé pour confirmer que le résultat rapide est reproductible ; ne pas considérer le seul second passage comme une preuve de stabilité.
+
+
+### Troisième répétition à 400 VU — 2 décembre 2026
+
+La troisième répétition est également passée. Elle confirme que le résultat favorable du second passage n'était pas isolé :
+
+- 20 892 itérations terminées ; 20 895 requêtes HTTP au total.
+- P95 HTTP : **358 ms** ; P99 HTTP : **573 ms**.
+- P95 Edge : 161 ms ; P99 Edge : 329 ms.
+- P95 RPC : 125 ms ; P99 RPC : 300 ms.
+- 1 requête HTTP en erreur sur 20 892 lectures (environ 0,005 %).
+- Les seuils de 2 s au P95, 5 s au P99 et 1 % d'erreurs sont respectés.
+- Tentative 3 du workflow : [campagne progressive](https://github.com/mounzirgampene-dot/Mizane/actions/runs/46866608694).
+
+Les journaux Edge Supabase sur la fenêtre du test ont recensé 20 842 appels HTTP 200 à `read-accounting`, avec P50 213 ms, P95 329 ms, P99 546 ms et maximum 2 148 ms. L'écart avec le P95/P99 k6 est attendu car les métriques ne mesurent pas exactement le même périmètre et la même population. Cette répétition est une preuve supplémentaire de stabilité à 400 VU, mais pas une validation de 400 comptes distincts : le test utilise toujours un seul compte partagé entre les VU.
+
+Le palier 500 VU est en cours de répétition dans la tentative 4 du même workflow. Ne pas figer de conclusion sur 500 VU avant la fin de ce job et l'examen de ses erreurs et percentiles.

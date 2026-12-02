@@ -12,7 +12,9 @@ const peakVus = Math.max(1, Number(__ENV.MAX_VUS || 500));
 const fastPathCount = new Counter("multi_company_fast_path_count");
 const companySelection = new Counter("multi_company_vu_count");
 const edgeExecutionMs = new Trend("multi_company_edge_execution_ms", true);
+const serverAuthMs = new Trend("multi_company_server_auth_ms", true);
 const serverRpcMs = new Trend("multi_company_server_rpc_ms", true);
+const serverTimingMissing = new Counter("multi_company_server_timing_missing_count");
 
 export const options = {
   setupTimeout: "30s",
@@ -100,8 +102,11 @@ export default function (data) {
   const body = response.status === 200 ? (() => { try { return response.json(); } catch { return null; } })() : null;
   if (body?.unchanged === true) fastPathCount.add(1);
   const serverTiming = String(response.headers["Server-Timing"] || response.headers["server-timing"] || "");
+  const authMatch = serverTiming.match(/auth;dur=([0-9.]+)/i);
   const rpcMatch = serverTiming.match(/rpc;dur=([0-9.]+)/i);
+  if (authMatch) serverAuthMs.add(Number(authMatch[1]));
   if (rpcMatch) serverRpcMs.add(Number(rpcMatch[1]));
+  if (!authMatch || !rpcMatch) serverTimingMissing.add(1);
   const upstream = Number(response.headers["X-Envoy-Upstream-Service-Time"] || response.headers["x-envoy-upstream-service-time"] || 0);
   if (upstream > 0) edgeExecutionMs.add(upstream);
 

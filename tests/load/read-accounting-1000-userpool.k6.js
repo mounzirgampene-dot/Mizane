@@ -5,7 +5,7 @@ import { Counter, Trend } from "k6/metrics";
 const supabaseUrl = ( __ENV.SUPABASE_URL || "").replace(/\/$/, "");
 const anonKey = __ENV.SUPABASE_ANON_KEY || "";
 const companyIds = (__ENV.COMPANY_IDS || "").split(",").map((value) => value.trim()).filter(Boolean);
-const userPoolPath = __ENV.MIZANE_LOAD_TEST_USERS_FILE || ".loadtest/users.json";
+const userPoolPath = __ENV.MIZANE_LOAD_TEST_USERS_FILE || "../../.loadtest/users.json";
 const userPool = JSON.parse(open(userPoolPath));
 const peakVus = Math.max(1, Number(__ENV.MAX_VUS || 1000));
 

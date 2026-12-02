@@ -25,7 +25,7 @@ jobs:
         with:
           node-version: 20
       - name: Installation des dépendances de dev
-        run: npm ci || npm install
+        run: npm install --no-audit --no-fund
       - name: Lint (ESLint)
         run: npm run lint
       - name: Tests du moteur comptable

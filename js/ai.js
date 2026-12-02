@@ -67,6 +67,7 @@ export function detectedProviderFromEndpoint(endpoint) {
 
 export function providerOf(store) {
   const stored = store.settings.aiProvider;
+  if (stored === "custom") return "custom";
   if (stored && PROVIDERS[stored]) return stored;
   return detectedProviderFromEndpoint(store.settings.aiEndpoint);
 }

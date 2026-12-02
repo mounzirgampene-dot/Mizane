@@ -99,3 +99,18 @@ La troisième répétition est également passée. Elle confirme que le résulta
 Les journaux Edge Supabase sur la fenêtre du test ont recensé 20 842 appels HTTP 200 à `read-accounting`, avec P50 213 ms, P95 329 ms, P99 546 ms et maximum 2 148 ms. L'écart avec le P95/P99 k6 est attendu car les métriques ne mesurent pas exactement le même périmètre et la même population. Cette répétition est une preuve supplémentaire de stabilité à 400 VU, mais pas une validation de 400 comptes distincts : le test utilise toujours un seul compte partagé entre les VU.
 
 Le palier 500 VU est en cours de répétition dans la tentative 4 du même workflow. Ne pas figer de conclusion sur 500 VU avant la fin de ce job et l'examen de ses erreurs et percentiles.
+
+
+### Répétition du palier 500 VU — 2 décembre 2026
+
+La répétition de la tentative 4 s'est terminée avec succès :
+
+- 24 150 itérations et 24 153 requêtes HTTP ; **0 erreur HTTP**.
+- P95 HTTP : **710 ms** ; P99 HTTP : **2,52 s** ; maximum 3,42 s.
+- P95 Edge : 521 ms ; P99 Edge : 2,29 s.
+- P95 RPC : 480 ms ; P99 RPC : 2,23 s.
+- Les trois seuils (P95 inférieur à 2 s, P99 inférieur à 5 s, erreurs inférieures à 1 %) sont respectés.
+- Journaux Edge Supabase : 23 999 réponses HTTP 200, P50 225 ms, P95 720 ms, P99 2,54 s, maximum 3 411 ms.
+- [Campagne progressive — tentative 4](https://github.com/mounzirgampene-dot/Mizane/actions/runs/46866608694).
+
+Le résultat de répétition est nettement meilleur que le premier passage 500 VU (P95 1,83 s, P99 3,13 s et deux erreurs). La campagne confirme désormais les seuils à 400 et 500 VU sur plusieurs répétitions. Elle ne prouve toujours pas la capacité à 500 comptes clients indépendants, car un seul JWT de test est partagé entre les VU. Le palier 1 000 VU reste non validé.

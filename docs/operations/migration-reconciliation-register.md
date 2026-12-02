@@ -1,8 +1,8 @@
 # Registre de réconciliation des migrations — MIZANE DEV
 
-**Contrôle :** 27 novembre 2026  
+**Contrôle :** 2 décembre 2026  
 **Projet Supabase :** MIZANE-DEV (`rudsovhdvinvyrwjamfo`)  
-**Branche examinée :** `feat/stock-integrated-dev` — `a3b37718825a60d8b28cf10239256287588f1628`  
+**Branche examinée :** `feat/stock-integrated-dev` — `3606435e1109f54f892d35d7d26acf56aa87033e`  
 **Branche de comparaison :** source de la PR #60, `feat/cloud-accounting-dev`  
 **Périmètre :** lecture seule. Aucune migration n'a été appliquée, rejouée, supprimée ou réparée.
 
@@ -10,11 +10,13 @@
 
 | Source | Nombre |
 |---|---:|
-| Fichiers SQL dans `supabase/migrations` sur DEV | 71 |
-| Entrées retournées par l'historique Supabase DEV | 75 |
+| Fichiers SQL dans `supabase/migrations` sur DEV | 107 |
+| Entrées retournées par l'historique Supabase DEV | 111 |
 | Entrées Supabase sans fichier correspondant sur DEV | 4 |
 
 La correspondance de nom normalisé ne constitue pas une preuve d'identité du SQL exécuté. Le registre sépare donc la présence du fichier, le rapprochement de nom et la preuve du contenu réellement appliqué.
+**Actualisation du 2 décembre :** l'inventaire a été refait sur le commit `3606435e1109f54f892d35d7d26acf56aa87033e` et l'historique Supabase DEV courant. Les 107 fichiers et 111 entrées ont été comparés par nom normalisé : les mêmes quatre versions restent sans fichier source correspondant. Les deux candidats identifiés sur la branche PR #60 restent des rapprochements de nom uniquement ; les deux migrations orphelines n'ont pas de source retrouvée. Aucun changement n'a été appliqué à la base.
+
 
 ## 2. Entrées Supabase sans fichier correspondant sur DEV
 

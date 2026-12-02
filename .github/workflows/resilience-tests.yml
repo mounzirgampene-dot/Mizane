@@ -87,6 +87,11 @@ jobs:
           node-version: 20
       - name: Installer les dépendances
         run: npm install --no-audit --no-fund
+      - name: Vérifier la syntaxe du provisionnement de charge
+        run: |
+          node --check tests/load/provision-1000-user-pool.mjs
+          node --check tests/load/cleanup-1000-user-pool.mjs
+
       - name: Vérifier le style et les erreurs
         run: npm run lint
       - name: Exécuter les tests fonctionnels et de résilience

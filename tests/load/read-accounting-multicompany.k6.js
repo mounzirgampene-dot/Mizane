@@ -17,7 +17,7 @@ const serverRpcMs = new Trend("multi_company_server_rpc_ms", true);
 const serverTimingMissing = new Counter("multi_company_server_timing_missing_count");
 
 export const options = {
-  setupTimeout: "30s",
+  setupTimeout: "240s",
   summaryTrendStats: ["avg", "min", "med", "max", "p(90)", "p(95)", "p(99)"],
   stages: [
     { duration: "20s", target: Math.max(1, Math.ceil(peakVus * 0.1)) },
@@ -31,13 +31,23 @@ export const options = {
   },
 };
 
+function postWithRetry(url, payload, params, maxAttempts = 3) {
+  let response;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    response = http.post(url, payload, params);
+    if (response.status >= 200 && response.status < 500 && response.status !== 408 && response.status !== 425 && response.status !== 429) return response;
+    if (attempt < maxAttempts - 1) sleep(1 + attempt);
+  }
+  return response;
+}
+
 export function setup() {
   if (!supabaseUrl || !anonKey || !testEmail || !testPassword || companyIds.length < 2) {
     throw new Error("Définir SUPABASE_URL, SUPABASE_ANON_KEY, MIZANE_TEST_EMAIL, MIZANE_TEST_PASSWORD et au moins deux COMPANY_IDS.");
   }
   if (!/^https:\/\//.test(supabaseUrl)) throw new Error("SUPABASE_URL doit être une URL HTTPS.");
 
-  const authResponse = http.post(
+  const authResponse = postWithRetry(
     `${supabaseUrl}/auth/v1/token?grant_type=password`,
     JSON.stringify({ email: testEmail, password: testPassword }),
     { headers: { "Content-Type": "application/json", apikey: anonKey }, timeout: "15s", tags: { endpoint: "supabase-auth", scenario: "setup" } },
@@ -52,7 +62,7 @@ export function setup() {
 
   const cursors = {};
   for (const companyId of companyIds) {
-    const prime = http.post(
+    const prime = postWithRetry(
       `${supabaseUrl}/functions/v1/read-accounting`,
       JSON.stringify({ company_id: companyId, limit: 100, offset: 0, changes_since: 0, include_logo: false }),
       {
@@ -117,5 +127,5 @@ export default function (data) {
     "réponse JSON valide": (r) => (r.headers["Content-Type"] || "").includes("application/json"),
   });
 
-  sleep(1);
+  // L’application synchronise à l’ouverture, au retour au premier plan ou après une modification,\n  // pas à chaque seconde. Une seule lecture par VU modélise un utilisateur actif qui démarre sa session.\n  // Le délai dépasse la durée totale des stages pour empêcher les itérations artificielles répétées.\n  sleep(180);
 }

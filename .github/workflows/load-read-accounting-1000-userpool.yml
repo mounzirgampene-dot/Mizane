@@ -66,6 +66,9 @@ jobs:
           AUTH_LOGIN_DELAY_MS: "11000"
         run: node tests/load/provision-1000-user-pool.mjs
 
+      - name: Validate k6 scenario
+        run: k6 inspect tests/load/read-accounting-1000-userpool.k6.js
+
       - name: Run progressive multi-user load test
         env:
           SUPABASE_URL: https://rudsovhdvinvyrwjamfo.supabase.co

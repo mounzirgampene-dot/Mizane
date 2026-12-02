@@ -294,7 +294,7 @@ test("opérations comptables complémentaires : charges, immobilisations, tréso
     ["perte de change", "656"],
     ["perte de change financière", "676"],
     ["escompte accordé", "673"],
-    ["achat de matériel roulant véhicule", "2455"],
+    ["achat de matériel roulant véhicule", "2451"],
     ["acquisition de logiciel", "213"],
     ["paiement fournisseur par chèque", "402"],
     ["virement interne banque vers caisse", "58"],

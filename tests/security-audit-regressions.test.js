@@ -12,13 +12,13 @@ assert.match(ai, /p_per_minute:\s*12/);
 assert.match(ai, /p_per_hour:\s*120/);
 assert.match(ai, /status:\s*429/);
 assert.match(ai, /Retry-After/);
-assert.match(ai, /status:\s*503/);
+assert.match(ai, /json\(503,/);
 
 assert.match(members, /consume_mizane_rate_limit/);
 assert.match(members, /p_action:\s*"create_invitation"/);
-assert.match(members, /status:\s*429/);
+assert.match(members, /json\(429,/);
 assert.match(members, /Retry-After/);
-assert.match(members, /status:\s*503/);
+assert.match(members, /fail\(503,/);
 
 assert.match(upload, /admin\.storage\.from\(BUCKET\)\.upload/);
 assert.match(upload, /register_accounting_document_upload_verification/);

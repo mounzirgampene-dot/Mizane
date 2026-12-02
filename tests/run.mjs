@@ -2449,6 +2449,49 @@ test("stock intermittent : comptes automatiques par plan comptable", () => {
   assert.equal(cgncAccountTypes.get("3421"),"asset");
 });
 
+test("SYSCOHADA : clôture périodique couvre les cinq natures de stock", () => {
+  const stock={
+    settings:{accountingMode:"periodic"},
+    products:[
+      {id:1,type:"goods"},
+      {id:2,type:"raw"},
+      {id:3,type:"consumable"},
+      {id:4,type:"semi"},
+      {id:5,type:"finished"},
+    ],
+    movements:[
+      {kind:"receipt",productId:1,warehouseId:1,quantity:10,totalCost:100,date:"2026-01-01"},
+      {kind:"receipt",productId:2,warehouseId:1,quantity:10,totalCost:200,date:"2026-01-02"},
+      {kind:"receipt",productId:3,warehouseId:1,quantity:10,totalCost:300,date:"2026-01-03"},
+      {kind:"receipt",productId:4,warehouseId:1,quantity:10,totalCost:400,date:"2026-01-04"},
+      {kind:"receipt",productId:5,warehouseId:1,quantity:10,totalCost:500,date:"2026-01-05"},
+    ],
+    countSessions:[],
+  };
+  const valuation=calculateLocalStockPeriodValuation(stock,"2026-01-01","2026-12-31");
+  assert.deepEqual(valuation.closing_by_nature,{goods:100,raw:200,consumable:300,semi:400,finished:500});
+  const store=newStore();
+  store.settings.plan="syscohada";
+  buildAccountCache(store,allAccounts("syscohada"));
+  const mapping=suggestStockAccounts("syscohada",allAccounts("syscohada"));
+  const proposal=buildPeriodicStockClosingJournalEntry(store,{...valuation,opening_value:0,opening_by_nature:{},period_start:"2026-01-01",period_end:"2026-12-31"},mapping);
+  assert.equal(proposal.ok,true,proposal.errors?.join(" "));
+  assert.deepEqual(proposal.entries[0].lines.map(line=>[line.account,line.debit,line.credit]),[
+    ["31",100,0],["6031",0,100],
+    ["32",200,0],["6032",0,200],
+    ["33",300,0],["6033",0,300],
+    ["37",400,0],["737",0,400],
+    ["36",500,0],["736",0,500],
+  ]);
+  const posted=postPeriodicStockClosingJournalEntry(store,{...valuation,opening_value:0,opening_by_nature:{},period_start:"2026-01-01",period_end:"2026-12-31"},mapping);
+  assert.equal(posted.ok,true,posted.errors?.join(" "));
+  assert.equal(store.entries.length,1);
+  const duplicate=postPeriodicStockClosingJournalEntry(store,{...valuation,opening_value:0,opening_by_nature:{},period_start:"2026-01-01",period_end:"2026-12-31"},mapping);
+  assert.equal(duplicate.ok,true);
+  assert.equal(duplicate.duplicate,true);
+  assert.equal(store.entries.length,1);
+});
+
 test("SYSCOHADA : clôture périodique ventilée par nature de stock", () => {
   const stock={
     settings:{accountingMode:"periodic"},

@@ -57,15 +57,23 @@ export function viewBalance(period = null) {
   document.getElementById("bal-print").addEventListener("click", () =>
     printHTML(`Balance générale — ${store.settings.companyName} (${exerciceStart} → ${exerciceEnd})`, table));
   document.getElementById("bal-csv").addEventListener("click", () => {
-    downloadBlob(new Blob(["\ufeff" + toCSV(tb.rows)], { type: "text/csv;charset=utf-8" }), "mizane-balance.csv");
+    const rows = filteredRows();
+    if (!rows.length) return toast("Aucun compte à exporter.");
+    downloadBlob(new Blob(["\\ufeff" + toCSV(rows)], { type: "text/csv;charset=utf-8" }), "mizane-balance.csv");
   });
   document.getElementById("bal-xls").addEventListener("click", () => {
+    const rows = filteredRows();
+    if (!rows.length) return toast("Aucun compte à exporter.");
     const card = $app.querySelector(".card.table-wrap table");
     if (!card) return toast("Aucune donnée à exporter.");
-    exportXLS(`Balance générale — ${store.settings.companyName}`, card.outerHTML, "mizane-balance.xls");
+    const clone = card.cloneNode(true);
+    clone.querySelectorAll("[data-bal-row]").forEach((row) => {
+      const query = normalize(document.getElementById("bal-search")?.value);
+      if (query && !normalize(row.dataset.search).includes(query)) row.remove();
+    });
+    exportXLS(`Balance générale — ${store.settings.companyName}`, clone.outerHTML, "mizane-balance.xls");
   });
 }
-
 export function viewIncome(period = null) {
   const exerciceStart = period?.start || store.settings.exerciceStart;
   const exerciceEnd = period?.end || store.settings.exerciceEnd;
@@ -229,7 +237,7 @@ export function viewThirds(readOnly = false) {
         <div><label>Type</label><select id="t-type"><option value="client">Client</option><option value="fournisseur">Fournisseur</option><option value="autre">Autre</option></select></div>
         <div><label>Téléphone</label><input id="t-phone"></div>
         <div><label>Email</label><input id="t-email"></div>
-        <div class="nogrow"><button id="t-add">Ajouter</button></div>
+        <div class="nogrow"><button id="t-add">Ajouter le tiers</button></div>
       </div>
     </div>`}
     <div class="card table-wrap">${table}
@@ -241,13 +249,24 @@ export function viewThirds(readOnly = false) {
     if (!name) return toast("Le nom est obligatoire.");
     store.thirds.push({ name, type: document.getElementById("t-type").value, phone: document.getElementById("t-phone").value, email: document.getElementById("t-email").value });
     saveStore(store);
-    toast("✓ Tiers ajouté.");
+    await syncThirdsChange("ajouté");
     router.render();
   });
   if (!readOnly) $app.querySelectorAll("[data-del-third]").forEach((b) => {
-    b.addEventListener("click", () => {
-      store.thirds.splice(Number(b.dataset.delThird), 1);
+    b.addEventListener("click", async () => {
+      const index = Number(b.dataset.delThird);
+      const third = store.thirds[index];
+      if (!third) return;
+      const usedInEntries = (store.entries || []).some((entry) =>
+        (entry.lines || []).some((line) => String(line.third || "").trim() === String(third.name || "").trim())
+      );
+      if (usedInEntries) {
+        return toast("Suppression impossible : ce tiers est déjà utilisé dans une ou plusieurs écritures comptables.");
+      }
+      if (!window.confirm(`Confirmer la suppression du tiers « ${third.name} » ?`)) return;
+      store.thirds.splice(index, 1);
       saveStore(store);
+      await syncThirdsChange("supprimé");
       router.render();
     });
   });

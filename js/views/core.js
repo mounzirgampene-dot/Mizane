@@ -1,5 +1,6 @@
 // MIZANE — Écrans : tableau de bord, saisie, écritures, grand livre.
-import { JOURNALS, postEntry, reverseEntry, trialBalance, ledger, incomeStatement, checkAnomalies, cashBalance, toCSV, accountType } from "../accounting.js";
+import { JOURNALS, postEntry, reverseEntry, validateEntry, trialBalance, ledger, incomeStatement, checkAnomalies, cashBalance, toCSV, validDate } from "../accounting.js";
+import { isDateInClosedPeriod } from "../periods.js";
 import { aiConfigured, suggestEntry, parseEntryFromTextLocal, imageFileToDataUrl } from "../ai.js";
 import { printHTML, invoiceHTML } from "../print.js";
 import { saveStore, downloadBlob, exportXLS } from "../db.js";
@@ -10,7 +11,7 @@ import { buildAccountingControlReport, accountingControlRows } from "../accounti
 import { listLocalAccountingDocuments, getLocalAccountingDocument, putLocalAccountingDocument, deleteLocalAccountingDocument } from "../accounting-documents.js";
 import { listCloudAccountingDocumentsForEntry, listCloudAccountingDocuments, downloadCloudAccountingDocument, uploadCloudAccountingDocument, deleteCloudAccountingDocument } from "../accounting-documents-cloud.js";
 import {
-  store, planAccounts, $app, router, toast, esc, money, planLabel,
+  store, planAccounts, $app, router, toast, esc, money,
   getDraftLines, setDraftLines, getDraftHeader, setDraftHeader, resetDraft, openModal, closeModal,
 } from "../state.js";
 
@@ -122,10 +123,10 @@ export function viewDashboard(readOnly = false) {
 function lineRowHTML(l, i) {
   return `
     <tr>
-      <td style="min-width:140px"><input list="accounts-list" data-i="${i}" data-f="account" value="${esc(l.account)}" placeholder="Compte" autocomplete="off"></td>
-      <td><input data-i="${i}" data-f="label" value="${esc(l.label)}" placeholder="Libellé"></td>
-      <td style="min-width:110px"><input type="number" step="0.01" min="0" data-i="${i}" data-f="debit" value="${l.debit}" placeholder="Débit"></td>
-      <td style="min-width:110px"><input type="number" step="0.01" min="0" data-i="${i}" data-f="credit" value="${l.credit}" placeholder="Crédit"></td>
+      <td style="min-width:160px"><input data-i="${i}" data-f="account" value="${esc(l.account)}" placeholder="N° ou nom du compte" autocomplete="off"></td>
+      <td style="min-width:180px"><input data-i="${i}" data-f="label" value="${esc(l.label)}" placeholder="Ex. achat de fournitures"></td>
+      <td style="min-width:140px"><div class="amount-with-calc"><input type="number" step="0.01" min="0" data-i="${i}" data-f="debit" value="${l.debit}" placeholder="Débit"><button type="button" class="secondary small" data-calc-for="debit" title="Calculer le débit">∑</button></div></td>
+      <td style="min-width:140px"><div class="amount-with-calc"><input type="number" step="0.01" min="0" data-i="${i}" data-f="credit" value="${l.credit}" placeholder="Crédit"><button type="button" class="secondary small" data-calc-for="credit" title="Calculer le crédit">∑</button></div></td>
       <td><input data-i="${i}" data-f="third" value="${esc(l.third || "")}" placeholder="Tiers (opt.)"></td>
       <td class="nogrow"><button class="danger small" data-del-line="${i}" title="Supprimer la ligne">✕</button></td>
     </tr>`;
@@ -142,12 +143,17 @@ export function viewEntry() {
   const balanced = Math.abs(diff) < 0.001 && totals.debit > 0;
   $app.innerHTML = `
     <h1>Saisie d'écriture</h1>
-    <datalist id="accounts-list">
-      ${planAccounts.map((a) => `<option value="${a.code}">${esc(a.code)} — ${esc(a.label)}</option>`).join("")}
-    </datalist>
     <div class="card">
       <div class="row">
-        <div><label>Date</label><input type="date" id="e-date" value="${esc(currentHeader.date)}"></div>
+        <div><label for="e-date">Date</label>
+          <div class="row" style="gap:6px">
+            <input type="text" id="e-date" value="${esc(formatEntryDate(currentHeader.date, "DMY"))}" placeholder="JJ/MM/AAAA" inputmode="numeric" autocomplete="off" style="flex:1;min-width:125px">
+            <select id="e-date-format" aria-label="Format de date" style="max-width:145px">
+              <option value="DMY" selected>JJ/MM/AAAA</option>
+              <option value="YMD">AAAA-MM-JJ</option>
+            </select>
+          </div>
+        </div>
         <div><label>Journal</label>
           <select id="e-journal">${JOURNALS.map((j) => `<option value="${j.id}" ${currentHeader.journal === j.id ? "selected" : ""}>${j.id} — ${esc(j.name)}</option>`).join("")}</select>
         </div>
@@ -155,7 +161,7 @@ export function viewEntry() {
       </div>
       <div class="table-wrap" style="margin-top:12px">
         <table>
-          <thead><tr><th>Compte</th><th>Libellé</th><th class="num">Débit</th><th class="num">Crédit</th><th>Tiers</th><th></th></tr></thead>
+          <thead><tr><th>Compte (numéro ou nom)</th><th>Libellé de l’opération</th><th class="num">Débit</th><th class="num">Crédit</th><th>Tiers</th><th></th></tr></thead>
           <tbody id="lines-body">${draftLines.map(lineRowHTML).join("")}</tbody>
         </table>
       </div>
@@ -183,20 +189,51 @@ export function viewEntry() {
     </details>
   `;
 
+  const searchableAccounts = [...planAccounts, ...(store.settings.customAccounts || [])]
+    .filter((account, index, all) => all.findIndex((item) => String(item.code) === String(account.code)) === index);
   $app.querySelectorAll("[data-i]").forEach((inp) => {
+    const lineIndex = Number(inp.dataset.i);
     inp.addEventListener("input", () => {
-      draftLines[Number(inp.dataset.i)][inp.dataset.f] = inp.value;
+      draftLines[lineIndex][inp.dataset.f] = inp.value;
       if (inp.dataset.f === "debit" || inp.dataset.f === "credit") updateEntryTotals();
     });
+    if (inp.dataset.f === "account" || inp.dataset.f === "label") {
+      const isDescription = inp.dataset.f === "label";
+      attachAccountAutocomplete(inp, searchableAccounts, (account) => {
+        draftLines[lineIndex].account = String(account.code);
+        const accountInput = $app.querySelector(`[data-i="${lineIndex}"][data-f="account"]`);
+        const labelInput = $app.querySelector(`[data-i="${lineIndex}"][data-f="label"]`);
+        if (accountInput) accountInput.value = account.code;
+        // Le libellé de l'opération reste intact : seule la référence du compte est choisie.
+        if (labelInput) labelInput.value = draftLines[lineIndex].label;
+      }, isDescription ? "label" : "code", isDescription ? "description" : "account");
+    }
   });
-  ["e-date", "e-journal", "e-ref"].forEach((id) => {
+  $app.querySelectorAll("[data-calc-for]").forEach((button) => button.addEventListener("click", () => {
+    const input = button.parentElement.querySelector("input");
+    if (input) { input.dataset.calcLabel = button.dataset.calcFor; openCalculator(input); }
+  }));
+  const dateInput = document.getElementById("e-date");
+  const dateFormat = document.getElementById("e-date-format");
+  const readEntryDate = () => parseEntryDate(dateInput.value, dateFormat.value);
+  const syncEntryDate = () => {
+    const iso = readEntryDate();
+    if (iso) setDraftHeader({ date: iso });
+  };
+  dateInput.addEventListener("input", syncEntryDate);
+  dateInput.addEventListener("change", syncEntryDate);
+  dateFormat.addEventListener("change", () => {
+    const iso = parseEntryDate(dateInput.value, dateFormat.value === "DMY" ? "YMD" : "DMY");
+    if (iso) dateInput.value = formatEntryDate(iso, dateFormat.value);
+    dateInput.placeholder = dateFormat.value === "DMY" ? "JJ/MM/AAAA" : "AAAA-MM-JJ";
+    syncEntryDate();
+  });
+  ["e-journal", "e-ref"].forEach((id) => {
     document.getElementById(id).addEventListener("input", (e) => {
-      const field = id === "e-date" ? "date" : id === "e-journal" ? "journal" : "reference";
-      setDraftHeader({ [field]: e.target.value });
+      setDraftHeader({ [id === "e-journal" ? "journal" : "reference"]: e.target.value });
     });
     document.getElementById(id).addEventListener("change", (e) => {
-      const field = id === "e-date" ? "date" : id === "e-journal" ? "journal" : "reference";
-      setDraftHeader({ [field]: e.target.value });
+      setDraftHeader({ [id === "e-journal" ? "journal" : "reference"]: e.target.value });
     });
   });
   $app.querySelectorAll("[data-del-line]").forEach((btn) => {
@@ -211,8 +248,15 @@ export function viewEntry() {
     viewEntry();
   });
   document.getElementById("post-entry").addEventListener("click", () => {
+    const entryDate = readEntryDate();
+    if (!entryDate) {
+      document.getElementById("entry-errors").innerHTML = '<ul class="errors"><li>Date invalide. Utilisez le format sélectionné et une date réelle.</li></ul>';
+      toast("Date invalide : vérifiez le format et le calendrier.");
+      return;
+    }
+    setDraftHeader({ date: entryDate });
     const entry = {
-      date: document.getElementById("e-date").value,
+      date: entryDate,
       journal: document.getElementById("e-journal").value,
       reference: document.getElementById("e-ref").value,
       lines: draftLines.map((l) => ({ account: l.account, label: l.label, third: l.third, debit: Number(l.debit) || 0, credit: Number(l.credit) || 0 })),
@@ -490,45 +534,86 @@ export function viewLedger() {
     <h1>Grand livre</h1>
     <div class="card">
       <div class="row">
-        <div><label>Compte</label><input id="gl-account" list="gl-accounts" placeholder="Ex. 411" value=""></div>
-        <datalist id="gl-accounts">${planAccounts.map((a) => `<option value="${a.code}">${esc(a.label)}</option>`).join("")}</datalist>
-        <div><label>Du</label><input type="date" id="gl-start" value="${exerciceStart}"></div>
-        <div><label>Au</label><input type="date" id="gl-end" value="${exerciceEnd}"></div>
+        <div>
+          <label for="gl-account">Compte</label>
+          <input id="gl-account" placeholder="Tapez le numéro ou le nom du compte" autocomplete="off" aria-describedby="gl-account-help">
+          <p id="gl-account-help" class="muted">Choisissez un compte dans les suggestions pour afficher immédiatement ses mouvements.</p>
+          <div id="gl-account-selected" class="muted" aria-live="polite"></div>
+        </div>
+        <div><label for="gl-start">Du</label><input type="date" id="gl-start" value="${exerciceStart}"></div>
+        <div><label for="gl-end">Au</label><input type="date" id="gl-end" value="${exerciceEnd}"></div>
         <div class="nogrow"><button id="gl-run">Afficher</button></div>
         <div class="nogrow"><button class="secondary" id="gl-csv">⬇ CSV</button></div>
         <div class="nogrow"><button class="secondary" id="gl-print">🖨 Imprimer</button></div>
       </div>
-      <div id="gl-result"></div>
+      <div id="gl-result" aria-live="polite"></div>
     </div>
   `;
+  const ledgerAccounts = [...planAccounts, ...(store.settings.customAccounts || [])]
+    .filter((account, index, all) => all.findIndex((item) => String(item.code) === String(account.code)) === index);
+  const accountInput = document.getElementById("gl-account");
+  const resultBox = document.getElementById("gl-result");
+  const selectedLabel = document.getElementById("gl-account-selected");
+
   const run = () => {
-    const code = document.getElementById("gl-account").value.trim();
+    const code = accountInput.value.trim();
     const start = document.getElementById("gl-start").value;
     const end = document.getElementById("gl-end").value;
-    const box = document.getElementById("gl-result");
-    if (!code) { box.innerHTML = `<p class="muted">Saisissez un numéro de compte.</p>`; return; }
+    if (!code) {
+      resultBox.innerHTML = `<p class="muted">Choisissez un compte pour afficher son grand livre.</p>`;
+      selectedLabel.textContent = "";
+      return false;
+    }
+    const account = ledgerAccounts.find((item) => String(item.code) === code);
+    if (!account) {
+      resultBox.innerHTML = `<p class="warn">Compte introuvable dans le plan comptable actif. Choisissez un compte proposé dans la liste.</p>`;
+      selectedLabel.textContent = "";
+      return false;
+    }
+    selectedLabel.textContent = account.code + " — " + account.label;
     const { rows, totals } = ledger(store, code, start, end);
-    if (!rows.length) { box.innerHTML = `<p class="muted">Aucun mouvement pour ce compte sur la période.</p>`; return; }
-    box.innerHTML = `
-      <h2>${esc(code)} — ${esc(accountType(store, code) ? planLabel(code) : "Compte inconnu")}</h2>
+    if (!rows.length) {
+      resultBox.innerHTML = `<p class="muted">Aucun mouvement pour ce compte sur la période sélectionnée.</p>`;
+      return true;
+    }
+    resultBox.innerHTML = `
+      <h2>${esc(account.code)} — ${esc(account.label)}</h2>
       <table>
         <thead><tr><th>Date</th><th>Journal</th><th>Réf.</th><th>Libellé</th><th class="num">Débit</th><th class="num">Crédit</th></tr></thead>
         <tbody>${rows.map((r) => `<tr><td>${esc(r.date)}</td><td>${esc(r.journal)}</td><td>${esc(r.reference)}</td><td>${esc(r.label)}</td><td class="num">${r.debit ? money(r.debit) : ""}</td><td class="num">${r.credit ? money(r.credit) : ""}</td></tr>`).join("")}
         <tr class="total"><td colspan="4">Totaux — Solde : ${money(totals.solde)}</td><td class="num">${money(totals.debit)}</td><td class="num">${money(totals.credit)}</td></tr></tbody>
       </table>`;
-    box.dataset.code = code;
+    return true;
   };
+
+  attachAccountAutocomplete(accountInput, ledgerAccounts, (account) => {
+    accountInput.value = String(account.code);
+    run();
+  });
   document.getElementById("gl-run").addEventListener("click", run);
+  accountInput.addEventListener("change", () => {
+    if (ledgerAccounts.some((account) => String(account.code) === accountInput.value.trim())) run();
+  });
+  ["gl-start", "gl-end"].forEach((id) => {
+    document.getElementById(id).addEventListener("change", () => {
+      if (ledgerAccounts.some((account) => String(account.code) === accountInput.value.trim())) run();
+    });
+  });
+  accountInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.defaultPrevented) {
+      event.preventDefault();
+      run();
+    }
+  });
   document.getElementById("gl-print").addEventListener("click", () => {
-    const box = document.getElementById("gl-result");
-    const code = document.getElementById("gl-account").value.trim();
-    if (!code || !box.innerHTML.trim()) return toast("Affichez d'abord un compte.");
-    printHTML(`Grand livre ${code} — ${store.settings.companyName}`, box.innerHTML);
+    if (!resultBox.querySelector("table")) return toast("Affichez d'abord les mouvements d'un compte.");
+    printHTML(`Grand livre ${accountInput.value.trim()} — ${store.settings.companyName}`, resultBox.innerHTML);
   });
   document.getElementById("gl-csv").addEventListener("click", () => {
-    const code = document.getElementById("gl-account").value.trim();
-    if (!code) return toast("Saisissez d'abord un compte.");
+    const code = accountInput.value.trim();
+    if (!ledgerAccounts.some((account) => String(account.code) === code)) return toast("Sélectionnez d'abord un compte valide.");
     const { rows } = ledger(store, code, document.getElementById("gl-start").value, document.getElementById("gl-end").value);
-    downloadBlob(new Blob(["\ufeff" + toCSV(rows)], { type: "text/csv;charset=utf-8" }), `mizane-grandlivre-${code}.csv`);
+    if (!rows.length) return toast("Aucun mouvement à exporter pour cette période.");
+    downloadBlob(new Blob(["\\ufeff" + toCSV(rows)], { type: "text/csv;charset=utf-8" }), `mizane-grandlivre-${code}.csv`);
   });
 }

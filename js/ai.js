@@ -384,7 +384,7 @@ export function parseEntriesFromTextLocal(store, text) {
   for (const raw of String(text || "").split(/\n+/)) {
     const line = raw.trim();
     if (!line) continue;
-    const m = line.match(/^(?:(\d{4}-\d{2}-\d{2})\s+)?(\d{2,6})\s+(\d{2,6})\s+([\d\s.,]+?)\s*(.*)$/);
+    const m = line.match(/^(?:(\d{4}-\d{2}-\d{2})\s+)?(\d{2,6})\s+(\d{2,6})\s+([\d\s.,]+)\s*(.*)$/);
     if (!m) continue;
     const amount = Number(m[4].replace(/[\s,]/g, "").replace(/\.(?=\d{3}\b)/g, "").replace(",", "."));
     if (!amount || amount <= 0) continue;

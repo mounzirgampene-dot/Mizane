@@ -257,6 +257,96 @@ test("searchAccounts par mot-clé", () => {
   assert.ok(res.length > 0 && res.some((a) => a.code === "411"));
 });
 
+test("recherche par libellé d'opération : vocabulaire courant", () => {
+  const accounts = allAccounts("syscohada");
+  const cases = [
+    ["règlement fournisseur", "401"],
+    ["paiement des salaires", "661"],
+    ["facture internet", "628"],
+    ["achat de carburant", "61"],
+    ["réparation du véhicule", "624"],
+    ["assurance du local", "625"],
+    ["vente de marchandises", "701"],
+    ["frais bancaires", "631"],
+    ["achat de matériel informatique", "6055"],
+  ];
+  for (const [query, expectedCode] of cases) {
+    const results = searchAccountsByDescription(accounts, query);
+    assert.ok(results.some((account) => account.code === expectedCode || String(account.code).startsWith(expectedCode)),
+      `le libellé "${query}" doit proposer le compte ${expectedCode}; reçus : ${results.map((a) => a.code).join(", ")}`);
+  }
+});
+
+test("opérations comptables complémentaires : charges, immobilisations, trésorerie et régularisations", () => {
+  const accounts = allAccounts("syscohada");
+  const cases = [
+    ["charges sociales patronales", "664"],
+    ["cotisations sociales part salariale", "431"],
+    ["impôt sur les salaires ITS IRPP", "441"],
+    ["achat de fournitures de bureau", "6052"],
+    ["entretien et réparations des biens immobiliers", "624"],
+    ["primes d'assurance multirisque véhicule", "625"],
+    ["publicité et relations publiques", "627"],
+    ["transport sur achats", "611"],
+    ["transport sur ventes", "612"],
+    ["intérêts d'emprunt", "671"],
+    ["perte de change", "675"],
+    ["escompte accordé", "673"],
+    ["achat de matériel roulant véhicule", "2455"],
+    ["acquisition de logiciel", "213"],
+    ["paiement fournisseur par chèque", "402"],
+    ["virement interne banque vers caisse", "58"],
+    ["dotations aux amortissements", "681"],
+  ];
+  for (const [query, expectedCode] of cases) {
+    const results = searchAccountsByDescription(accounts, query);
+    assert.ok(results.some((account) => account.code === expectedCode),
+      `le libellé "${query}" doit proposer le compte ${expectedCode}; reçus : ${results.map((a) => a.code).join(", ")}`);
+  }
+});
+
+test("opérations complémentaires : suggestions disponibles sur les quatre plans", () => {
+  for (const planId of Object.keys(PLANS)) {
+    const accounts = allAccounts(planId);
+    for (const query of [
+      "charges sociales patronales",
+      "cotisations sociales part salariale",
+      "impôt sur les salaires ITS IRPP",
+      "achat de fournitures de bureau",
+      "entretien des biens immobiliers",
+      "assurance multirisque véhicule",
+      "publicité relations publiques",
+      "transport sur achats",
+      "transport sur ventes",
+      "intérêts d'emprunt",
+      "perte de change",
+      "escompte accordé",
+      "achat de matériel roulant",
+      "achat de mobilier de bureau",
+      "acquisition de logiciel",
+      "encaissement client par Mobile Money",
+      "paiement fournisseur par chèque",
+      "virement interne banque vers caisse",
+      "charges constatées d'avance",
+      "produits constatés d'avance",
+      "dotations aux amortissements",
+    ]) {
+      assert.ok(searchAccountsByDescription(accounts, query).length > 0,
+        `aucune suggestion pour "${query}" dans le plan ${planId}`);
+    }
+  }
+});
+
+test("recherche par libellé d'opération sur les quatre plans", () => {
+  for (const planId of Object.keys(PLANS)) {
+    const accounts = allAccounts(planId);
+    for (const query of ["paiement du loyer", "achat de fournitures", "facture internet", "paiement des salaires"]) {
+      assert.ok(searchAccountsByDescription(accounts, query).length > 0,
+        `aucune suggestion pour "${query}" dans le plan ${planId}`);
+    }
+  }
+});
+
 console.log("— Pays —");
 test("chaque plan comptable renseigné pour un pays existe", () => {
   for (const c of COUNTRIES) {
@@ -450,7 +540,7 @@ test("arrondi monétaire à 2 décimales", () => {
   assert.equal(res.entry.lines[0].debit, 10.01);
 });
 
-test("import local de texte : une écriture par ligne", async () => {
+await testAsync("import local de texte : une écriture par ligne", async () => {
   const { parseEntriesFromTextLocal } = await import("../js/ai.js");
   const s = freshStore();
   const arr = parseEntriesFromTextLocal(s, "2025-03-01 601 401 25000 Achat marchandises\n521 701 10000 Vente au comptant\nligne incompréhensible");
@@ -463,7 +553,7 @@ test("import local de texte : une écriture par ligne", async () => {
   assert.equal(res.ok, true, res.errors.join(","));
 });
 
-test("facture : HTML avec en-tête et total TTC", async () => {
+await testAsync("facture : HTML avec en-tête et total TTC", async () => {
   const { invoiceHTML } = await import("../js/invoice.js");
   const s = freshStore();
   const e = postEntry(s, {
@@ -487,7 +577,7 @@ test("export CSV", () => {
   assert.ok(csv.includes('"x;y"'));
 });
 
-test("données de démonstration équilibrées", async () => {
+await testAsync("données de démonstration équilibrées", async () => {
   const { demoData } = await import("../js/db.js");
   const s = freshStore();
   demoData(s);
@@ -497,7 +587,7 @@ test("données de démonstration équilibrées", async () => {
 });
 
 console.log("— Amortissements (finance.js) —");
-test("amortissement linéaire : annuité constante, VNC nulle à la fin", async () => {
+await testAsync("amortissement linéaire : annuité constante, VNC nulle à la fin", async () => {
   const { amortizationSchedule } = await import("../js/finance.js");
   const sched = amortizationSchedule(10000, 5, "lineaire");
   assert.equal(sched.length, 5);
@@ -506,7 +596,7 @@ test("amortissement linéaire : annuité constante, VNC nulle à la fin", async 
   assert.equal(sched[4].vnc, 0);
 });
 
-test("amortissement dégressif : cumul final = valeur, VNC nulle", async () => {
+await testAsync("amortissement dégressif : cumul final = valeur, VNC nulle", async () => {
   const { amortizationSchedule, amortRate } = await import("../js/finance.js");
   const rate = amortRate(5, "degressif");
   assert.equal(rate, 0.35);
@@ -517,13 +607,13 @@ test("amortissement dégressif : cumul final = valeur, VNC nulle", async () => {
   assert.ok(sched[0].annuite === 3500, "1re annuité dégressive = 3500");
 });
 
-test("nextAnnuity : reprend après cumul déjà amorti, 0 si terminé", async () => {
+await testAsync("nextAnnuity : reprend après cumul déjà amorti, 0 si terminé", async () => {
   const { nextAnnuity } = await import("../js/finance.js");
   assert.equal(nextAnnuity({ amount: 10000, years: 5, method: "lineaire", amortized: 2000 }), 2000);
   assert.equal(nextAnnuity({ amount: 10000, years: 5, method: "lineaire", amortized: 10000 }), 0);
 });
 
-test("dotationLines : 681 débit / 28x crédit, équilibrées", async () => {
+await testAsync("dotationLines : 681 débit / 28x crédit, équilibrées", async () => {
   const { dotationLines } = await import("../js/finance.js");
   const lines = dotationLines([
     { name: "Moto", account: "2455", amount: 1500000, years: 5, method: "lineaire", amortized: 0 },
@@ -535,7 +625,7 @@ test("dotationLines : 681 débit / 28x crédit, équilibrées", async () => {
 });
 
 console.log("— Clôture & à-nouveaux —");
-test("closingProposal : clôture équilibrée, résultat au compte 12, à-nouveaux équilibrés", async () => {
+await testAsync("closingProposal : clôture équilibrée, résultat au compte 12, à-nouveaux équilibrés", async () => {
   const { closingProposal } = await import("../js/finance.js");
   const s = freshStore();
   postEntry(s, { date: "2025-01-05", journal: "BAN", reference: "Capital", lines: [
@@ -565,7 +655,7 @@ test("closingProposal : clôture équilibrée, résultat au compte 12, à-nouvea
 });
 
 console.log("— Rapprochement bancaire —");
-test("parseBankCSV : JJ/MM/AAAA, AAAA-MM-JJ, en-tête ignoré", async () => {
+await testAsync("parseBankCSV : JJ/MM/AAAA, AAAA-MM-JJ, en-tête ignoré", async () => {
   const { parseBankCSV } = await import("../js/finance.js");
   const txt = "Date;Libellé;Montant\n10/01/2025;Virement client;1 000 000\n2025-01-12;Fournisseur;-500,5\nligne invalide\n";
   const rows = parseBankCSV(txt);
@@ -576,7 +666,7 @@ test("parseBankCSV : JJ/MM/AAAA, AAAA-MM-JJ, en-tête ignoré", async () => {
   assert.equal(rows[1].amount, -500.5);
 });
 
-test("matchBankLines : rapprochement par montant à ±4 jours sur classe 5", async () => {
+await testAsync("matchBankLines : rapprochement par montant à ±4 jours sur classe 5", async () => {
   const { parseBankCSV, matchBankLines } = await import("../js/finance.js");
   const s = freshStore();
   postEntry(s, { date: "2025-01-08", journal: "BAN", reference: "V1", lines: [
@@ -587,6 +677,26 @@ test("matchBankLines : rapprochement par montant à ±4 jours sur classe 5", asy
   const matched = matchBankLines(s, rows);
   assert.equal(matched[0].match, 1);
   assert.equal(matched[1].match, null);
+});
+
+await testAsync("rapprochement manuel : valide uniquement une écriture de trésorerie au montant exact", async () => {
+  const { reconcileBankLine } = await import("../js/finance.js");
+  const s = freshStore();
+  postEntry(s, { date:"2025-01-08", journal:"BAN", reference:"V1", lines:[
+    {account:"521",label:"Dépôt",debit:1000,credit:0},
+    {account:"411",label:"Client",debit:0,credit:1000},
+  ]});
+  const result = reconcileBankLine({date:"2025-01-10",label:"Virement",amount:1000},1,s);
+  assert.equal(result.status,"matched");
+  assert.equal(result.manuallyMatched,true);
+  assert.throws(() => reconcileBankLine({date:"2025-01-10",label:"Virement",amount:999},1,s),/ne correspond pas/);
+});
+
+await testAsync("rapprochement : identifiant stable pour ignorer les lignes déjà importées", async () => {
+  const { bankLineKey } = await import("../js/finance.js");
+  const line = {date:"2025-01-10",label:"Virement client",amount:1000};
+  assert.equal(bankLineKey(line),bankLineKey({...line,label:" VIREMENT CLIENT "}));
+  assert.notEqual(bankLineKey(line),bankLineKey({...line,amount:1001}));
 });
 
 console.log("— Cas limites —");
@@ -623,7 +733,9 @@ test("validateBackup rejette date impossible, déséquilibre et montants excessi
   assert.throws(() => validateBackup({ ...base, entries: [{ ...base.entries[0], lines: [{ account: "521", debit: 1e15, credit: 0 }, { account: "101", debit: 0, credit: 1e15 }] }] }), /montant invalide/);
 });
 
-test("validDate rejette les dates calendaires impossibles", () => {
+test("validDate vérifie le calendrier sans dépendre du fuseau horaire", () => {
+  assert.equal(validDate("2026-01-10"), true);
+  assert.equal(validDate("2026-11-18"), true);
   assert.equal(validDate("2026-99-99"), false);
   assert.equal(validDate("2025-02-29"), false);
   assert.equal(validDate("2024-02-29"), true);
@@ -654,7 +766,7 @@ test("exercice à cheval : entriesInRange filtre 2025 vs 2024", () => {
 });
 
 console.log("— Fournisseurs IA —");
-test("providerOf / visionModel : détection mistral, groq, gemini, custom", async () => {
+await testAsync("providerOf / visionModel : détection mistral, groq, gemini, custom", async () => {
   const { providerOf, visionModel } = await import("../js/ai.js");
   const mk = (ep) => ({ settings: { aiEndpoint: ep, aiModel: "m" } });
   assert.equal(providerOf(mk("https://api.mistral.ai/v1/chat/completions")), "mistral");
@@ -667,7 +779,7 @@ test("providerOf / visionModel : détection mistral, groq, gemini, custom", asyn
   assert.equal(visionModel(mk("https://generativelanguage.googleapis.com/v1beta")), "gemini-3.8-flash");
 });
 
-test("toGeminiBody : conversion messages texte et image", async () => {
+await testAsync("toGeminiBody : conversion messages texte et image", async () => {
   const { toGeminiBody } = await import("../js/ai.js");
   const body = toGeminiBody([
     { role: "system", content: "SYS" },
@@ -683,7 +795,7 @@ test("toGeminiBody : conversion messages texte et image", async () => {
   assert.equal(body.generationConfig.temperature, 0.5);
 });
 
-test("chat : image_url encapsulée en {url} hors Mistral (mock fetch)", async () => {
+await testAsync("chat : image_url encapsulée en {url} hors Mistral (mock fetch)", async () => {
   const { chat } = await import("../js/ai.js");
   const calls = [];
   const orig = globalThis.fetch;
@@ -701,7 +813,7 @@ test("chat : image_url encapsulée en {url} hors Mistral (mock fetch)", async ()
   } finally { globalThis.fetch = orig; }
 });
 
-test("chat Gemini : modèle retiré -> nouvelle tentative avec le modèle actuel (mock fetch)", async () => {
+await testAsync("chat Gemini : modèle retiré -> nouvelle tentative avec le modèle actuel (mock fetch)", async () => {
   const { chat } = await import("../js/ai.js");
   const urls = [];
   const orig = globalThis.fetch;
@@ -727,7 +839,7 @@ test("service worker : les dépendances locales directes de l'application sont p
 });
 
 console.log("— Internationalisation —");
-test("i18n : t() traduit, repli sur français, langue inconnue rejetée", async () => {
+await testAsync("i18n : t() traduit, repli sur français, langue inconnue rejetée", async () => {
   const { t, setLang, lang, LANGS } = await import("../js/i18n.js");
   setLang("fr");
   assert.equal(lang(), "fr");
@@ -745,7 +857,7 @@ test("i18n : t() traduit, repli sur français, langue inconnue rejetée", async 
   assert.equal(LANGS.length, 4);
 });
 
-test("i18n : mêmes clés pour toutes les langues", async () => {
+await testAsync("i18n : mêmes clés pour toutes les langues", async () => {
   const { DICT } = await import("../js/i18n.js");
   const counts = Object.values(DICT).map((d) => Object.keys(d).length);
   assert.ok(counts.length >= 3, "au moins 3 langues");

@@ -9,6 +9,12 @@ on:
       - ".github/workflows/authenticated-document-e2e.yml"
       - "tests/e2e/authenticated-document-upload.mjs"
       - "supabase/functions/upload-accounting-document/index.ts"
+      - "js/accounting-documents.js"
+      - "js/accounting-documents-cloud.js"
+      - "js/views/core.js"
+      - "js/app.js"
+      - "espace.html"
+      - "css/style.css"
 
 permissions:
   contents: read

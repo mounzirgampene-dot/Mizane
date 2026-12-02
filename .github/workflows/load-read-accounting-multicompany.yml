@@ -64,7 +64,7 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        max_vus: [250, 400, 500, 1000]
+        max_vus: [250, 400, 500, 750, 1000]
     name: Progressive load test — ${{ matrix.max_vus }} VUs
     steps:
       - name: Checkout DEV branch

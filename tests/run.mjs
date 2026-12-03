@@ -51,6 +51,7 @@ const notificationsMigration = readFileSync(new URL("../supabase/migrations/2026
 const accountingAnomalyReportingMigration = readFileSync(new URL("../supabase/migrations/20261123210000_accounting_anomaly_reporting.sql", import.meta.url), "utf8");
 const notificationsSource = readFileSync(new URL("../js/notifications.js", import.meta.url), "utf8");
 const appSource = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+const settingsUiSource = readFileSync(new URL("../js/views/assistant.js", import.meta.url), "utf8");
 const coreSource = readFileSync(new URL("../js/views/core.js", import.meta.url), "utf8");
 
 const stockServerMigration = readFileSync(new URL("../supabase/migrations/20261123085959_stock_server_engine.sql", import.meta.url), "utf8");
@@ -227,6 +228,12 @@ test("interface MIZANE : graphiques du stock, suppression d'écritures et pièce
   assert.match(coreSource,/data-accounting-documents/);
   assert.match(coreSource,/id="accounting-doc-upload"/);
   assert.match(coreSource,/Joindre le justificatif/);
+});
+
+test("paramètres : les contrôles pays et plan sont présents et uniques", () => {
+  assert.match(settingsUiSource, /id="s-country-search"/);
+  assert.match(settingsUiSource, /id="s-country">\\$\\{countryOptions\\}/);
+  assert.equal((settingsUiSource.match(/id="s-plan"/g) || []).length, 1);
 });
 
 console.log("— Plans comptables —");

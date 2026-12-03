@@ -3351,7 +3351,7 @@ test("restauration cloud : association vérifiée de l'appareil avant retour à 
   const restoreSource = portalSource.slice(restoreStart, restoreEnd);
   assert.ok(restoreSource.indexOf("await restoreAccountingFromCloud(supabase,activeCompanyId)") >= 0);
   assert.ok(restoreSource.indexOf("bindCompanyStorage(activeCompanyId,session.user.id)") > restoreSource.indexOf("await restoreAccountingFromCloud(supabase,activeCompanyId)"));
-  assert.ok(restoreSource.indexOf('window.location.assign("/index.html")') > restoreSource.indexOf("bindCompanyStorage(activeCompanyId,session.user.id)"));
+  assert.ok(restoreSource.indexOf('window.location.assign("index.html")') > restoreSource.indexOf("bindCompanyStorage(activeCompanyId,session.user.id)"));
 });
 
 test("déconnexion SaaS : verrouillage de la comptabilité locale sans suppression des données", () => {

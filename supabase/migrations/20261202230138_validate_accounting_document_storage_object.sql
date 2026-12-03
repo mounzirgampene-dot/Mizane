@@ -80,8 +80,7 @@ begin
 
   return new;
 end;
-$function$
-
+$function$;
 
 revoke all on function private.validate_accounting_document_storage_object() from public, anon, authenticated;
 

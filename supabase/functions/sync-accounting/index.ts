@@ -5,6 +5,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const allowedOrigins = new Set([
   "https://mounzirgampene-dot.github.io",
+  "https://mizane.ma",
+  "https://www.mizane.ma",
   "http://localhost:8000",
 ]);
 
@@ -18,6 +20,38 @@ const isAllowedOrigin = (origin: string) =>
 const validUuid = (value: unknown): value is string =>
   typeof value === "string" &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+
+async function readLimitedText(request: Request, maxBytes: number): Promise<string | null> {
+  const declaredLength = request.headers.get("content-length");
+  if (declaredLength && /^\d+$/.test(declaredLength) && Number(declaredLength) > maxBytes) {
+    return null;
+  }
+  const reader = request.body?.getReader();
+  if (!reader) return "";
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => {});
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+}
 
 Deno.serve(async (request) => {
   const origin = request.headers.get("Origin");
@@ -54,10 +88,8 @@ Deno.serve(async (request) => {
 
   let body: Record<string, unknown>;
   try {
-    const raw = await request.text();
-    if (new TextEncoder().encode(raw).byteLength > 4_200_000) {
-      return fail(413, "La sauvegarde dépasse la taille maximale autorisée. Exportez-la et réduisez les pièces volumineuses.");
-    }
+    const raw = await readLimitedText(request, 4_200_000);
+    if (raw === null) return fail(413, "La sauvegarde dépasse la taille maximale autorisée. Exportez-la et réduisez les pièces volumineuses.");
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
       return fail(400, "Corps de requête invalide.");

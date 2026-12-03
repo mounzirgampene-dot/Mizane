@@ -1,0 +1,4 @@
+drop trigger if exists prevent_accounting_document_cleanup_race on public.accounting_documents;
+create trigger a_prevent_accounting_document_cleanup_race
+before insert on public.accounting_documents
+for each row execute function private.prevent_accounting_document_cleanup_race();

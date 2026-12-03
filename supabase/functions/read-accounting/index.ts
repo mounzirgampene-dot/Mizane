@@ -1,8 +1,20 @@
 // MIZANE — Lecture comptable cloud sécurisée pour le portail et l'assistant SaaS.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+// Client technique réutilisé par cette instance Edge.
+// Aucun état de session utilisateur n'y est stocké : chaque JWT est fourni explicitement à getClaims().
+const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const adminClient = supabaseUrl && serviceRoleKey
+  ? createClient(supabaseUrl, serviceRoleKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    })
+  : null;
+
 const allowedOrigins = new Set([
   "https://mounzirgampene-dot.github.io",
+  "https://mizane.ma",
+  "https://www.mizane.ma",
   "http://localhost:8000",
 ]);
 
@@ -29,39 +41,76 @@ function redactSecrets(value: unknown): unknown {
   return out;
 }
 
+async function readLimitedText(request: Request, maxBytes: number): Promise<string | null> {
+  const declaredLength = request.headers.get("content-length");
+  if (declaredLength && /^\d+$/.test(declaredLength) && Number(declaredLength) > maxBytes) {
+    return null;
+  }
+  const reader = request.body?.getReader();
+  if (!reader) return "";
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => {});
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+}
+
 Deno.serve(async (request) => {
   const origin = request.headers.get("Origin");
   const corsHeaders = {
     ...(origin && isAllowedOrigin(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
     "Vary": "Origin",
-    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-region",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Expose-Headers": "Server-Timing",
   };
+  let authDurationMs = 0;
+  let rpcDurationMs = 0;
   const json = (status: number, body: Record<string, unknown>) =>
     new Response(JSON.stringify(body), {
       status,
-      headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8" },
+      headers: {
+        ...corsHeaders,
+        "Content-Type": "application/json; charset=utf-8",
+        "Server-Timing": `auth;dur=${authDurationMs.toFixed(2)}, rpc;dur=${rpcDurationMs.toFixed(2)}`,
+      },
     });
   const fail = (status: number, message: string) => json(status, { error: message });
 
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.method !== "POST") return fail(405, "Méthode non autorisée.");
 
-  const url = Deno.env.get("SUPABASE_URL");
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!url || !serviceKey) return fail(500, "Configuration serveur incomplète.");
+  if (!adminClient) return fail(500, "Configuration serveur incomplète.");
+  const admin = adminClient;
 
   const authorization = request.headers.get("Authorization") ?? "";
   const jwt = authorization.replace(/^Bearer\s+/i, "");
   if (!jwt || jwt === authorization) return fail(401, "Authentification requise.");
 
-  const admin = createClient(url, serviceKey, {
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
   // Vérifie cryptographiquement le JWT. Avec une clé asymétrique, getClaims
   // utilise le JWKS mis en cache et évite un aller-retour Auth à chaque lecture.
   // Avec HS256, le SDK conserve la validation côté Auth : aucun affaiblissement.
+  const authStartedAt = performance.now();
   const { data: claimsData, error: claimsError } = await admin.auth.getClaims(jwt);
+  authDurationMs = performance.now() - authStartedAt;
   const actorId = claimsData?.claims?.sub;
   if (claimsError || typeof actorId !== "string" || !validUuid(actorId)) {
     return fail(401, "Session invalide ou expirée.");
@@ -69,8 +118,8 @@ Deno.serve(async (request) => {
 
   let body: Record<string, unknown>;
   try {
-    const raw = await request.text();
-    if (new TextEncoder().encode(raw).byteLength > 16_000) return fail(413, "Requête trop volumineuse.");
+    const raw = await readLimitedText(request, 16_000);
+    if (raw === null) return fail(413, "Requête trop volumineuse.");
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return fail(400, "Corps de requête invalide.");
     body = parsed as Record<string, unknown>;
@@ -88,6 +137,7 @@ Deno.serve(async (request) => {
 
   // Une seule RPC regroupe le contrôle d'appartenance et les lectures comptables.
   // La fonction SQL est SECURITY INVOKER et son EXECUTE est réservé à service_role.
+  const rpcStartedAt = performance.now();
   const { data: snapshotData, error: snapshotError } = await admin.rpc("read_accounting_snapshot", {
     p_company_id: companyId,
     p_actor_user_id: actorId,
@@ -95,6 +145,7 @@ Deno.serve(async (request) => {
     p_limit: limit,
     p_changes_since: changesSince,
   });
+  rpcDurationMs = performance.now() - rpcStartedAt;
 
   if (snapshotError) {
     console.error("read-accounting snapshot RPC:", snapshotError.message);
@@ -109,18 +160,38 @@ Deno.serve(async (request) => {
     return fail(403, "Vous n'êtes pas autorisé à consulter cette comptabilité.");
   }
 
+  if (snapshot.unchanged === true) {
+    return json(200, {
+      company_id: companyId,
+      role: snapshot.role,
+      unchanged: true,
+      changes: [],
+      changes_pagination: snapshot.changes_pagination,
+    });
+  }
+
   const cloudSettings = snapshot.settings
     ? redactSecrets(snapshot.settings) as Record<string, unknown>
     : null;
   // Les comptes personnalisés ont leur propre table et leur propre version.
   // Ne pas exposer la copie historique intégrée aux paramètres importés.
   if (cloudSettings?.settings && typeof cloudSettings.settings === "object" && !Array.isArray(cloudSettings.settings)) {
-    delete (cloudSettings.settings as Record<string, unknown>).customAccounts;
+    const settings = cloudSettings.settings as Record<string, unknown>;
+    delete settings.customAccounts;
+    // Le logo reste stocké dans accounting_settings, mais n'est pas retransmis
+    // pendant les synchronisations qui disposent déjà d'une copie locale valide.
+    if (body.include_logo === false) {
+      const branding = settings.documentBranding;
+      if (branding && typeof branding === "object" && !Array.isArray(branding)) {
+        delete (branding as Record<string, unknown>).logoDataUrl;
+      }
+    }
   }
 
   return json(200, {
     company_id: companyId,
     role: snapshot.role,
+    unchanged: false,
     settings: cloudSettings,
     custom_accounts: snapshot.custom_accounts ?? [],
     thirds: snapshot.thirds ?? [],

@@ -1,6 +1,9 @@
 // MIZANE — Synchronisation bidirectionnelle locale/cloud avec résolution prudente des conflits.
 import { buildAccountCache, validateEntry } from "./accounting.js";
 import { allAccounts } from "./plans.js";
+import { validateCustomPlans } from "./plans/custom.js";
+import { PLANS } from "./plans.js";
+import { validatePlanVersions, validatePlanMappings } from "./plans/mapping.js";
 const LOCAL_KEY = "mizane_v1";
 const SHADOW_PREFIX = "mizane_sync_shadow_v1:";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -58,7 +61,16 @@ function validateSyncStore(store) {
       seen.add(uid);
     }
   }
-  const planAccounts = allAccounts(store.settings.plan);
+  let customPlans = [];
+  try { customPlans = validateCustomPlans(store.settings.customPlans); }
+  catch (error) { errors.push(error.message); }
+  const catalog = { ...PLANS, ...Object.fromEntries(customPlans.map((p) => [p.id, p])) };
+  try { const versions = validatePlanVersions(store.settings.planVersions, catalog); validatePlanMappings(store.settings.planMappings, catalog, versions); }
+  catch (error) { errors.push(error.message); }
+  const activeCustomPlan = customPlans.find((plan) => plan.id === store.settings.plan);
+  const planAccounts = activeCustomPlan
+    ? activeCustomPlan.accounts.map(([code, label, type]) => ({ code, label, type }))
+    : allAccounts(store.settings.plan);
   const planCodes = new Set(planAccounts.map(account => String(account.code)));
   const customCodes = new Set();
   for (const account of store.settings.customAccounts || []) {
@@ -73,7 +85,7 @@ function validateSyncStore(store) {
     const name = String(third.name || "").trim().toLocaleLowerCase();
     if (name) thirdNames.set(name, (thirdNames.get(name) || 0) + 1);
   }
-  const accountsStore = { ...store, settings: { ...store.settings, customAccounts: store.settings.customAccounts || [] } };
+  const accountsStore = { ...store, settings: { ...store.settings, customAccounts: store.settings.customAccounts || [], customPlans } };
   buildAccountCache(accountsStore, planAccounts);
   const entryIds = new Set();
   for (const entry of store.entries || []) {
@@ -135,21 +147,68 @@ export async function invokeWithRetry(invoke, options, { maxAttempts = 4, baseDe
   return lastResult || { data: null, error: new Error("Échec temporaire de la requête.") };
 }
 
-async function readCloud(supabase, companyId) {
-  const all={settings:null,custom_accounts:[],thirds:[],assets:[],entries:[]};
-  let offset=0, first=true;
-  do {
-    const {data,error}=await invokeWithRetry(options => supabase.functions.invoke("read-accounting",options),{body:{company_id:companyId,limit:100,offset,changes_since:0}});
-    if(error) throw await edgeError(error,"Lecture cloud impossible.");
-    if(!data||data.company_id!==companyId) throw new Error("Réponse cloud incohérente.");
-    if(first){all.settings=data.settings;all.custom_accounts=data.custom_accounts||[];all.thirds=data.thirds||[];all.assets=data.assets||[];first=false;}
-    all.entries.push(...(data.entries||[]));
-    if(data.pagination?.has_more){
-      const nextOffset=data.pagination.next_offset;
-      if(!Number.isInteger(nextOffset)||nextOffset<=offset)throw new Error("Pagination cloud invalide : le curseur n'avance pas.");
-      offset=nextOffset;
-    } else break;
-  } while(true);
+async function readCloud(supabase, companyId, { cachedLogoDataUrl = null, knownSettingsVersion = null, changeCursor = 0 } = {}) {
+  const canReuseLogo = typeof cachedLogoDataUrl === "string" &&
+    cachedLogoDataUrl.length > 0 &&
+    Number.isFinite(Number(knownSettingsVersion)) &&
+    Number(knownSettingsVersion) > 0;
+
+  const loadSnapshot = async (includeLogo) => {
+    const all = { settings: null, custom_accounts: [], thirds: [], assets: [], entries: [], change_cursor: Number(changeCursor) || 0 };
+    let offset = 0;
+    let first = true;
+    do {
+      const { data, error } = await invokeWithRetry(
+        options => supabase.functions.invoke("read-accounting", options),
+        { body: { company_id: companyId, limit: 100, offset, changes_since: Number.isSafeInteger(Number(changeCursor)) && Number(changeCursor) > 0 ? Number(changeCursor) : 0, include_logo: includeLogo }, region: "eu-west-2" },
+      );
+      if (error) throw await edgeError(error, "Lecture cloud impossible.");
+      if (!data || data.company_id !== companyId) throw new Error("Réponse cloud incohérente.");
+      if (first) {
+        if (data.unchanged === true) {
+          return { company_id: companyId, unchanged: true, change_cursor: Number(data.changes_pagination?.next_cursor ?? changeCursor) || 0 };
+        }
+        all.change_cursor = Number(data.changes_pagination?.next_cursor ?? changeCursor) || 0;
+        all.settings = data.settings;
+        all.custom_accounts = data.custom_accounts || [];
+        all.thirds = data.thirds || [];
+        all.assets = data.assets || [];
+        first = false;
+      }
+      all.entries.push(...(data.entries || []));
+      if (data.pagination?.has_more) {
+        const nextOffset = data.pagination.next_offset;
+        if (!Number.isInteger(nextOffset) || nextOffset <= offset) {
+          throw new Error("Pagination cloud invalide : le curseur n'avance pas.");
+        }
+        offset = nextOffset;
+      } else break;
+    } while (true);
+    return all;
+  };
+
+  // Sans version de référence fiable, on conserve le comportement historique
+  // et on télécharge le logo complet (première synchronisation / nouvel appareil).
+  let all = await loadSnapshot(!canReuseLogo);
+  if (all.unchanged) return all;
+  if (canReuseLogo) {
+    const remoteVersion = Number(all.settings?.sync_version);
+    if (remoteVersion === Number(knownSettingsVersion)) {
+      const remoteSettings = all.settings?.settings;
+      if (remoteSettings && typeof remoteSettings === "object") {
+        const branding = remoteSettings.documentBranding &&
+          typeof remoteSettings.documentBranding === "object" &&
+          !Array.isArray(remoteSettings.documentBranding)
+          ? remoteSettings.documentBranding
+          : {};
+        remoteSettings.documentBranding = { ...branding, logoDataUrl: cachedLogoDataUrl };
+      }
+    } else {
+      // La version des paramètres a changé : relire une fois le snapshot complet
+      // pour récupérer notamment un éventuel nouveau logo depuis le cloud.
+      all = await loadSnapshot(true);
+    }
+  }
   return all;
 }
 async function edgeError(error,fallback) {
@@ -178,6 +237,7 @@ function remoteSnapshot(cloud, store) {
     lines:(x.lines||[]).map(l=>({account_code:l.account_code,label:l.label||"",third_name:l.third_name||"",debit:Number(l.debit)||0,credit:Number(l.credit)||0}))
   },version:Number(x.sync_version)||1};
   out.__ids=nextIds;out.__entryIds=byUidLocalId;out.__nextId=next;
+  out.__changeCursor=Number(cloud.change_cursor)||0;
   return out;
 }
 function installRemote(store, kind, uid, remote, cloud) {
@@ -267,12 +327,26 @@ async function pushBatches(supabase,companyId,operations) {
 function getShadow(companyId) {
   try { const raw=localStorage.getItem(SHADOW_PREFIX+companyId);return raw?JSON.parse(raw):null; } catch { return null; }
 }
+export function hasAccountingSyncBaseline(companyId) {
+  if (!companyId) return false;
+  try {
+    const value = JSON.parse(localStorage.getItem(SHADOW_PREFIX + String(companyId)) || "null");
+    return !!value && typeof value === "object" && !Array.isArray(value) &&
+      ["settings", "custom_account", "third", "asset", "entry"].every(kind =>
+        value[kind] && typeof value[kind] === "object" && !Array.isArray(value[kind])
+      );
+  } catch {
+    return false;
+  }
+}
+
 function saveShadow(companyId, records) {
   const clean={};
   for(const kind of ["settings","custom_account","third","asset","entry"]) {
     clean[kind]={};
     for(const [uid,item] of Object.entries(records[kind]||{}))clean[kind][uid]={hash:fingerprint(item.data),version:Number(item.version)||1};
   }
+  clean.changeCursor = Number(records.__changeCursor) || 0;
   localStorage.setItem(SHADOW_PREFIX+companyId,JSON.stringify(clean));
 }
 async function syncAccountingUnlocked(supabase, companyId, role) {
@@ -298,11 +372,49 @@ async function syncAccountingUnlocked(supabase, companyId, role) {
         throw new Error("La comptabilité locale a été modifiée dans un autre onglet pendant la synchronisation. Aucune donnée n'a été écrasée ; relancez la synchronisation.");
       }
     };
-    const cloud=await readCloud(supabase,companyId);
+    const shadow=getShadow(companyId);
+    // Réutiliser le logo local uniquement si les paramètres locaux n'ont pas
+    // changé depuis la dernière synchronisation confirmée.
+    const localSettingsData=localSnapshot(store).settings.settings.data.settings;
+    const localSettingsUnchanged=!!shadow?.settings?.settings?.hash &&
+      fingerprint(localSettingsData)===shadow.settings.settings.hash;
+    const cachedLogoDataUrl=localSettingsUnchanged
+      ? store.settings?.documentBranding?.logoDataUrl
+      : null;
+    const knownSettingsVersion=shadow?.settings?.settings?.version;
+    let cloud=await readCloud(supabase,companyId,{cachedLogoDataUrl,knownSettingsVersion,changeCursor:Number(shadow?.changeCursor)||0});
+    if (cloud.unchanged && shadow) {
+      const currentFast = localSnapshot(store);
+      const fastOperations = [];
+      for (const kind of ["settings", "custom_account", "third", "asset", "entry"]) {
+        const oldRecords = shadow[kind] || {};
+        const localRecords = currentFast[kind] || {};
+        const keys = new Set([...Object.keys(oldRecords), ...Object.keys(localRecords)]);
+        for (const uid of keys) {
+          const base = kind === "settings" ? (oldRecords.settings || null) : (oldRecords[uid] || null);
+          const localRec = kind === "settings" ? (localRecords.settings || null) : (localRecords[uid] || null);
+          const localData = localRec?.data ?? null;
+          const baseHash = base?.hash ?? fingerprint(base?.data ?? null);
+          if (fingerprint(localData) === baseHash) continue;
+          if (role === "reader") throw new Error("Votre rôle est en lecture seule. Des modifications locales existent et ne peuvent pas être envoyées.");
+          if (kind === "settings") {
+            if (!localData) throw new Error("Les paramètres comptables ne peuvent pas être supprimés.");
+            fastOperations.push(makeOperation("settings", "settings", "upsert", base?.version ?? 0, { settings: localData.settings }));
+          } else {
+            fastOperations.push(makeOperation(kind, uid, localRec ? "upsert" : "delete", base?.version ?? 0, localRec?.data || {}));
+          }
+        }
+      }
+      if (!fastOperations.length) {
+        assertLocalUnchanged();
+        return { pushed: 0, pulled: 0, conflicts: 0, initialized: false, unchanged: true };
+      }
+      await pushBatches(supabase, companyId, fastOperations);
+      cloud = await readCloud(supabase, companyId, { changeCursor: 0 });
+    }
     if(!cloud.settings)throw new Error("La comptabilité cloud n'a pas encore été initialisée. Effectuez d'abord l'import initial.");
     const remote=remoteSnapshot(cloud,store);
     const current=localSnapshot(store);
-    const shadow=getShadow(companyId);
     if(!shadow) {
       const kinds=["settings","custom_account","third","asset","entry"];
       const initialOperations=[];
@@ -372,9 +484,18 @@ async function syncAccountingUnlocked(supabase, companyId, role) {
         }
       }
     }
-    if(operations.length)await pushBatches(supabase,companyId,operations);
-    const finalCloud=await readCloud(supabase,companyId);
-    const finalRemote=remoteSnapshot(finalCloud,store);
+    let finalRemote;
+    if(operations.length) {
+      await pushBatches(supabase,companyId,operations);
+      // Après une écriture, relire le serveur reste indispensable pour récupérer
+      // les versions confirmées et les éventuelles modifications concurrentes.
+      const finalCloud=await readCloud(supabase,companyId,{cachedLogoDataUrl,knownSettingsVersion});
+      finalRemote=remoteSnapshot(finalCloud,store);
+    } else {
+      // Sans écriture locale, la lecture initiale est déjà le snapshot cloud de
+      // référence : une seconde lecture identique ajoute de la latence et du trafic.
+      finalRemote=remote;
+    }
     // Les changements arrivés pendant le push sont appliqués seulement si aucun
     // changement local concurrent n'est apparu depuis la lecture initiale.
     const finalShadow={settings:{},custom_account:{},third:{},asset:{},entry:{}};
@@ -405,6 +526,7 @@ async function syncAccountingUnlocked(supabase, companyId, role) {
     }
     assertLocalUnchanged();
     localStorage.setItem(LOCAL_KEY,JSON.stringify(store));
+    finalShadow.__changeCursor = Number(finalRemote.__changeCursor) || 0;
     saveShadow(companyId,finalShadow);
     return {pushed:operations.length,pulled,conflicts:0,initialized:false};
   } finally { running=false; }
@@ -442,6 +564,8 @@ async function restoreAccountingFromCloudUnlocked(supabase, companyId) {
     store.entries = [];
     store.nextId = 1;
 
+    // Une restauration doit toujours relire le logo cloud autoritaire,
+    // et ne pas conserver une copie locale potentiellement périmée.
     const cloud = await readCloud(supabase, companyId);
     if (!cloud.settings) throw new Error("La comptabilité cloud n'est pas initialisée pour cette entreprise.");
     const remote = remoteSnapshot(cloud, store);

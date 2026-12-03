@@ -224,7 +224,7 @@ begin
   values (p_company_id,p_operation_id,p_actor_user_id,v_hash,v_item);
   return v_item;
 end;
-$function$
+$function$;
 
 revoke all on function public.apply_accounting_changes(uuid,uuid,uuid,jsonb) from public, anon, authenticated;
 grant execute on function public.apply_accounting_changes(uuid,uuid,uuid,jsonb) to service_role;

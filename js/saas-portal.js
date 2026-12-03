@@ -1,10 +1,12 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase-config.js";
 import { syncAccounting, restoreAccountingFromCloud } from "./accounting-sync.js";
+import { bindCompanyStorage, getCompanyStorageStatus, getCompanySessionLock, lockCompanyStorage, unlockCompanyStorage } from "./company-storage.js";
 
 const root = document.querySelector("#portal");
 const toastNode = document.querySelector("#portal-toast");
 const ACTIVE_COMPANY_KEY = "mizane_active_company_v1";
+const ACTIVE_USER_KEY = "mizane_active_user_v1";
 let supabase;
 let session = null;
 let memberships = [];
@@ -48,11 +50,11 @@ function dashboardView(){
  <section class="panel"><div class="topline"><h2>Mes entreprises</h2><button data-action="show-create">＋ Créer une entreprise</button></div><div class="company-list">${memberships.length?memberships.map(({company,role,status})=>`<article class="company ${company.id===activeCompanyId?"active":""}"><div class="topline"><h3>${esc(company.legal_name)}</h3><span class="role">${esc(roleLabel(role))}</span></div><p class="company-meta">${esc(company.country_code)} · ${esc(company.base_currency)} · ${esc(company.accounting_standard)}</p><p class="company-meta">Statut : ${esc(status==="active"?"Actif":"Suspendu")}</p><button class="${company.id===activeCompanyId?"":"secondary"}" data-action="select-company" data-id="${company.id}" ${status!=="active"?"disabled":""}>${company.id===activeCompanyId?"Entreprise active":"Ouvrir cet espace"}</button></article>`).join(""):`<div class="empty">Aucune entreprise associée à ce compte. Créez votre premier espace ou acceptez une invitation.</div>`}</div></section>
  ${active?`<section class="panel"><p class="eyebrow">Espace sélectionné</p><h2>${esc(active.company.legal_name)}</h2><p>Votre rôle : <strong>${esc(roleLabel(active.role))}</strong>. La sélection est mémorisée sur cet appareil.</p><div class="actions"><a class="button" href="/index.html">Ouvrir la comptabilité locale</a><button class="secondary" data-action="show-invite" ${active.role!=="admin"?"disabled":""}>Inviter un collaborateur</button></div><section class="sync-panel" aria-labelledby="sync-heading"><div class="topline"><h3 id="sync-heading">Synchronisation comptable</h3><span class="role">${accountingCloudReady ? "Cloud initialisé" : "Import initial requis"}</span></div>
  <p class="muted">${accountingCloudReady ? "Votre comptabilité est reliée au cloud. Vous pouvez envoyer vos changements locaux et récupérer ceux des autres appareils." : "L'espace cloud existe, mais il ne contient pas encore votre comptabilité. Lancez l'import initial depuis l'appareil qui contient vos données."}</p>
- ${accountingCloudReady && ["admin","accountant","reader"].includes(active.role) ? `<div class="actions"><button data-action="sync-accounting">⇄ Synchroniser maintenant</button><button class="secondary" data-action="restore-cloud">Récupérer les données du cloud sur cet appareil</button></div><p class="muted">La récupération remplace les données comptables locales de cet appareil par la copie cloud. Une sauvegarde JSON locale sera téléchargée avant l’opération. Cette action ne transmet aucune donnée locale au cloud.</p><p class="muted">Les modifications simultanées sont signalées sans écrasement automatique.</p>` : ""}
+ ${accountingCloudReady && ["admin","accountant","reader"].includes(active.role) ? `${["admin","accountant"].includes(active.role) && !getCompanyStorageStatus().ok && !["mismatch","session-locked"].includes(getCompanyStorageStatus().reason) ? `<div class="actions"><button data-action="associate-local">Vérifier et associer les données locales de cet appareil</button></div><p class="muted">Cette vérification conserve les données locales, crée une sauvegarde et compare les deux côtés avant toute synchronisation. En cas de conflit, elle s’arrête sans écrasement.</p>` : ""}<div class="actions"><button data-action="sync-accounting">⇄ Synchroniser maintenant</button><button class="secondary" data-action="restore-cloud">Récupérer les données du cloud sur cet appareil</button></div><p class="muted">La récupération remplace les données comptables locales de cet appareil par la copie cloud. Une sauvegarde JSON locale sera téléchargée avant l’opération. Cette action ne transmet aucune donnée locale au cloud.</p><p class="muted">Les modifications simultanées sont signalées sans écrasement automatique.</p>` : ""}
  ${!accountingCloudReady && ["admin","accountant"].includes(active.role) ? `<div class="actions"><button data-action="import-accounting">Préparer l'import initial de cette comptabilité</button></div>` : ""}
  ${!accountingCloudReady && active.role==="reader" ? `<p class="muted">Un administrateur ou un comptable doit effectuer le premier import.</p>` : ""}
  </section>
- ${active.role==="admin" ? `<div class="danger-zone"><h3>Zone de danger</h3><p class="muted">Supprimer cette entreprise effacera définitivement ses écritures, tiers, immobilisations, paramètres, invitations et accès des collaborateurs. Les autres entreprises et les comptes utilisateurs ne seront pas supprimés.</p><button class="danger" data-action="delete-company">Supprimer cette entreprise</button></div>` : ""}</section>`: ""}
+ ${active.role==="admin" ? `<div class="danger-zone"><h3>Zone de danger</h3><p class="muted">Supprimer cette entreprise effacera définitivement ses écritures, tiers, immobilisations, paramètres, invitations, justificatifs fiscaux et accès des collaborateurs. Les autres entreprises et les comptes utilisateurs ne seront pas supprimés.</p><button class="danger" data-action="delete-company">Supprimer cette entreprise</button></div>` : ""}</section>`: ""}
  <section class="panel"><h2>Accepter une invitation</h2><form id="accept-form"><div class="field"><label for="invite-token">Jeton d'invitation</label><input id="invite-token" autocomplete="off" minlength="64" maxlength="64" required placeholder="Coller le jeton reçu de l'administrateur"></div><button type="submit">Accepter l'invitation</button><p class="muted">Vous devez être connecté avec l'adresse e-mail à laquelle l'invitation a été envoyée.</p></form></section>
  <section id="create-panel" class="panel hidden"><h2>Créer une entreprise</h2><form id="create-form" class="form-grid">
  <div class="field full"><label for="legal-name">Raison sociale</label><input id="legal-name" required minlength="2" maxlength="180"></div>
@@ -124,7 +126,67 @@ async function importAccountingSnapshot(button){
   }
   if(data?.imported!==true)throw new Error("Le serveur n'a pas confirmé l'import comptable.");
   await refresh();
-  toast("Import initial terminé : "+data.entries+" écriture(s), "+data.lines+" ligne(s), "+data.thirds+" tiers et "+data.assets+" immobilisation(s).");
+  // La première lecture cloud vérifie l'import et établit le shadow local.
+  const initialSync = await syncAccounting(supabase, activeCompanyId, active.role);
+  bindCompanyStorage(activeCompanyId, session.user.id);
+  toast("Import initial terminé et espace local associé : "+data.entries+" écriture(s), "+data.lines+" ligne(s), "+data.thirds+" tiers et "+data.assets+" immobilisation(s).");
+  return initialSync;
+ }finally{busy(button,false)}
+}
+async function associateLocalAccounting(button){
+ const active=memberships.find(m=>m.company.id===activeCompanyId);
+ if(!active||active.status!=="active"||!["admin","accountant"].includes(active.role))throw new Error("Seul un administrateur ou un comptable actif peut associer cet appareil.");
+ const status=getCompanyStorageStatus();
+ if(status.reason==="mismatch"||status.reason==="session-locked")throw new Error("Les données locales sont associées à une autre entreprise ou à une autre session. L'association automatique est bloquée.");
+ const raw=localStorage.getItem("mizane_v1");
+ if(!raw)throw new Error("Aucune comptabilité locale n'a été trouvée sur cet appareil.");
+ let parsed;
+ try{parsed=JSON.parse(raw);}catch{throw new Error("Les données locales sont illisibles. Aucune association n'a été effectuée.");}
+ if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))throw new Error("La structure de la comptabilité locale est invalide.");
+ const entries=Array.isArray(parsed.entries)?parsed.entries.length:0;
+ const thirds=Array.isArray(parsed.thirds)?parsed.thirds.length:0;
+ const assets=Array.isArray(parsed.assets)?parsed.assets.length:0;
+ const customAccounts=Array.isArray(parsed.settings?.customAccounts)?parsed.settings.customAccounts.length:0;
+ const emptyLocal=entries===0&&thirds===0&&assets===0&&customAccounts===0;
+ const details=[
+  "MIZANE va vérifier et associer cet appareil à l'entreprise cloud sélectionnée.",
+  "",
+  "Entreprise : "+active.company.legal_name,
+  "Écritures locales : "+entries,
+  "Tiers locaux : "+thirds,
+  "Immobilisations locales : "+assets,
+  "Comptes personnalisés locaux : "+customAccounts,
+  "",
+  "Une sauvegarde JSON sera téléchargée avant l'opération.",
+  emptyLocal
+   ? "Aucune donnée comptable locale n'est présente. MIZANE récupérera la comptabilité cloud complète sur cet appareil, puis établira l'association."
+   : "Les données locales et cloud seront comparées et synchronisées sans écrasement des éléments divergents.",
+  "En cas de conflit, l'opération sera interrompue.",
+  "",
+  "Continuer ?"
+ ].join("\\n");
+ if(!confirm(details))return;
+ const blob=new Blob([raw],{type:"application/json"});
+ const url=URL.createObjectURL(blob);
+ const link=document.createElement("a");
+ link.href=url;
+ link.download="mizane-sauvegarde-avant-association-"+new Date().toISOString().slice(0,10)+".json";
+ document.body.appendChild(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),5000);
+ busy(button,true);
+ try{
+  let result;
+  if(emptyLocal){
+   result=await restoreAccountingFromCloud(supabase,activeCompanyId);
+   if(!result?.restored||!Number(result.entries))throw new Error("La comptabilité cloud n'a pas fourni d'écritures à récupérer. L'association n'a pas été établie.");
+   bindCompanyStorage(activeCompanyId,session.user.id);
+   toast("Comptabilité cloud récupérée : "+result.entries+" écriture(s), "+result.thirds+" tiers. Appareil associé.");
+  }else{
+   result=await syncAccounting(supabase,activeCompanyId,active.role);
+   bindCompanyStorage(activeCompanyId,session.user.id);
+   toast("Appareil associé après vérification : "+result.pushed+" opération(s) envoyée(s), "+result.pulled+" élément(s) récupéré(s).");
+  }
+  window.location.assign("/index.html");
  }finally{busy(button,false)}
 }
 async function restoreCloudToThisDevice(button){
@@ -154,7 +216,11 @@ async function restoreCloudToThisDevice(button){
  busy(button,true);
  try{
   const result=await restoreAccountingFromCloud(supabase,activeCompanyId);
+  // L'appareil ne devient associé à l'entreprise qu'après une restauration cloud complète.
+  bindCompanyStorage(activeCompanyId,session.user.id);
   toast("Récupération terminée : "+result.entries+" écriture(s), "+result.thirds+" tiers, "+result.assets+" immobilisation(s) et "+result.customAccounts+" compte(s) personnalisé(s).");
+  // Revenir à l'application comptable après avoir établi l'association vérifiée.
+  window.location.assign("/index.html");
  }finally{busy(button,false)}
 }
 async function refresh(){
@@ -165,7 +231,28 @@ async function refresh(){
  if(ids.length){const result=await supabase.from("companies").select("id,legal_name,country_code,base_currency,accounting_standard,timezone").in("id",ids);if(result.error)throw result.error;companies=result.data||[]}
  const byId=new Map(companies.map(c=>[c.id,c]));
  memberships=(rows||[]).filter(m=>byId.has(m.company_id)).map(m=>({company:byId.get(m.company_id),role:m.role,status:m.status}));
- if(!memberships.some(m=>m.company.id===activeCompanyId))activeCompanyId=memberships[0]?.company.id||"";
+ const sessionLock=getCompanySessionLock();
+ if(sessionLock){
+  const lockedMembership=memberships.find(m=>m.company.id===sessionLock.companyId&&m.status==="active");
+  const canUnlock=!!lockedMembership&&["admin","accountant","reader"].includes(lockedMembership.role);
+  // L'autorisation active sur cette entreprise suffit, même si un autre
+  // administrateur/comptable reprend le compte après la déconnexion.
+  if(!canUnlock||!unlockCompanyStorage(session.user.id,sessionLock.companyId,{authorizedCompanyMember:true})){
+   activeCompanyId="";
+   localStorage.removeItem(ACTIVE_COMPANY_KEY);
+   localStorage.removeItem(ACTIVE_USER_KEY);
+   // Un compte non autorisé ne doit jamais rester connecté sur l'écran verrouillé :
+   // on revient au formulaire de connexion pour permettre l'essai du compte administrateur.
+   await supabase.auth.signOut();
+   session=null;
+   memberships=[];
+   authView("login");
+   toast("Accès comptable verrouillé. Connectez-vous avec le compte administrateur ou comptable autorisé.");
+   return;
+  }
+  activeCompanyId=sessionLock.companyId;
+ }else if(!memberships.some(m=>m.company.id===activeCompanyId))activeCompanyId=memberships[0]?.company.id||"";
+ localStorage.setItem(ACTIVE_USER_KEY,session.user.id);
  if(activeCompanyId)localStorage.setItem(ACTIVE_COMPANY_KEY,activeCompanyId);else localStorage.removeItem(ACTIVE_COMPANY_KEY);
  accountingCloudReady = false;
  if(activeCompanyId){
@@ -271,13 +358,20 @@ root.addEventListener("click",async(e)=>{
   if(action==="show-work"){await loadWorkspace("work");return;}
   if(action==="show-history"){await loadWorkspace("history");return;}
   if(action==="forgot"){const email=root.querySelector("#email")?.value.trim();if(!email)throw new Error("Saisissez d'abord votre adresse e-mail.");const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;toast("E-mail de réinitialisation envoyé si le compte existe.");}
-  if(action==="logout"){const {error}=await supabase.auth.signOut();if(error)throw error;session=null;memberships=[];authView();}
+  if(action==="logout"){lockCompanyStorage(session?.user?.id);const {error}=await supabase.auth.signOut();if(error)throw error;session=null;memberships=[];localStorage.removeItem(ACTIVE_COMPANY_KEY);localStorage.removeItem(ACTIVE_USER_KEY);authView();}
   if(action==="show-create")root.querySelector("#create-panel").classList.remove("hidden");
   if(action==="hide-create")root.querySelector("#create-panel").classList.add("hidden");
   if(action==="show-invite")root.querySelector("#invite-panel").classList.remove("hidden");
-  if(action==="import-accounting"){await importAccountingSnapshot(button);return;}
+  if(action==="import-accounting"){
+   const localStatus=getCompanyStorageStatus();
+   if(localStatus.reason==="mismatch")throw new Error("Les données locales sont déjà associées à une autre entreprise ou à un autre compte. Récupérez d'abord les données cloud de l'entreprise sélectionnée ; l'import croisé est bloqué pour éviter tout mélange.");
+   await importAccountingSnapshot(button);return;
+  }
+  if(action==="associate-local"){await associateLocalAccounting(button);return;}
   if(action==="restore-cloud"){await restoreCloudToThisDevice(button);return;}
   if(action==="sync-accounting"){
+   const localStatus=getCompanyStorageStatus();
+   if(!localStatus.ok||localStatus.companyId!==activeCompanyId||localStatus.userId!==session.user.id)throw new Error("Cet appareil n'est pas encore associé de manière vérifiée à cette entreprise. Récupérez d'abord les données cloud sur cet appareil.");
    busy(button,true);
    try{
     const result=await syncAccounting(supabase,activeCompanyId,memberships.find(m=>m.company.id===activeCompanyId)?.role);
@@ -359,9 +453,11 @@ async function start(){
  if(!SUPABASE_URL.startsWith("https://")||SUPABASE_URL.includes("VOTRE-PROJET")||!SUPABASE_ANON_KEY||SUPABASE_ANON_KEY.includes("VOTRE_CLE")){configError();return}
  supabase=createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  supabase.auth.onAuthStateChange((event,next)=>{
+  const previousUserId=session?.user?.id;
+  if(!next&&previousUserId)lockCompanyStorage(previousUserId);
   session=next;
   if(event==="PASSWORD_RECOVERY" || (recoveryLinkDetected && next)){passwordRecoveryMode=true;recoveryView();return}
-  if(!session){passwordRecoveryMode=false;memberships=[];authView()}
+  if(!session){passwordRecoveryMode=false;memberships=[];localStorage.removeItem(ACTIVE_COMPANY_KEY);localStorage.removeItem(ACTIVE_USER_KEY);authView()}
  });
  const {data,error}=await supabase.auth.getSession();if(error)throw error;session=data.session;
  const hashParams=new URLSearchParams(location.hash.slice(1));

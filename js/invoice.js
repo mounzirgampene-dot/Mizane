@@ -16,8 +16,7 @@ export function invoiceHTML(store, entry) {
 
   if (htLines.length === 0) {
     return `
-      <div class="inv-head"><div><h2>${esc(s.companyName)}</h2><p class="muted">${esc(s.country)} — ${esc(s.currency)}</p></div>
-      <div><h3>PIÈCE COMPTABLE #${entry.id}</h3><p>Date : ${esc(entry.date)}</p><p>Journal : ${esc(entry.journal)}</p></div></div>
+      <div class="inv-head"><div class="document-invoice-meta"><h3>PIÈCE COMPTABLE #${entry.id}</h3><p>Date : ${esc(entry.date)}</p><p>Journal : ${esc(entry.journal)}</p></div></div>
       <table><thead><tr><th>Compte</th><th>Libellé</th><th class="num">Débit</th><th class="num">Crédit</th></tr></thead>
       <tbody>${entry.lines.map((l) => `<tr><td>${esc(l.account)}</td><td>${esc(l.label)}</td><td class="num">${l.debit ? fmt(l.debit) : ""}</td><td class="num">${l.credit ? fmt(l.credit) : ""}</td></tr>`).join("")}</tbody>
       <tfoot><tr><td colspan="2">Total</td><td class="num">${fmt(totTTC)}</td><td class="num">${fmt(totTTC)}</td></tr></tfoot></table>`;
@@ -25,8 +24,7 @@ export function invoiceHTML(store, entry) {
 
   return `
     <div class="inv-head">
-      <div><h2>${esc(s.companyName)}</h2><p class="muted">${esc(s.country)} — ${esc(s.currency)}</p></div>
-      <div><h3>FACTURE</h3><p>N° ${esc(entry.reference || entry.id)}</p><p>Date : ${esc(entry.date)}</p><p>Client : ${esc(third || "—")}</p></div>
+      <div class="document-invoice-meta"><h3>FACTURE</h3><p>N° ${esc(entry.reference || entry.id)}</p><p>Date : ${esc(entry.date)}</p><p>Client : ${esc(third || "—")}</p></div>
     </div>
     <table><thead><tr><th>Libellé</th><th class="num">Montant HT</th></tr></thead>
     <tbody>${htLines.map((l) => `<tr><td>${esc(l.label || l.account)}</td><td class="num">${fmt(l.credit)}</td></tr>`).join("")}</tbody></table>

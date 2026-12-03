@@ -5,6 +5,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const allowedOrigins = new Set([
   "https://mounzirgampene-dot.github.io",
+  "https://mizane.ma",
+  "https://www.mizane.ma",
   // Serveur local de développement : autorisé uniquement dans MIZANE-DEV.
   "http://localhost:8000",
 ]);
@@ -122,6 +124,35 @@ Deno.serve(async (request) => {
   }
 
   if (action === "delete_company") {
+    // Supabase Storage objects are not removed by the company FK cascade.
+    // Remove private tax evidence first; keep the company row if cleanup fails.
+    const storagePaths: string[] = [];
+    let offset = 0;
+    while (true) {
+      const { data: documents, error: documentsError } = await adminClient
+        .from("company_tax_documents")
+        .select("storage_path")
+        .eq("company_id", companyId)
+        .range(offset, offset + 199);
+      if (documentsError) {
+        console.error("company tax evidence lookup:", documentsError.message);
+        return fail(500, "Impossible de préparer la suppression des justificatifs. L'entreprise n'a pas été supprimée.");
+      }
+      for (const document of documents ?? []) {
+        if (typeof document.storage_path === "string") storagePaths.push(document.storage_path);
+      }
+      if (!documents || documents.length < 200) break;
+      offset += 200;
+    }
+    for (let index = 0; index < storagePaths.length; index += 100) {
+      const { error: storageError } = await adminClient.storage
+        .from("tax-evidence")
+        .remove(storagePaths.slice(index, index + 100));
+      if (storageError) {
+        console.error("company tax evidence cleanup:", storageError.message);
+        return fail(500, "Impossible de supprimer tous les justificatifs. L'entreprise est conservée ; réessayez après vérification du coffre.");
+      }
+    }
     const { data: result, error } = await adminClient.rpc("mizane_delete_company", {
       p_company_id: companyId,
       p_actor_user_id: actor.id,
@@ -224,10 +255,35 @@ Deno.serve(async (request) => {
         return fail(400, "Le rôle d'invitation doit être comptable ou lecteur.");
       }
 
+      // Limitation serveur par utilisateur : 10 invitations/heure et 30/jour.
+      const { data: rateRows, error: rateError } = await adminClient.rpc("consume_mizane_rate_limit", {
+        p_user_id: actor.id,
+        p_action: "create_invitation",
+      });
+      if (rateError) {
+        console.error("Invitation rate limit check:", rateError.message);
+        return fail(503, "La protection anti-abus est momentanément indisponible. Réessayez plus tard.");
+      }
+      const rate = Array.isArray(rateRows) ? rateRows[0] : rateRows;
+      if (!rate) return fail(503, "La protection anti-abus n'a pas confirmé la requête.");
+      if (!rate.allowed) {
+        return new Response(JSON.stringify({
+          error: "Limite d'invitations atteinte. Réessayez après le délai indiqué.",
+          retryable: true,
+        }), {
+          status: 429,
+          headers: {
+            ...corsHeaders,
+            "Content-Type": "application/json; charset=utf-8",
+            "Retry-After": String(rate.retry_after_seconds || 3600),
+          },
+        });
+      }
+
       const token = makeToken();
       const tokenHash = await hashToken(token);
       const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-      const appUrl = Deno.env.get("MIZANE_APP_URL")?.trim();
+      const appUrl = Deno.env.get("MIZANE_APP_URL")?.trim() || "https://mounzirgampene-dot.github.io/Mizane/";
       const resendKey = Deno.env.get("RESEND_API_KEY");
       const emailFrom = Deno.env.get("MIZANE_EMAIL_FROM")?.trim() || "MIZANE <onboarding@resend.dev>";
       // Par défaut, l'administrateur reçoit un lien à transmettre manuellement.

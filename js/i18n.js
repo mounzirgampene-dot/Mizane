@@ -146,7 +146,7 @@ Aucune immobilisation enregistrée.;No fixed assets saved.;Sin inmovilizado guar
 Aucune charge;No expense;Sin gastos;لا توجد مصروفات
 Aucun produit;No income;Sin ingresos;لا توجد إيرادات
 Aucune photo (optionnel);No photo (optional);Sin foto (opcional);لا توجد صورة (اختياري)
-MIZANE — Comptabilité générale;MIZANE — General accounting;MIZANE — Contabilidad general;ميزان — المحاسبة العامة`;
+MIZANE — Comptabilité générale;MIZANE — General accounting;MIZANE — Contabilidad general;ميزان — المحاسبة العامة\nIdentité visuelle et documents imprimables;Brand identity and printable documents;Identidad visual y documentos imprimibles;الهوية البصرية والمستندات القابلة للطباعة\nLogo (PNG, JPG ou WebP — 5 Mo maximum);Logo (PNG, JPG or WebP — max 5 MB);Logotipo (PNG, JPG o WebP — máximo 5 MB);الشعار (PNG أو JPG أو WebP — 5 ميغابايت كحد أقصى)\nCouleur principale;Primary color;Color principal;اللون الرئيسي\nPosition du logo;Logo position;Posición del logotipo;موضع الشعار\nLargeur du logo;Logo width;Ancho del logotipo;عرض الشعار\nPolice des documents;Document font;Fuente del documento;خط المستند\nModèles par catégorie;Templates by category;Plantillas por categoría;قوالب حسب الفئة\nCoordonnées affichées;Displayed contact details;Datos de contacto mostrados;بيانات الاتصال المعروضة\nAperçu avant impression;Print preview;Vista previa de impresión;معاينة قبل الطباعة\nEnregistrer l’identité visuelle;Save brand identity;Guardar identidad visual;حفظ الهوية البصرية`;
 
 export const DICT = {};
 const LANG_IDS = LANGS.slice(1).map(([id]) => id);

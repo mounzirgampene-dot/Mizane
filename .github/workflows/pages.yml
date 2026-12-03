@@ -2,9 +2,9 @@ name: Déployer MIZANE sur GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/cloud-accounting-dev, fix/sync-pagination-dev]
   pull_request:
-    branches: [main]
+    branches: [main, feat/cloud-accounting-dev]
   workflow_dispatch:
 
 permissions:
@@ -25,15 +25,16 @@ jobs:
         with:
           node-version: 20
       - name: Installation des dépendances de dev
-        run: npm ci || npm install
+        run: npm install --no-audit --no-fund
       - name: Lint (ESLint)
         run: npm run lint
       - name: Tests du moteur comptable
         run: npm test
 
   deploy:
-    # La publication est volontaire : elle ne se lance que par déclenchement manuel sur main.
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    # Déploiement public uniquement depuis main, après validation des tests.
+    # Les PR et branches de prévisualisation ne reçoivent jamais la configuration Production.
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     needs: test
     runs-on: ubuntu-latest
     environment:
@@ -44,6 +45,14 @@ jobs:
       - uses: actions/configure-pages@v5
         with:
           enablement: true
+      - name: Injecter la configuration Supabase Production
+        run: |
+          cat > js/supabase-config.js <<'EOF'
+          // Configuration publique MIZANE — projet MIZANE-PRODUCTION.
+          // Clé publishable destinée au navigateur ; aucun secret service_role.
+          export const SUPABASE_URL = "https://utkkfimdlcsfchubdbrv.supabase.co";
+          export const SUPABASE_ANON_KEY = "sb_publishable_NR0477m5n-j-8dE8ALp8qQ_TMiWsVAp";
+          EOF
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .

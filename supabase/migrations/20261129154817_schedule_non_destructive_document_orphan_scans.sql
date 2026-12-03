@@ -25,27 +25,5 @@ begin
 end;
 $function$;
 
-do $block$
-begin
-  if exists (select 1 from cron.job where jobname = 'mizane-cleanup-accounting-document-orphans') then
-    perform cron.unschedule('mizane-cleanup-accounting-document-orphans');
-  end if;
-  if not exists (select 1 from cron.job where jobname = 'mizane-scan-accounting-document-orphans') then
-    perform cron.schedule(
-      'mizane-scan-accounting-document-orphans',
-      '17 3 * * *',
-      $command$
-        select net.http_post(
-          url := 'https://rudsovhdvinvyrwjamfo.supabase.co/functions/v1/cleanup-accounting-document-orphans',
-          headers := jsonb_build_object(
-            'Content-Type', 'application/json',
-            'apikey', (select decrypted_secret from vault.decrypted_secrets where name = 'mizane_cleanup_anon_key'),
-            'x-mizane-cleanup-token', (select decrypted_secret from vault.decrypted_secrets where name = 'mizane_document_cleanup_token')
-          ),
-          body := '{"action":"scan","source":"pg_cron"}'::jsonb
-        ) as request_id;
-      $command$
-    );
-  end if;
-end;
-$block$;
+-- Aucun cron n'est créé ici. L'analyse des fichiers orphelins est déclenchée
+-- explicitement par un administrateur via le workflow manuel sécurisé.

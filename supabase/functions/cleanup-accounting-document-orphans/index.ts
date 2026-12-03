@@ -7,7 +7,9 @@ const json = (status: number, body: Record<string, unknown>, headers: Record<str
     headers: { ...headers, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
   });
 
-const ALLOWED_ORIGINS = new Set(["https://mounzirgampene-dot.github.io", "http://localhost:8000"]);
+const ALLOWED_ORIGINS = new Set(["https://mounzirgampene-dot.github.io",
+  "https://mizane.ma",
+  "https://www.mizane.ma", "http://localhost:8000"]);
 const isAllowedOrigin = (origin: string) =>
   ALLOWED_ORIGINS.has(origin) ||
   /^https:\/\/[a-z0-9-]+\.mizane-preview\.pages\.dev$/i.test(origin) ||

@@ -5,6 +5,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const allowedOrigins = new Set([
   "https://mounzirgampene-dot.github.io",
+  "https://mizane.ma",
+  "https://www.mizane.ma",
   // Serveur local de développement : autorisé uniquement dans MIZANE-DEV.
   "http://localhost:8000",
 ]);
@@ -281,7 +283,7 @@ Deno.serve(async (request) => {
       const token = makeToken();
       const tokenHash = await hashToken(token);
       const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-      const appUrl = Deno.env.get("MIZANE_APP_URL")?.trim();
+      const appUrl = Deno.env.get("MIZANE_APP_URL")?.trim() || "https://mounzirgampene-dot.github.io/Mizane/";
       const resendKey = Deno.env.get("RESEND_API_KEY");
       const emailFrom = Deno.env.get("MIZANE_EMAIL_FROM")?.trim() || "MIZANE <onboarding@resend.dev>";
       // Par défaut, l'administrateur reçoit un lien à transmettre manuellement.

@@ -20,6 +20,9 @@ declare
   v_lines integer;
   v_unbalanced integer;
 begin
+  if not exists (select 1 from public.companies where id = v_company_id) then
+    raise notice 'DEV fixture company is absent; skipping the DEV-only accounting conversion.';
+  else
   select count(*) into v_entries
   from public.accounting_entries where company_id = v_company_id;
 
@@ -141,6 +144,7 @@ begin
   if v_unbalanced <> 0 then
     raise exception 'Migration stopped: % entries became unbalanced', v_unbalanced;
   end if;
-end $$;
+  end if;
+end $;
 
 commit;

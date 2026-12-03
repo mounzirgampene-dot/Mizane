@@ -13,6 +13,8 @@ const adminClient = supabaseUrl && serviceRoleKey
 
 const allowedOrigins = new Set([
   "https://mounzirgampene-dot.github.io",
+  "https://mizane.ma",
+  "https://www.mizane.ma",
   "http://localhost:8000",
 ]);
 

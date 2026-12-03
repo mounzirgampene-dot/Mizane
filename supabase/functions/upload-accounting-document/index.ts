@@ -7,7 +7,9 @@ const MAX_FILE_SIZE = 20 * 1024 * 1024;
 const MAX_IMAGE_SIZE = 15 * 1024 * 1024;
 const MAX_REQUEST_SIZE = MAX_FILE_SIZE + 256 * 1024;
 const MIME_TYPES = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp"]);
-const ALLOWED_ORIGINS = new Set(["https://mounzirgampene-dot.github.io", "http://localhost:8000"]);
+const ALLOWED_ORIGINS = new Set(["https://mounzirgampene-dot.github.io",
+  "https://mizane.ma",
+  "https://www.mizane.ma", "http://localhost:8000"]);
 const isAllowedOrigin = (origin: string) =>
   ALLOWED_ORIGINS.has(origin) ||
   /^https:\/\/[a-z0-9-]+\.mizane-preview\.pages\.dev$/i.test(origin) ||

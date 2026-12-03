@@ -113,7 +113,8 @@ assert.match(portal, /restoreAccountingFromCloud\(supabase,activeCompanyId\)/);
 assert.match(portal, /if\(!result\?\.restored\|\|!Number\(result\.entries\)\)/);
 
 assert.match(portal, /bindCompanyStorage\(activeCompanyId,session\.user\.id\)/);
-assert.match(portal, /window\.location\.assign\("\/index\.html"\)/);
+assert.match(portal, /href="index\.html"/);
+assert.doesNotMatch(portal, /href="\/index\.html"/);
 assert.match(portal, /Les données locales et cloud seront comparées/);
 assert.match(portal, /récupérera la comptabilité cloud complète/);
 assert.match(portal, /Aucune donnée comptable locale/);

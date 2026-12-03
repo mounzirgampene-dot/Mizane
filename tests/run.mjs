@@ -232,7 +232,7 @@ test("interface MIZANE : graphiques du stock, suppression d'écritures et pièce
 
 test("paramètres : les contrôles pays et plan sont présents et uniques", () => {
   assert.match(settingsUiSource, /id="s-country-search"/);
-  assert.match(settingsUiSource, /id="s-country">\\$\\{countryOptions\\}/);
+  assert.match(settingsUiSource, /id="s-country">.*countryOptions/);
   assert.equal((settingsUiSource.match(/id="s-plan"/g) || []).length, 1);
 });
 

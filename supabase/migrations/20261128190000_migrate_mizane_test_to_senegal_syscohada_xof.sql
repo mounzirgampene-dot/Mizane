@@ -13,7 +13,7 @@ create table if not exists private.company_migration_snapshots (
 
 revoke all on private.company_migration_snapshots from public, anon, authenticated;
 
-do $$
+do $mig$
 declare
   v_company_id uuid := '8867da86-27cc-4160-8b55-949e29418cdc';
   v_entries integer;
@@ -145,6 +145,6 @@ begin
     raise exception 'Migration stopped: % entries became unbalanced', v_unbalanced;
   end if;
   end if;
-end $;
+end $mig$;
 
 commit;

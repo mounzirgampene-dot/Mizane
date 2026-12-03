@@ -131,10 +131,14 @@ test("stock : idempotence des réservations compare aussi les liens nuls", () =>
 });
 
 test("stock : réservations liées verrouillent le catalogue avant validation", () => {
-  assert.match(stockReservationLockOrderMigration,/stock_reserve_linked_impl/);
-  assert.match(stockReservationLockOrderMigration,/stock_reserve_impl/);
-  assert.match(stockReservationLockOrderMigration,/pg_advisory_xact_lock/);
-  assert.match(stockReservationLockOrderMigration,/Point de verrouillage introuvable/);
+  const functions = stockReservationLockOrderMigration.split("CREATE OR REPLACE FUNCTION").slice(1);
+  assert.equal(functions.length, 2);
+  for (const definition of functions) {
+    const lockPosition = definition.indexOf("pg_advisory_xact_lock");
+    const catalogValidationPosition = definition.indexOf("if not exists");
+    assert.ok(lockPosition >= 0 && catalogValidationPosition > lockPosition,
+      "le verrou du tenant doit précéder la validation du catalogue");
+  }
 });
 
 test("stock : les réservations sont consommées uniquement par leur facture liée", () => {

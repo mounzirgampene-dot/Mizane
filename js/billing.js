@@ -389,6 +389,408 @@ function documentHTML(doc) {
     return `<tr><td>${esc(line.description)}</td><td class="num">${number(line.quantity)}</td><td class="num">${fmt(line.unitPrice,currency,locale)}</td><td class="num">${number(line.taxRate)} %</td><td class="num">${fmt(lineHT+lineTax,currency,locale)}</td></tr>`;
   }).join("");
   const title = doc.type === "quote" ? "DEVIS" : doc.type === "credit_note" ? "AVOIR" : "FACTURE";
+  const customerDetails = [doc.customerAddress, customerCountryName].filter(value => String(value || "").trim());
+  const documentDetails = [
+    ["Numéro", doc.number],
+    ["Date d’émission", doc.date],
+    ...(doc.dueDate ? [["Date d’échéance", doc.dueDate]] : []),
+    ...(doc.type === "credit_note" ? [["Facture d’origine", doc.sourceInvoiceNumber || "—"]] : []),
+  ];
+  return `<section class="invoice-parties">
+    <div class="invoice-customer"><span class="invoice-section-label">FACTURÉ À</span><h3>${esc(doc.customerName || "Client non renseigné")}</h3>${customerDetails.map(value => `<p>${esc(value)}</p>`).join("")}</div>
+    <div class="document-invoice-meta"><h2>${title}</h2><dl>${documentDetails.map(([label,value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl></div>
+  </section>
+  <table><thead><tr><th>Description</th><th class="num">Qté</th><th class="num">Prix unitaire</th><th class="num">Taxe</th><th class="num">Total TTC</th></tr></thead><tbody>${rows}</tbody></table>`;// MIZANE — Socle international de devis et factures.
+// Les documents restent dans le store local ; les factures et règlements génèrent
+// des écritures comptables selon les comptes configurés par l'entreprise.
+import { COUNTRIES, formatMoney, currencyOptionLabel, getCountry } from "./countries.js";
+import { store, planAccounts, $app, saveNow, esc, toast } from "./state.js";
+import { reverseEntry } from "./accounting.js";
+import { buildBillingJournalEntries, buildFullCreditNoteJournalEntry, buildCreditNoteJournalEntry, buildCreditNoteRefundJournalEntry, postBillingJournalEntriesAtomically, suggestBillingAccounts, suggestStockAccounts } from "./billing-accounting.js";
+import { printHTML } from "./print.js";
+import { calculateBillingTotals, calculateOutstandingBase, calculatePaymentBalance, convertBillingAmount, makeBillingNumber, migrateLegacyInvoicePayment, validateBillingDocument, validateBillingPayment } from "./billing-core.js";
+import { hasActiveStockCompany, readCloudStock, getCurrentCompanyRole, postCloudStockDocument, reserveCloudStock } from "./cloud-sync.js";
+import { postSalesStockCostJournalEntry, retryPendingStockAccountingOperations } from "./stock-accounting.js";
+
+const CURRENCIES = [...new Set([
+  ...(typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("currency") : []),
+  ...COUNTRIES.map((country) => country.currency),
+  "XXX",
+])].sort();
+const today = () => new Date().toISOString().slice(0, 10);
+const number = (value) => Number.isFinite(Number(value)) ? Number(value) : 0;
+const round = (value) => Math.round((number(value) + Number.EPSILON) * 100) / 100;
+function bindBillingModalClose(content) {
+  content.querySelectorAll("[data-close]").forEach((button) => {
+    button.addEventListener("click", () => document.getElementById("modal").close());
+  });
+}
+
+function saveBilling() {
+  saveNow();
+  window.dispatchEvent(new Event("mizane:billing-changed"));
+}
+
+const getBilling = () => {
+  if (!store.billing || typeof store.billing !== "object") {
+    store.billing = { documents: [], nextId: 1, settings: { currency: store.settings.currency || "XOF", taxLabel: "TVA", defaultTax: null, prefixQuote: "DEV", prefixInvoice: "FAC", nextQuote: 1, nextInvoice: 1, paymentTerms: "Paiement à réception" } };
+  }
+  if (!Array.isArray(store.billing.documents)) store.billing.documents = [];
+  if (!store.billing.settings) store.billing.settings = {};
+  store.billing.nextPaymentId = Math.max(1, Number(store.billing.nextPaymentId) || 1);
+  store.billing.nextRefundId = Math.max(1, Number(store.billing.nextRefundId) || 1);
+  for (const doc of store.billing.documents) {
+    if (doc.type === "credit_note") {
+      for (const refund of doc.refunds || []) store.billing.nextRefundId = Math.max(store.billing.nextRefundId, number(refund.id) + 1);
+      continue;
+    }
+    if (doc.type !== "invoice") continue;
+    const migrated = migrateLegacyInvoicePayment(doc, store.billing.nextPaymentId);
+    doc.payments = migrated.payments;
+    store.billing.nextPaymentId = migrated.nextPaymentId;
+    doc.paidAmount = round(doc.payments.reduce((sum, payment) => sum + number(payment.amount), 0));
+    for (const payment of doc.payments) store.billing.nextPaymentId = Math.max(store.billing.nextPaymentId, number(payment.id) + 1);
+  }
+  const settings = store.billing.settings;
+  const availableAccounts = [...planAccounts, ...(store.settings.customAccounts || [])];
+  const suggestedAccounts = suggestBillingAccounts(store.settings.plan, availableAccounts);
+  const suggestedStockAccounts = suggestStockAccounts(store.settings.plan, availableAccounts);
+  if (String(store.settings.plan || "").toLowerCase() === "cgnc" && Number(settings.cgncStockAccountsVersion || 0) < 2) {
+    const mapping = settings.accountingAccounts || {};
+    if (String(mapping.inventory || "") === "314") mapping.inventory = "3111";
+    if (String(mapping.stockVariation || "") === "713") mapping.stockVariation = "6114";
+    if (String(mapping.cash || "") === "516") mapping.cash = "5161";
+    if (String(mapping.customer || "") === "4421") mapping.customer = "3421";
+    if (String(mapping.revenue || "") === "711") mapping.revenue = "7111";
+    if (String(mapping.fxLoss || "") === "675") mapping.fxLoss = "633";
+    settings.accountingAccounts = mapping;
+    settings.cgncStockAccountsVersion = 2;
+  }
+  if (!settings.accountingAccounts) settings.accountingAccounts = { ...suggestedAccounts, inventory:suggestedStockAccounts.inventory, cogs:suggestedStockAccounts.cogs, stockVariation:suggestedStockAccounts.stockVariation, inventoryByNature:suggestedStockAccounts.inventoryByNature, cogsByNature:suggestedStockAccounts.cogsByNature, stockVariationByNature:suggestedStockAccounts.stockVariationByNature };
+  else {
+    settings.accountingAccounts.revenueByNature ||= suggestedAccounts.revenueByNature;
+    settings.accountingAccounts.inventoryByNature ||= suggestedStockAccounts.inventoryByNature;
+    settings.accountingAccounts.cogsByNature ||= suggestedStockAccounts.cogsByNature;
+    settings.accountingAccounts.stockVariationByNature ||= suggestedStockAccounts.stockVariationByNature;
+    for (const key of ["customer", "revenue", "tax", "bank", "cash", "fxGain", "fxLoss", "inventory", "cogs", "stockConsumption", "stockLoss", "stockAdjustmentGain", "stockAdjustmentLoss", "stockVariation"]) {
+      const code = settings.accountingAccounts[key];
+      const type = key === "revenue" || key === "fxGain" || key === "stockAdjustmentGain" || (key === "stockVariation" && suggestedStockAccounts.stockVariationType === "income") ? "income" : key === "tax" ? "liability" : ["fxLoss","cogs","stockConsumption","stockLoss","stockAdjustmentLoss"].includes(key) || (key === "stockVariation" && suggestedStockAccounts.stockVariationType === "expense") ? "expense" : "asset";
+      if (!code || !availableAccounts.some(account => String(account.code) === String(code) && (key === "stockVariation" ? ["expense","income"].includes(account.type) : account.type === type))) settings.accountingAccounts[key] = key === "inventory" ? suggestedStockAccounts.inventory : key === "stockVariation" ? suggestedStockAccounts.stockVariation : key === "cogs" ? suggestedStockAccounts.cogs : ["stockConsumption","stockLoss","stockAdjustmentGain","stockAdjustmentLoss"].includes(key) ? "" : suggestedAccounts[key];
+    }
+  }
+  settings.currency ||= store.settings.currency || "XOF";
+  settings.taxLabel ||= "Taxe";
+  settings.prefixQuote ||= "DEV";
+  settings.prefixInvoice ||= "FAC";
+  settings.nextQuote = Math.max(1, Number(settings.nextQuote) || 1);
+  settings.nextInvoice = Math.max(1, Number(settings.nextInvoice) || 1);
+  return store.billing;
+};
+const fmt = (value, currency, locale) => formatMoney(value, currency, locale);
+function formatRecordedAt(value, locale = "fr") {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return "—";
+  return new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "medium", hourCycle: "h23" }).format(date);
+}
+const totals = calculateBillingTotals;
+function postInvoiceAccounting(invoice) {
+  const mapping = getBilling().settings.accountingAccounts || {};
+  const proposal = buildBillingJournalEntries(store, invoice, mapping);
+  if (!proposal.ok) return proposal;
+  return postBillingJournalEntriesAtomically(store, proposal.entries);
+}
+
+function canIssueFullCreditNote(invoice) {
+  if (!invoice || invoice.type !== "invoice" || ["cancelled","credited"].includes(invoice.status)) return false;
+  if (number(invoice.paidAmount) > 0 || (invoice.payments || []).some(payment => number(payment.amount) > 0)) return false;
+  if (invoice.stockPendingOperation || invoice.stockReservationsCreated || invoice.stockReservationPending) return false;
+  if ((invoice.stockDocuments || []).length || (invoice.stockReservationOperations || []).some(operation => ["pending","done"].includes(operation.status))) return false;
+  if ((invoice.lines || []).some(line => number(line.stockFulfilledQuantity) > 0)) return false;
+  if (getBilling().documents.some(doc => doc.type === "credit_note" && Number(doc.sourceInvoiceId) === Number(invoice.id))) return false;
+  const source = (store.entries || []).find(entry => entry.reference === "FACTURE " + String(invoice.number || invoice.id));
+  return Boolean(source && !source.reversed);
+}
+function issueFullCreditNote(invoiceId) {
+  const billing = getBilling();
+  const invoice = billing.documents.find(doc => doc.type === "invoice" && Number(doc.id) === Number(invoiceId));
+  if (!canIssueFullCreditNote(invoice)) return toast("Avoir impossible : vérifiez les règlements, les mouvements de stock et la comptabilisation de la facture.", 6000);
+  if (!window.confirm("Confirmer l’émission d’un avoir TOTAL de " + fmt(invoice.totals?.ttc || totals(invoice.lines || []).ttc, invoice.currency, store.settings.locale) + " pour la facture " + invoice.number + " ? Cette opération comptabilisera l’avoir et clôturera la facture d’origine.")) return;
+  const date = today();
+  const numberValue = Number(billing.settings.nextCreditNote) || 1;
+  billing.settings.nextCreditNote = numberValue + 1;
+  const creditNote = {
+    id: billing.nextId++,
+    type: "credit_note",
+    number: (billing.settings.prefixCreditNote || "AVO") + "-" + new Date().getFullYear() + "-" + String(numberValue).padStart(4,"0"),
+    date,
+    dueDate: "",
+    customerName: invoice.customerName,
+    customerAddress: invoice.customerAddress,
+    customerCountry: invoice.customerCountry,
+    currency: invoice.currency,
+    baseCurrency: invoice.baseCurrency,
+    exchangeRate: invoice.exchangeRate,
+    taxLabel: invoice.taxLabel,
+    paymentTerms: "",
+    notes: "Avoir total de la facture " + invoice.number + ".",
+    lines: structuredClone(invoice.lines || []),
+    totals: structuredClone(invoice.totals || totals(invoice.lines || [])),
+    paidAmount: 0,
+    payments: [],
+    sourceInvoiceId: invoice.id,
+    sourceInvoiceNumber: invoice.number,
+    status: "issued",
+    createdAt: new Date().toISOString(),
+    documentBranding: structuredClone(invoice.documentBranding || store.settings.documentBranding || {}),
+  };
+  const proposal = buildFullCreditNoteJournalEntry(store, invoice, creditNote, billing.settings.accountingAccounts || {});
+  if (!proposal.ok) {
+    billing.settings.nextCreditNote = numberValue;
+    billing.nextId = Math.max(1, billing.nextId - 1);
+    return toast("Avoir non émis : " + proposal.errors[0], 6000);
+  }
+  const posted = postBillingJournalEntriesAtomically(store, proposal.entries);
+  if (!posted.ok) {
+    billing.settings.nextCreditNote = numberValue;
+    billing.nextId = Math.max(1, billing.nextId - 1);
+    return toast("Avoir non émis : " + posted.errors[0], 6000);
+  }
+  billing.documents.push(creditNote);
+  invoice.status = "credited";
+  invoice.creditedBy = creditNote.id;
+  invoice.creditedAt = new Date().toISOString();
+  saveBilling();
+  renderList();
+  toast("Avoir total émis et comptabilisé. La facture d'origine reste conservée dans l'historique.");
+}
+
+function creditNoteTotals(note) {
+  const amount=number(note?.totals?.ttc || totals(note?.lines || []).ttc);
+  const refunded=round((note?.refunds || []).reduce((sum,item)=>sum+number(item.amount),0));
+  const invoice=getBilling().documents.find(doc=>doc.type==="invoice" && Number(doc.id)===Number(note?.sourceInvoiceId));
+  if(!invoice) return {amount,refunded,refundable:0};
+  const related=getBilling().documents.filter(doc=>doc.type==="credit_note" && Number(doc.sourceInvoiceId)===Number(invoice.id));
+  const issued=round(related.reduce((sum,item)=>sum+number(item.totals?.ttc || totals(item.lines||[]).ttc),0));
+  const refundedAll=round(related.reduce((sum,item)=>sum+(item.refunds||[]).reduce((subtotal,refund)=>subtotal+number(refund.amount),0),0));
+  const paid=round((invoice.payments||[]).reduce((sum,item)=>sum+number(item.amount),0) || number(invoice.paidAmount));
+  const customerCredit= Math.max(0,round(paid-Math.max(0,round(number(invoice.totals?.ttc)-issued))));
+  const availableRefundTotal=Math.max(0,round(customerCredit-refundedAll));
+  const noteIndex=related.findIndex(item=>Number(item.id)===Number(note.id));
+  const priorCapacity=related.slice(0,Math.max(0,noteIndex)).reduce((sum,item)=>{const itemAmount=number(item.totals?.ttc || totals(item.lines||[]).ttc);const itemRefunded=round((item.refunds||[]).reduce((subtotal,refundItem)=>subtotal+number(refundItem.amount),0));return sum+Math.max(0,round(itemAmount-itemRefunded));},0);
+  const availableForThisNote=Math.max(0,round(availableRefundTotal-priorCapacity));
+  return {amount,refunded,refundable:Math.min(Math.max(0,round(amount-refunded)),availableForThisNote)};
+}
+function creditedQuantity(invoice,index) {
+  return round(getBilling().documents.filter(doc=>doc.type==='credit_note' && Number(doc.sourceInvoiceId)===Number(invoice.id)).reduce((sum,note)=>sum+(note.lines||[]).reduce((subtotal,line,i)=>{const sourceIndex=Number.isInteger(Number(line.sourceLineIndex))?Number(line.sourceLineIndex):i;return subtotal+(sourceIndex===index?number(line.quantity):0);},0),0));
+}
+function canIssuePartialCreditNote(invoice) {
+  if(!invoice || invoice.type!=='invoice' || ['cancelled','credited'].includes(invoice.status)) return false;
+  if(invoice.stockPendingOperation || invoice.stockReservationsCreated || invoice.stockReservationPending || (invoice.stockDocuments||[]).length || (invoice.stockReservationOperations||[]).some(op=>['pending','done'].includes(op.status)) || (invoice.lines||[]).some(line=>number(line.stockFulfilledQuantity)>0)) return false;
+  const source=(store.entries||[]).find(entry=>entry.reference==='FACTURE '+String(invoice.number||invoice.id));
+  return Boolean(source && !source.reversed && (invoice.lines||[]).some((line,index)=>number(line.quantity)-creditedQuantity(invoice,index)>0.000001));
+}
+function openPartialCreditNote(invoiceId) {
+  const billing=getBilling(),invoice=billing.documents.find(doc=>doc.type==='invoice' && Number(doc.id)===Number(invoiceId));
+  if(!canIssuePartialCreditNote(invoice)) return toast('Avoir partiel impossible : vérifiez la comptabilisation et les mouvements de stock.',6000);
+  const modal=document.getElementById('modal'),content=document.getElementById('modal-content');
+  const rows=(invoice.lines||[]).map((line,index)=>({line,index,remaining:Math.max(0,round(number(line.quantity)-creditedQuantity(invoice,index)))})).filter(row=>row.remaining>0.000001);
+  content.innerHTML='<h2>Avoir partiel — '+esc(invoice.number)+'</h2><p class="muted">Saisissez les quantités à créditer. Les prix et taxes sont repris de la facture. Les quantités déjà créditées sont déduites.</p><div class="table-wrap"><table><thead><tr><th>Désignation</th><th>Facturée</th><th>Déjà créditée</th><th>Reste</th><th>À créditer</th></tr></thead><tbody>'+rows.map(row=>'<tr data-credit-line="'+row.index+'"><td>'+esc(row.line.description)+'</td><td>'+number(row.line.quantity)+'</td><td>'+creditedQuantity(invoice,row.index)+'</td><td>'+row.remaining+'</td><td><input data-credit-quantity type="number" min="0" max="'+row.remaining+'" step="0.0001" value="0"></td></tr>').join('')+'</tbody></table></div><p id="bill-credit-total">Total de l’avoir : '+fmt(0,invoice.currency,store.settings.locale)+'</p><div id="bill-credit-error" class="errors"></div><div class="actions"><button id="bill-credit-submit">Émettre et comptabiliser</button><button class="secondary" data-close>Annuler</button></div>';
+  bindBillingModalClose(content);
+  const calculate=()=>{const lines=[];for(const tr of content.querySelectorAll('[data-credit-line]')){const index=Number(tr.dataset.creditLine),quantity=number(tr.querySelector('[data-credit-quantity]').value);if(quantity>0)lines.push({...invoice.lines[index],sourceLineIndex:index,quantity});}const value=totals(lines).ttc;content.querySelector('#bill-credit-total').textContent='Total de l’avoir : '+fmt(value,invoice.currency,store.settings.locale);return {lines,value};};
+  content.querySelectorAll('[data-credit-quantity]').forEach(input=>input.addEventListener('input',calculate));
+  content.querySelector('#bill-credit-submit').addEventListener('click',()=>{
+    const selection=calculate();if(!selection.lines.length || !(selection.value>0)){content.querySelector('#bill-credit-error').textContent='Sélectionnez au moins une quantité.';return;}
+    for(const line of selection.lines){if(line.quantity>number(invoice.lines[line.sourceLineIndex].quantity)-creditedQuantity(invoice,line.sourceLineIndex)+0.000001){content.querySelector('#bill-credit-error').textContent='Une quantité dépasse le reliquat créditable.';return;}}
+    if(!window.confirm('Confirmer l’avoir de '+fmt(selection.value,invoice.currency,store.settings.locale)+' ?'))return;
+    const sequence=Number(billing.settings.nextCreditNote)||1;
+    const note={id:billing.nextId++,type:'credit_note',number:(billing.settings.prefixCreditNote||'AVO')+'-'+new Date().getFullYear()+'-'+String(sequence).padStart(4,'0'),date:today(),dueDate:'',customerName:invoice.customerName,customerAddress:invoice.customerAddress,customerCountry:invoice.customerCountry,currency:invoice.currency,baseCurrency:invoice.baseCurrency,exchangeRate:invoice.exchangeRate,taxLabel:invoice.taxLabel,paymentTerms:'',notes:'Avoir partiel de la facture '+invoice.number+'.',lines:selection.lines,totals:totals(selection.lines),paidAmount:0,payments:[],refunds:[],sourceInvoiceId:invoice.id,sourceInvoiceNumber:invoice.number,status:'issued',createdAt:new Date().toISOString(),documentBranding:structuredClone(invoice.documentBranding || store.settings.documentBranding || {})};
+    const proposal=buildCreditNoteJournalEntry(store,invoice,note,billing.settings.accountingAccounts||{});if(!proposal.ok){billing.nextId--;content.querySelector('#bill-credit-error').textContent=proposal.errors[0];return;}
+    const posted=postBillingJournalEntriesAtomically(store,proposal.entries);if(!posted.ok){billing.nextId--;content.querySelector('#bill-credit-error').textContent=posted.errors[0];return;}
+    billing.settings.nextCreditNote=sequence+1;billing.documents.push(note);
+    const allCredited=(invoice.lines||[]).every((line,index)=>number(line.quantity)-creditedQuantity(invoice,index)<=0.000001);invoice.status=allCredited?'credited':'partially_credited';invoice.creditedAt=new Date().toISOString();
+    saveBilling();modal.close();renderList();toast('Avoir partiel émis et comptabilisé.');
+  });modal.showModal();
+}
+function openCreditNoteRefund(noteId) {
+  const billing=getBilling(),note=billing.documents.find(doc=>doc.type==='credit_note' && Number(doc.id)===Number(noteId)),invoice=billing.documents.find(doc=>doc.type==='invoice' && Number(doc.id)===Number(note?.sourceInvoiceId));
+  if(!note || !invoice)return;const balance=creditNoteTotals(note).refundable;if(balance<=0.000001)return toast('Cet avoir a déjà été intégralement remboursé.');
+  const modal=document.getElementById('modal'),content=document.getElementById('modal-content');
+  content.innerHTML='<h2>Remboursement — '+esc(note.number)+'</h2><p>Solde remboursable : <strong>'+fmt(balance,note.currency,store.settings.locale)+'</strong></p><div class="grid cols-2"><div><label>Date</label><input id="bill-refund-date" type="date" value="'+today()+'"></div><div><label>Montant</label><input id="bill-refund-amount" type="number" min="0.01" max="'+balance+'" step="0.01" value="'+balance+'"></div><div><label>Mode</label><select id="bill-refund-method"><option value="bank">Virement bancaire</option><option value="cash">Espèces</option></select></div><div><label>Taux de change</label><input id="bill-refund-rate" type="number" min="0.00000001" step="0.00000001" value="'+number(invoice.exchangeRate)+'"></div></div><div id="bill-refund-error" class="errors"></div><div class="actions"><button id="bill-refund-submit">Comptabiliser</button><button class="secondary" data-close>Annuler</button></div>';
+  bindBillingModalClose(content);
+  content.querySelector('#bill-refund-submit').addEventListener('click',()=>{
+    const refund={id:billing.nextRefundId++,date:content.querySelector('#bill-refund-date').value,amount:number(content.querySelector('#bill-refund-amount').value),method:content.querySelector('#bill-refund-method').value,exchangeRate:number(content.querySelector('#bill-refund-rate').value),currency:note.currency};
+    if(refund.amount>balance+0.001){billing.nextRefundId--;content.querySelector('#bill-refund-error').textContent='Le remboursement dépasse le solde de l’avoir.';return;}
+    const reference='REMBOURSEMENT AVOIR '+String(note.number)+' #'+String(refund.id);
+    const alreadyPosted=(store.entries||[]).find(entry=>entry.reference===reference);
+    if(alreadyPosted){note.refunds||=[];if(!note.refunds.some(item=>Number(item.id)===refund.id))note.refunds.push({...refund,status:'posted',createdAt:new Date().toISOString()});saveBilling();modal.close();renderList();toast('Remboursement déjà comptabilisé : état réconcilié.');return;}
+    const proposal=buildCreditNoteRefundJournalEntry(store,invoice,note,refund,billing.settings.accountingAccounts||{});
+    if(!proposal.ok){billing.nextRefundId--;content.querySelector('#bill-refund-error').textContent=proposal.errors[0];return;}
+    const posted=postBillingJournalEntriesAtomically(store,proposal.entries);
+    if(!posted.ok){billing.nextRefundId--;content.querySelector('#bill-refund-error').textContent=posted.errors[0];return;}
+    note.refunds||=[];note.refunds.push({...refund,status:'posted',createdAt:new Date().toISOString()});saveBilling();modal.close();renderList();toast('Remboursement comptabilisé dans le journal de trésorerie.');
+  });modal.showModal();
+}
+function invoiceHasAccountingEntries(invoice) {
+  const number = String(invoice?.number || invoice?.id || "");
+  const invoiceReference = "FACTURE " + number;
+  const paymentPrefix = "REGLEMENT " + number + " #";
+  return (store.entries || []).some(entry =>
+    entry.reference === invoiceReference || String(entry.reference || "").startsWith(paymentPrefix)
+  );
+}
+
+function invoiceHasStockLines(invoice) {
+  return (invoice?.lines || []).some(line => line.stockProductId && line.stockWarehouseId);
+}
+function stockSerials(value) {
+  return String(value || "").split(/[\r\n,;]+/).map(value => value.trim()).filter(Boolean);
+}
+function stockOperationUid() {
+  if (!globalThis.crypto?.randomUUID) throw new Error("Ce navigateur ne permet pas de sécuriser l'identifiant de mouvement de stock.");
+  return globalThis.crypto.randomUUID();
+}
+
+async function invoiceReservationOperationUid(invoice,lineIndex,productId,warehouseId,quantity) {
+  if(!globalThis.crypto?.subtle) throw new Error("Ce navigateur ne permet pas de créer une clé de réservation stable.");
+  const companyId=localStorage.getItem("mizane_active_company_v1") || "";
+  const input=[companyId,invoice.id,lineIndex,productId,warehouseId,quantity].join(":");
+  const digest=await globalThis.crypto.subtle.digest("SHA-256",new TextEncoder().encode(input));
+  const bytes=Array.from(new Uint8Array(digest).slice(0,16));
+  bytes[6]=(bytes[6]&0x0f)|0x50;
+  bytes[8]=(bytes[8]&0x3f)|0x80;
+  const hex=bytes.map(value=>value.toString(16).padStart(2,"0")).join("");
+  return hex.slice(0,8)+"-"+hex.slice(8,12)+"-"+hex.slice(12,16)+"-"+hex.slice(16,20)+"-"+hex.slice(20);
+}
+function invoiceStockLines(invoice, stockState, rows = null) {
+  const products = new Map((stockState?.products || []).map(product => [product.id, product]));
+  const lines = [];
+  const fulfilled = [];
+  for (let index=0; index<(invoice.lines || []).length; index++) {
+    const line=invoice.lines[index];
+    if (!line.stockProductId) continue;
+    const product=products.get(line.stockProductId);
+    if (!product || product.product_type==="service" || !line.stockWarehouseId) throw new Error("Chaque ligne liée au stock doit désigner un article physique et un entrepôt.");
+    if (rows && !rows[index]) continue;
+    const row=rows?.[index] || {};
+    const quantity=Number(rows ? row.quantity : line.quantity);
+    if (!(quantity>0) || !Number.isFinite(quantity)) continue;
+    const lotCode=String(row.lotCode ?? line.stockLotCode ?? "").trim();
+    const serialNumbers=stockSerials(row.serialNumbers ?? line.stockSerialNumbers);
+    if (product.tracking==="lot" && !lotCode) throw new Error("Le code de lot est obligatoire pour l’article "+product.name+".");
+    if (product.tracking==="serial" && (quantity!==Math.trunc(quantity) || serialNumbers.length!==quantity)) throw new Error("Saisissez un numéro de série pour chaque unité de "+product.name+".");
+    lines.push({
+      product_id:product.id, warehouse_id:line.stockWarehouseId, quantity,
+      unit:String(row.unit || line.stockUnit || product.base_unit || "unité"),
+      unit_cost:0, lot_code:lotCode || null, serial_numbers:serialNumbers,
+    });
+    fulfilled.push({lineIndex:index,quantity});
+  }
+  return {lines,fulfilled};
+}
+async function submitInvoiceStockOperation(invoice, operation) {
+  if (!operation) return {ok:true,skipped:true};
+  invoice.stockPendingOperation=operation;
+  saveBilling();
+  try {
+    const result=await postCloudStockDocument({
+      operationUid:operation.operationUid, documentType:"issue", documentDate:operation.documentDate,
+      reference:invoice.number, note:operation.note, lines:operation.lines,
+      sourceType:operation.sourceType, sourceId:operation.sourceId,
+    });
+    const stockState=await readCloudStock();
+    const accountingMode=stockState?.settings?.accounting_mode || "perpetual";
+    if(accountingMode==="perpetual"){
+      const accountingResult=postSalesStockCostJournalEntry(
+        store,
+        {document_id:result?.document_id,operation_uid:operation.operationUid,document_date:operation.documentDate,reference:invoice.number},
+        stockState.movements || [],
+        getBilling().settings.accountingAccounts || {},
+        accountingMode,
+        stockState.products || []
+      );
+      if(!accountingResult.ok) throw new Error("Sortie de stock enregistrée, mais coût des ventes non comptabilisé : "+(accountingResult.errors||["erreur inconnue"]).join(" "));
+    }
+    for (const item of operation.fulfilled) {
+      const line=invoice.lines[item.lineIndex];
+      if (line) { line.stockFulfilledQuantity=round(number(line.stockFulfilledQuantity)+item.quantity); if(operation.kind==="delivery") line.stockSerialNumbers=""; }
+    }
+    invoice.stockDocuments ||= [];
+    invoice.stockDocuments.push({documentId:result?.document_id || null,operationUid:operation.operationUid,kind:operation.kind,date:operation.documentDate,createdAt:new Date().toISOString()});
+    delete invoice.stockPendingOperation;
+    saveBilling();
+    return {ok:true,result};
+  } catch(error) {
+    saveBilling();
+    return {ok:false,error};
+  }
+}
+async function retryInvoiceStock(invoice) {
+  if (!invoice?.stockPendingOperation) return {ok:false,error:new Error("Aucun mouvement de stock en attente.")};
+  return submitInvoiceStockOperation(invoice,invoice.stockPendingOperation);
+}
+
+let pendingStockRetryPromise = null;
+async function retryPendingInvoiceStockOperations() {
+  if (pendingStockRetryPromise) return pendingStockRetryPromise;
+  const billing = getBilling();
+  const mapping = billing.settings.accountingAccounts || {};
+  const accounts = [...planAccounts, ...(store.settings.customAccounts || [])];
+  const hasInventoryAccount = accounts.some(account => String(account.code) === String(mapping.inventory || "") && account.type === "asset");
+  const hasCogsAccount = accounts.some(account => String(account.code) === String(mapping.cogs || "") && account.type === "expense");
+  const pending = billing.documents.filter(invoice => invoice.type === "invoice" && invoice.stockPendingOperation);
+  if (!pending.length || !hasInventoryAccount || !hasCogsAccount) return {attempted:0,succeeded:0,skipped:true};
+  pendingStockRetryPromise = (async () => {
+    let succeeded = 0;
+    const failures = [];
+    for (const invoice of pending) {
+      const result = await retryInvoiceStock(invoice);
+      if (result.ok) succeeded += 1;
+      else failures.push(invoice.number + " : " + (result.error?.message || "erreur inconnue"));
+    }
+    if (succeeded) {
+      renderList();
+      toast(succeeded + " opération(s) de stock en attente reprise(s) automatiquement.");
+    }
+    if (failures.length) toast("Certaines opérations de stock restent en attente : " + failures.join(" ; "), 7000);
+    return {attempted:pending.length,succeeded,failures};
+  })();
+  try { return await pendingStockRetryPromise; }
+  finally { pendingStockRetryPromise = null; }
+}
+
+const nextNumber = (kind, settings) => {
+  const key = kind === "quote" ? "nextQuote" : "nextInvoice";
+  const value = settings[key]++;
+  return makeBillingNumber(kind, new Date().getFullYear(), value, settings);
+};
+
+function documentHTML(doc) {
+  const company = store.settings;
+  const currency = doc.currency || company.currency;
+  const locale = company.locale || "fr";
+  const customerCountryName = getCountry(doc.customerCountry)?.name || "";
+  const t = totals(doc.lines || []);
+  const paid = doc.type === "invoice"
+    ? round(Array.isArray(doc.payments)
+      ? doc.payments.reduce((sum, payment) => sum + number(payment.amount), 0)
+      : number(doc.paidAmount))
+    : 0;
+  const balance = Math.max(0, round(t.ttc - paid));
+  const requestedAdvance = number(doc.advanceRequested);
+  const paymentSummary = doc.type === "invoice" && paid > 0
+    ? `<table class="inv-totals payment-summary"><tr><td>Avance déjà payée</td><td class="num">${fmt(paid,currency,locale)}</td></tr><tr class="total"><td>Reste à payer</td><td class="num"><strong>${fmt(balance,currency,locale)}</strong></td></tr></table>`
+    : doc.type === "quote" && requestedAdvance > 0
+      ? `<table class="inv-totals payment-summary"><tr><td>Avance demandée</td><td class="num">${fmt(requestedAdvance,currency,locale)}</td></tr><tr class="total"><td>Solde après avance</td><td class="num"><strong>${fmt(Math.max(0,round(t.ttc-requestedAdvance)),currency,locale)}</strong></td></tr></table>`
+      : doc.type === "invoice" && requestedAdvance > 0 && paid === 0
+        ? `<table class="inv-totals payment-summary"><tr><td>Avance demandée</td><td class="num">${fmt(requestedAdvance,currency,locale)}</td></tr><tr class="total"><td>Solde après avance demandée</td><td class="num"><strong>${fmt(Math.max(0,round(t.ttc-requestedAdvance)),currency,locale)}</strong></td></tr></table>`
+        : "";
+  const rows = (doc.lines || []).map((line) => {
+    const lineHT = round(number(line.quantity) * number(line.unitPrice));
+    const lineTax = round(lineHT * number(line.taxRate) / 100);
+    return `<tr><td>${esc(line.description)}</td><td class="num">${number(line.quantity)}</td><td class="num">${fmt(line.unitPrice,currency,locale)}</td><td class="num">${number(line.taxRate)} %</td><td class="num">${fmt(lineHT+lineTax,currency,locale)}</td></tr>`;
+  }).join("");
+  const title = doc.type === "quote" ? "DEVIS" : doc.type === "credit_note" ? "AVOIR" : "FACTURE";
   return `<div class="inv-head"><div class="document-invoice-meta"><h2>${title}</h2><p>N° ${esc(doc.number)}</p><p>Date : ${esc(doc.date)}</p>${doc.type === "credit_note" ? `<p>Avoir relatif à la facture : ${esc(doc.sourceInvoiceNumber || "—")}</p>` : ""}${doc.type === "invoice" ? `<p>Enregistrée le : ${esc(formatRecordedAt(doc.createdAt, locale))}</p>` : ""}<p>Échéance : ${esc(doc.dueDate || "—")}</p><p>Client : ${esc(doc.customerName)}</p><p>${esc(doc.customerAddress || "")}</p><p>${esc(customerCountryName)}</p></div></div>
   <table><thead><tr><th>Description</th><th class="num">Qté</th><th class="num">Prix unitaire</th><th class="num">Taxe</th><th class="num">Total TTC</th></tr></thead><tbody>${rows}</tbody></table>
   <table class="inv-totals"><tr><td>Total HT</td><td class="num">${fmt(t.ht,currency,locale)}</td></tr><tr><td>${esc(doc.taxLabel || "Taxes")}</td><td class="num">${fmt(t.tax,currency,locale)}</td></tr><tr class="total"><td>Total TTC</td><td class="num"><strong>${fmt(t.ttc,currency,locale)}</strong></td></tr></table>
@@ -437,6 +839,8 @@ function renderList() {
       kind: doc.type,
       brandingSnapshot: doc.documentBranding,
       templateOverride: doc.type === "invoice" ? store.settings.documentBranding?.templates?.invoice : undefined,
+      hideTitle: true,
+      hideFooter: true,
     });
   }));
   $app.querySelectorAll("[data-bill-convert]").forEach((button) => button.addEventListener("click", () => convertQuote(Number(button.dataset.billConvert))));

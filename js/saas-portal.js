@@ -6,6 +6,7 @@ import { bindCompanyStorage, getCompanyStorageStatus, getCompanySessionLock, loc
 const root = document.querySelector("#portal");
 const toastNode = document.querySelector("#portal-toast");
 const ACTIVE_COMPANY_KEY = "mizane_active_company_v1";
+const ACTIVE_COMPANY_NAME_KEY = "mizane_active_company_name_v1";
 const ACTIVE_USER_KEY = "mizane_active_user_v1";
 let supabase;
 let session = null;
@@ -240,6 +241,7 @@ async function refresh(){
   if(!canUnlock||!unlockCompanyStorage(session.user.id,sessionLock.companyId,{authorizedCompanyMember:true})){
    activeCompanyId="";
    localStorage.removeItem(ACTIVE_COMPANY_KEY);
+   localStorage.removeItem(ACTIVE_COMPANY_NAME_KEY);
    localStorage.removeItem(ACTIVE_USER_KEY);
    // Un compte non autorisé ne doit jamais rester connecté sur l'écran verrouillé :
    // on revient au formulaire de connexion pour permettre l'essai du compte administrateur.
@@ -253,7 +255,12 @@ async function refresh(){
   activeCompanyId=sessionLock.companyId;
  }else if(!memberships.some(m=>m.company.id===activeCompanyId))activeCompanyId=memberships[0]?.company.id||"";
  localStorage.setItem(ACTIVE_USER_KEY,session.user.id);
- if(activeCompanyId)localStorage.setItem(ACTIVE_COMPANY_KEY,activeCompanyId);else localStorage.removeItem(ACTIVE_COMPANY_KEY);
+ if(activeCompanyId){
+  localStorage.setItem(ACTIVE_COMPANY_KEY,activeCompanyId);
+  const activeMembership=memberships.find(m=>m.company.id===activeCompanyId);
+  if(activeMembership?.company?.legal_name)localStorage.setItem(ACTIVE_COMPANY_NAME_KEY,activeMembership.company.legal_name);
+  else localStorage.removeItem(ACTIVE_COMPANY_NAME_KEY);
+ }else{localStorage.removeItem(ACTIVE_COMPANY_KEY);localStorage.removeItem(ACTIVE_COMPANY_NAME_KEY);}
  accountingCloudReady = false;
  if(activeCompanyId){
   const {data: cloudSettings,error: cloudError}=await supabase.from("accounting_settings").select("company_id").eq("company_id",activeCompanyId).maybeSingle();
@@ -358,7 +365,7 @@ root.addEventListener("click",async(e)=>{
   if(action==="show-work"){await loadWorkspace("work");return;}
   if(action==="show-history"){await loadWorkspace("history");return;}
   if(action==="forgot"){const email=root.querySelector("#email")?.value.trim();if(!email)throw new Error("Saisissez d'abord votre adresse e-mail.");const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;toast("E-mail de réinitialisation envoyé si le compte existe.");}
-  if(action==="logout"){lockCompanyStorage(session?.user?.id);const {error}=await supabase.auth.signOut();if(error)throw error;session=null;memberships=[];localStorage.removeItem(ACTIVE_COMPANY_KEY);localStorage.removeItem(ACTIVE_USER_KEY);authView();}
+  if(action==="logout"){lockCompanyStorage(session?.user?.id);const {error}=await supabase.auth.signOut();if(error)throw error;session=null;memberships=[];localStorage.removeItem(ACTIVE_COMPANY_KEY);localStorage.removeItem(ACTIVE_COMPANY_NAME_KEY);localStorage.removeItem(ACTIVE_USER_KEY);authView();}
   if(action==="show-create")root.querySelector("#create-panel").classList.remove("hidden");
   if(action==="hide-create")root.querySelector("#create-panel").classList.add("hidden");
   if(action==="show-invite")root.querySelector("#invite-panel").classList.remove("hidden");

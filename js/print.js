@@ -21,7 +21,9 @@ function brandingFor(kind, snapshot) {
 }
 function companyHeader(brand) {
   const s=store.settings||{};
-  const companyName=String(s.companyName||"").trim() || "Entreprise";
+  let activeCompanyName="";
+  try { activeCompanyName=localStorage.getItem("mizane_active_company_name_v1") || ""; } catch {}
+  const companyName=String(activeCompanyName||s.companyName||"").trim() || "Entreprise";
   const logo=brand.logoDataUrl?'<img class="document-logo" src="'+brand.logoDataUrl+'" alt="Logo de l’entreprise">':'<div class="document-logo-placeholder">'+esc(companyName.slice(0,2).toUpperCase())+'</div>';
   const contacts=[
     ["Adresse",s.address],["Pays",s.country],["Identifiant fiscal",s.taxId],

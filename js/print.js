@@ -29,7 +29,7 @@ function companyHeader(brand) {
     ["Adresse",s.address],["Pays",s.country],["Identifiant fiscal",s.taxId],
     ["Téléphone",brand.phone],["E-mail",brand.email],["Site web",brand.website]
   ].filter(([,value])=>String(value||"").trim()).map(([label,value])=>'<div class="document-company-contact"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>').join("");
-  return '<header class="document-brand-header brand-align-'+brand.logoPosition+'"><div class="document-brand-identity">'+logo+'<div class="document-company-details"><strong class="document-company-name">'+esc(companyName)+'</strong>'+(contacts?'<div class="document-company-contacts">'+contacts+'</div>':"")+'</div></div><span class="document-brand-accent" aria-hidden="true"></span></header>';
+  return '<header class="document-brand-header brand-align-'+brand.logoPosition+'"><div class="document-brand-identity">'+logo+'<div class="document-company-details"><strong class="document-company-name">'+esc(companyName)+'</strong>'+(contacts?'<div class="document-company-contacts">'+contacts+'</div>':"")+'</div></div></header>';
 }
 export function printHTML(title, inner, options = {}) {
   let area=document.getElementById("print-area");

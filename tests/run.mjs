@@ -1932,11 +1932,11 @@ test("stock : catalogue extensible par entreprise et prix d’achat/vente HT", (
   assert.match(stockPriceUnitsMigration,/Les conversions ne peuvent plus être modifiées après le premier mouvement/);
   assert.match(stockUiSource,/saveCloudStockProduct/);
 });
-test("facturation : date et heure d’enregistrement automatiques visibles sur la facture", () => {
+test("facturation : horodatage conservé dans le registre, absent de la facture imprimée", () => {
   assert.match(billingUiSource,/createdAt: source \? source\.createdAt : new Date\(\)\.toISOString\(\)/);
   assert.match(billingUiSource,/function formatRecordedAt\(value, locale = "fr"\)/);
   assert.match(billingUiSource,/timeStyle: "medium"/);
-  assert.match(billingUiSource,/Enregistrée le :/);
+  assert.doesNotMatch(billingUiSource,/Enregistrée le :/);
   assert.match(billingUiSource,/<th>Enregistrée le<\/th>/);
   assert.match(billingUiSource,/formatRecordedAt\(doc\.createdAt/);
   assert.match(billingUiSource,/createdAt: new Date\(\)\.toISOString\(\),[\s\S]*sourceQuoteId: quote\.id/);

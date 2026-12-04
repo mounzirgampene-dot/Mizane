@@ -53,6 +53,9 @@ const notificationsSource = readFileSync(new URL("../js/notifications.js", impor
 const appSource = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
 const settingsUiSource = readFileSync(new URL("../js/views/assistant.js", import.meta.url), "utf8");
 const coreSource = readFileSync(new URL("../js/views/core.js", import.meta.url), "utf8");
+const printSource = readFileSync(new URL("../js/print.js", import.meta.url), "utf8");
+const billingSource = readFileSync(new URL("../js/billing.js", import.meta.url), "utf8");
+const printCssSource = readFileSync(new URL("../css/style.css", import.meta.url), "utf8");
 
 const stockServerMigration = readFileSync(new URL("../supabase/migrations/20261123085959_stock_server_engine.sql", import.meta.url), "utf8");
 const stockIndexesMigration = readFileSync(new URL("../supabase/migrations/20261123090112_stock_foreign_key_indexes.sql", import.meta.url), "utf8");
@@ -217,6 +220,18 @@ test("graphiques financiers : modes tableau/graphiques pour les quatre états", 
   assert.match(chart,/80/);
   assert.match(chart,/chart-bar-fill/);
   assert.match(renderHorizontalBars("Vide",[],[{key:"amount",label:"Montant"}]),/Aucune donnée/);
+});
+
+test("factures imprimées : identité, coordonnées et hiérarchie professionnelle", () => {
+  assert.match(printSource, /document-company-contact/);
+  assert.match(printSource, /companyName/);
+  assert.match(billingSource, /invoice-parties/);
+  assert.match(billingSource, /FACTURÉ À/);
+  assert.doesNotMatch(billingSource, /Enregistrée le :/);
+  assert.match(billingSource, /hideTitle: true/);
+  assert.match(billingSource, /hideFooter: true/);
+  assert.match(printCssSource, /invoice-parties/);
+  assert.match(printCssSource, /document-company-contacts\{display:grid/);
 });
 
 test("interface MIZANE : graphiques du stock, suppression d'écritures et pièces justificatives accessibles", () => {

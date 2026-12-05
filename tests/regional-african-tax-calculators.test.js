@@ -1,5 +1,5 @@
 import { strict as assert } from "node:assert";
-import { calculateRegionalIS, calculateRegionalWithholding, getRegionalWithholdingOptions, calculateGhanaPAYE, calculateNigeriaCIT, calculateNigeriaPIT, calculateGhanaCIT, calculateGhanaWithholding, getGhanaWithholdingOptions, calculateGambiaCIT, calculateGambiaWithholding, getGambiaWithholdingOptions, calculateMauritaniaCIT, calculateGuineaIS, calculateGuineaWithholding, calculateChadCIT, calculateTogoIS, calculateSierraLeoneCIT, calculateCapeVerdeCIT, calculateLiberiaGST, calculateLiberiaWithholding, getLiberiaWithholdingOptions, calculateGuineaPayrollTax, calculateMauritaniaITS, calculateGambiaPAYE, calculateRegionalPayrollTax, calculateMaliITS, calculateChadPIT, calculateChadWithholding, getChadWithholdingOptions, calculateTogoPIT, calculateTogoWithholding, getTogoWithholdingOptions, calculateSierraLeoneWithholding, getSierraLeoneWithholdingOptions, calculateNigeriaWithholding, getNigeriaWithholdingOptions, calculateLiberiaCIT, calculateLiberiaPIT, calculateMauritaniaWithholding, calculateCapeVerdeVAT, calculateGuineaBissauCIT, calculateGuineaBissauPIT, calculateGuineaBissauWithholding, getGuineaBissauWithholdingOptions } from "../js/regional-african-tax-calculators.js";
+import { calculateRegionalIS, calculateRegionalWithholding, getRegionalWithholdingOptions, calculateGhanaPAYE, calculateNigeriaCIT, calculateNigeriaPIT, calculateGhanaCIT, calculateGhanaWithholding, getGhanaWithholdingOptions, calculateGambiaCIT, calculateGambiaWithholding, getGambiaWithholdingOptions, calculateMauritaniaCIT, calculateGuineaIS, calculateGuineaWithholding, calculateChadCIT, calculateTogoIS, calculateSierraLeoneCIT, calculateCapeVerdeCIT, calculateLiberiaGST, calculateLiberiaWithholding, getLiberiaWithholdingOptions, calculateGuineaPayrollTax, calculateMauritaniaITS, calculateGambiaPAYE, calculateRegionalPayrollTax, calculateMaliITS, calculateChadPIT, calculateChadWithholding, getChadWithholdingOptions, calculateTogoPIT, calculateTogoWithholding, getTogoWithholdingOptions, calculateSierraLeoneWithholding, getSierraLeoneWithholdingOptions, calculateNigeriaWithholding, getNigeriaWithholdingOptions, calculateLiberiaCIT, calculateLiberiaPIT, calculateMauritaniaWithholding, calculateCapeVerdeVAT, calculateGuineaBissauCIT, calculateGuineaBissauPIT, calculateGuineaBissauWithholding, getGuineaBissauWithholdingOptions, calculateCapeVerdePAYE, calculateCapeVerdeIRPS, calculateCapeVerdeWithholding, getCapeVerdeWithholdingOptions } from "../js/regional-african-tax-calculators.js";
 
 const bj=calculateRegionalIS({countryCode:"BJ",fiscalProfit:10000000,turnover:50000000,industry:"industrial"});
 assert.equal(bj.ok,true);
@@ -192,3 +192,18 @@ const gwAci=calculateGuineaBissauWithholding({ruleCode:"GW_LARGE_TAXPAYER",baseA
 assert.equal(gwAci.rate,3);assert.equal(gwAci.taxAmount,3000);assert.equal(getGuineaBissauWithholdingOptions().length,6);
 assert.equal(calculateGuineaBissauWithholding({ruleCode:"bad",baseAmount:100000,date:"2026-12-05"}).ok,false);
 console.log("Guinée-Bissau — CI, Imposto Profissional et ACI : OK");
+
+const cvPaye=calculateCapeVerdePAYE({monthlyGrossIncome:100000,date:"2026-12-05"});
+assert.equal(cvPaye.rate,21);assert.equal(cvPaye.monthlyTax,10275);
+assert.equal(calculateCapeVerdePAYE({monthlyGrossIncome:36000}).monthlyTax,0);
+const cvIrps=calculateCapeVerdeIRPS({annualTaxableIncome:1000000});
+assert.equal(cvIrps.minimumExistence,220000);assert.equal(cvIrps.annualTax,128700);
+const cvCatC=calculateCapeVerdeIRPS({annualTaxableIncome:1000000,incomeCategory:"C"});
+assert.equal(cvCatC.annualTax,156000);
+const cvWht=calculateCapeVerdeWithholding({ruleCode:"CV_B_TEU",baseAmount:100000,date:"2026-12-05"});
+assert.equal(cvWht.rate,4);assert.equal(cvWht.taxAmount,4000);
+const cvSpecial=calculateCapeVerdeWithholding({ruleCode:"CV_E_SPECIAL",baseAmount:100000,date:"2026-12-05",specialRate:15});
+assert.equal(cvSpecial.rate,15);assert.equal(cvSpecial.taxAmount,15000);
+assert.equal(getCapeVerdeWithholdingOptions().length,21);
+assert.equal(calculateCapeVerdeWithholding({ruleCode:"CV_E_SPECIAL",baseAmount:100000,date:"2026-12-05",specialRate:101}).ok,false);
+console.log("Cap-Vert — IRPS, retenue PAYE et matrice DPR : OK");

@@ -62,6 +62,8 @@ assert.match(source, /calculateLiberiaCIT/);
 assert.match(source, /calculateLiberiaPIT/);
 assert.match(source, /calculateMauritaniaWithholding/);
 assert.match(source, /calculateMauritaniaIBAPP/);
+assert.match(source, /calculateGambiaPIT/);
+assert.match(source, /country-tax-audited-ir/);
 assert.match(source, /mauritania-ibapp-form/);
 assert.match(source, /calculateCapeVerdeVAT/);
 assert.match(source, /calculateCapeVerdePAYE/);

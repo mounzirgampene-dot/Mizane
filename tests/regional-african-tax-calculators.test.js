@@ -20,6 +20,22 @@ const bfWht=calculateRegionalWithholding({countryCode:"BF",ruleCode:"BF_NONRESID
 assert.equal(bfWht.taxAmount,20000);
 assert.equal(getRegionalWithholdingOptions("BF").length,5);
 
+const ne=calculateRegionalIS({countryCode:"NE",fiscalProfit:10000000,turnover:100000000,sector:"standard"});
+assert.equal(ne.ok,true);
+assert.equal(ne.rate,30);
+assert.equal(ne.corporateTax,3000000);
+assert.equal(ne.minimumRate,2.5);
+assert.equal(ne.minimumTax,2500000);
+assert.equal(ne.amountDue,3000000);
+const neIndustrial=calculateRegionalIS({countryCode:"NE",fiscalProfit:0,turnover:100000000,sector:"industrial"});
+assert.equal(neIndustrial.minimumTax,750000);
+const neMargin=calculateRegionalIS({countryCode:"NE",fiscalProfit:0,turnover:20000000,sector:"hydrocarbon"});
+assert.equal(neMargin.minimumTax,3000000);
+const neWht=calculateRegionalWithholding({countryCode:"NE",ruleCode:"NE_NONRESIDENT_SERVICES",baseAmount:100000,date:"2026-12-05"});
+assert.equal(neWht.ok,true);
+assert.equal(neWht.rate,20);
+assert.equal(neWht.taxAmount,20000);
+assert.equal(getRegionalWithholdingOptions("NE").length,1);
 const ml=calculateRegionalIS({countryCode:"ML",fiscalProfit:10000000,turnover:100000000});
 assert.equal(ml.corporateTax,3000000);
 assert.equal(ml.minimumTax,0);
@@ -29,4 +45,4 @@ assert.equal(mlLoss.amountDue,1000000);
 assert.equal(calculateRegionalIS({countryCode:"XX",fiscalProfit:100}).ok,false);
 assert.equal(calculateRegionalWithholding({countryCode:"ML",ruleCode:"x",baseAmount:100,date:"2026-01-01"}).ok,false);
 assert.equal(calculateRegionalWithholding({countryCode:"BJ",ruleCode:"BJ_AIB_SERVICES_REGISTERED",baseAmount:100,date:"2026-02-30"}).ok,false);
-console.log("Lot 26 — calculateurs régionaux Bénin, Burkina Faso et Mali : OK");
+console.log("Lot 26 — calculateurs régionaux Bénin, Burkina Faso, Mali et Niger : OK");

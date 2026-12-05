@@ -189,6 +189,24 @@ export function calculateLiberiaWithholding({ruleCode,baseAmount,date}={}){
 
 
 
+const SIERRA_LEONE_WHT=[
+ ["SL_RES_CONTRACT","Prestations de services à un contractant résident",5],
+ ["SL_RES_DIVIDEND","Dividendes versés à un résident",10],
+ ["SL_RES_INTEREST","Intérêts versés à un résident",15],
+ ["SL_RES_RENT","Loyers versés à un résident — taux 2026",15],
+ ["SL_NONRES_CONTRACT","Prestations de services à un contractant non-résident — taux 2026",20],
+ ["SL_NONRES_DIVIDEND","Dividendes versés à un non-résident — taux 2026",20],
+ ["SL_NONRES_INTEREST","Intérêts versés à un non-résident — taux 2026",20],
+ ["SL_NONRES_MANAGEMENT","Honoraires de gestion / professionnels versés à un non-résident — taux 2026",20]
+];
+export function getSierraLeoneWithholdingOptions(){return SIERRA_LEONE_WHT.map(([code,label,rate])=>({code,label,rate}));}
+export function calculateSierraLeoneWithholding({ruleCode,baseAmount,date}={}){
+ const row=SIERRA_LEONE_WHT.find(x=>x[0]===ruleCode),base=Number(baseAmount);
+ if(!row||!validAmount(base)||!validDate(date)||date<"2026-01-01")return{ok:false,errors:["Catégorie, base ou date invalide ; le barème présenté est celui de la Finance Act 2026."]};
+ const amount=round2(base*row[2]/100);
+ return{ok:true,countryCode:"SL",currency:"SLE",taxType:"WITHHOLDING",ruleCode,label:row[1],baseAmount:round2(base),rate:row[2],taxAmount:amount,netPayment:round2(base-amount),date,rulesVersion:"Sierra Leone Finance Act 2026 — entrée en vigueur 2026-01-01",legalReference:"Income Tax Act 2000, sections 117 à 120 et First/Second Schedules, modifiés par Finance Act 2026",sourceUrl:"https://webtestcms.nra.gov.sl/uploads/The_Finance_Act_2026_121df05d9b.pdf",warnings:["La Finance Act 2026 porte à 15 % la retenue sur loyers versés à des résidents et à 20 % certaines retenues sur paiements aux non-résidents (contractants, dividendes, intérêts, honoraires de gestion/professionnels).","Les taux résidents de contrats (5 %), dividendes (10 %) et intérêts (15 %) reprennent le barème NRA publié ; les seuils, exceptions, conventions fiscales et qualification du paiement doivent être contrôlés.","La liste est volontairement limitée aux catégories documentées ; elle ne remplace pas l'ensemble des First et Second Schedules ni le calcul de l'impôt final du bénéficiaire."],disclaimer:"Simulation de retenue à la source limitée aux catégories sélectionnées ; vérifier le texte consolidé, les seuils et les conventions avant déclaration."};
+}
+
 export function calculateGambiaPAYE({monthlyGrossIncome,date="2026-12-05"}={}){
  const monthly=Number(monthlyGrossIncome);
  if(!validAmount(monthly)||!validDate(date)||date<"2018-01-01")return{ok:false,errors:["Salaire mensuel ou date invalide."]};

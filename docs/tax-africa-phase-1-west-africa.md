@@ -1,6 +1,6 @@
 # MIZANE — Phase 1 : couverture fiscale de l’Afrique de l’Ouest
 
-**Périmètre :** 16 juridictions : Bénin, Burkina Faso, Cap-Vert, Côte d’Ivoire, Gambie, Ghana, Guinée, Guinée-Bissau, Liberia, Mali, Mauritanie, Niger, Nigeria, Sénégal, Sierra Leone et Togo.
+**Périmètre :** 17 juridictions d’Afrique de l’Ouest et du Sahel : Bénin, Burkina Faso, Cap-Vert, Côte d’Ivoire, Gambie, Ghana, Guinée, Guinée-Bissau, Liberia, Mali, Mauritanie, Niger, Nigeria, Sénégal, Sierra Leone, Tchad et Togo.
 
 **Révision documentaire :** 5 décembre 2026.  
 **Principe :** aucun taux, seuil, échéance ou régime ne devient actif sur la seule base d’une source secondaire. La source primaire et la période d’effet doivent être enregistrées. Les textes de 2026 priment sur les éditions antérieures lorsqu’ils les modifient.
@@ -61,7 +61,7 @@ Références du calculateur Niger : CGI 2025, articles 27, 37 et 47 à 49 ; TVA,
 
 ## 4. Conditions de sortie de phase
 
-La phase Ouest ne sera déclarée complète que lorsque les 15 pays de la CEDEAO auront :
+La couverture technique de la phase Ouest porte sur les 17 juridictions listées ci-dessus. La complétude juridique et déclarative ne sera reconnue que lorsque chacune satisfera les critères suivants :
 
 - un référentiel consolidé avec source primaire, article, période d’effet et historique ;
 - un calculateur TVA/GST tenant compte des exonérations, taux zéro, déductions, seuils et régimes ;
@@ -108,7 +108,7 @@ La phase Ouest ne sera déclarée complète que lorsque les 15 pays de la CEDEAO
 
 ### 5.2 Travaux encore nécessaires avant la clôture complète de la phase 1
 
-La phase 1 n’est pas déclarée complète à ce stade. Restent notamment à développer ou vérifier : les calculateurs de paie/PIT et retenues pour les pays qui ne les possèdent pas encore, les minimums fiscaux et crédits, les échéanciers déclaratifs nationaux, les régimes sectoriels, les exonérations, les conventions fiscales, ainsi que les tests de non-régression fondés sur des cas officiels. Les télécommunications au Liberia et les mesures financières 2026 du Niger, Togo, Guinée et Sierra Leone exigent une revue juridique dédiée.
+La livraison logicielle de la phase 1 est consolidée au commit 79906060daf7bc11016cefd4cfadc5fd2254fbab et ses contrôles techniques ont réussi. Cela ne constitue pas une certification juridique ou déclarative des 17 juridictions. Restent à vérifier ou compléter, selon le pays : les minimums fiscaux et crédits, les échéanciers nationaux, les régimes sectoriels, les exonérations, les conventions fiscales, les catégories de retenues, ainsi que les tests fondés sur des cas officiels. Les télécommunications au Liberia et les mesures financières 2026 du Niger, du Togo, de la Guinée et de la Sierra Leone exigent une revue dédiée.
 
 
 ## Lot consolidé — ITS Guinée et Mauritanie
@@ -122,15 +122,15 @@ La phase 1 n’est pas déclarée complète à ce stade. Restent notamment à d�
 - Mali : module TVA activé sous revue juridique, avec taux normal de 18 %, taux réduit de 5 % limité aux produits légalement désignés et taux zéro pour les exportations éligibles. CGI, art. 229. Source : https://www.dgi.gouv.ml/CGI/
 - Les taux réduits et nuls sont marqués comme nécessitant la preuve de l’éligibilité ; la sélection d’un taux ne vaut pas validation automatique de l’opération.
 
-- Gambie : PAYE annuel ajouté selon le barème publié par la GRA (guide daté de janvier 2018) ; seuil de 3 000 GMD/mois confirmé dans la FAQ. Le profil est en revue juridique et l'interface avertit que le barème 2026 doit être confirmé. Source : https://www.gra.gm/download-file/8d0ccc58-d217-11ed-9b31-029254d29bb1
+- Gambie : le calculateur PAYE a été rapproché du tableau officiel GRA 2025 (publication utilisée dans la mise à jour du 5 décembre 2026), qui remplace dans la documentation de réalisation la référence historique au guide de 2018. Le profil reste en revue juridique ; toute modification postérieure à la publication 2025 doit être vérifiée. Source : https://www.gra.gm/download-file/2a69ec11-c633-11ef-b086-029254d29bb1
 
 
 ## Lot consolidé du 5 décembre 2026 — Nigeria, Liberia, Mauritanie et Cap-Vert
 - Nigeria : WHT par catégories et distinction temporelle 2026/2027 ajoutées. Les instruments signés le 30 novembre 2026 prennent effet le 1er janvier 2027 ; le calculateur applique seulement les mesures officiellement décrites par le ministère (seuil de ₦8 millions sous conditions, location d’aéronefs/navires à 2 %, services de certaines startups non-résidentes à 5 %). Les autres exemptions restent manuelles. Source : https://www.finance.gov.ng/post?slug=FEDERAL+GOVERNMENT+APPROVES
 - Liberia : calculateurs CIT et PIT ajoutés. CIT : taux généraux et sectoriels, comparaison au minimum brut de 2 % ; PIT : barème LRA, exonération de L$100 000 sur avantages en nature et mensualisation indicative. Sources : https://revenue.lra.gov.lr/wp-content/uploads/2026/09/What-To-Pay.pdf et https://www.lra.gov.lr/domestic-tax/tax-education/
 - Mauritanie : retenues partielles ajoutées sur prestations non-résidentes (15 %, CGI art. 133) et marchés publics (3 %, art. 134). Source : https://impots.gov.mr/DGI/files/Mauritanie-CGI-2020-francais.pdf
-- Cap-Vert : module IVA raccordé, taux standard 15 % et exportations éligibles à 0 %, sous réserve de qualification ; régime REMPE, exonérations, droit à déduction et IRPS restent à développer. Source : https://www.mf.gov.cv/web/dnre/dire%C3%A7%C3%A3o-geral-das-contribui%C3%A7%C3%B5es-e-impostos
-- Ces ajouts ne ferment pas la phase : Guinée-Bissau demeure sans calculateur IS/IR/WHT, Sierra Leone sans PAYE/PIT complet, et plusieurs pays nécessitent encore calendriers, minima, exonérations, conventions et régimes sectoriels.
+- Cap-Vert : modules IVA, IRPS, PAYE catégorie A et retenues DPR raccordés. Le régime REMPE, les exonérations, le droit à déduction et certaines conditions d’éligibilité restent à approfondir. Source : https://www.mf.gov.cv/web/dnre/dire%C3%A7%C3%A3o-geral-das-contribui%C3%A7%C3%B5es-e-impostos
+- Les modules de Guinée-Bissau (contribution industrielle, Imposto Profissional et ACI) et le PAYE de Sierra Leone sont désormais raccordés sous revue. Ils ne doivent pas être confondus avec une couverture complète : les annexes et exonérations de Guinée-Bissau, le PIT hors revenus d’emploi et les catégories supplémentaires de retenues en Sierra Leone, ainsi que les calendriers, minimums, conventions et régimes sectoriels de plusieurs pays, restent à consolider.
 
 
 ### Guinée-Bissau — extension juridique et calculateurs

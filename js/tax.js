@@ -226,6 +226,12 @@ document.querySelectorAll("[data-tax-section]").forEach(b=>b.addEventListener("c
   ws().lastCalculations.LR_GST=r;saveNow();const fmt=n=>new Intl.NumberFormat("en-LR",{style:"currency",currency:"LRD",maximumFractionDigits:2}).format(Number(n||0));
   out.innerHTML='<h3>GST : '+fmt(r.taxAmount)+'</h3><p>Taux : '+r.rate+' % · Total : '+fmt(r.totalAmount)+'</p><ul>'+r.warnings.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul><p class="muted">'+esc(r.legalReference)+' — '+esc(r.disclaimer)+'</p>';
  });
+ document.getElementById("cape-verde-vat-form")?.addEventListener("submit",e=>{
+  e.preventDefault();const r=calculateCapeVerdeVAT({taxableAmount:Number(document.getElementById("cape-verde-vat-base").value),category:document.getElementById("cape-verde-vat-category").value}),out=document.getElementById("cape-verde-vat-result");
+  if(!r.ok){out.innerHTML='<p class="error">'+esc(r.errors.join(" "))+'</p>';return;}
+  ws().lastCalculations.CV_VAT=r;saveNow();const fmt=n=>new Intl.NumberFormat("pt-PT",{style:"currency",currency:"CVE"}).format(Number(n||0));
+  out.innerHTML='<h3>IVA calculé : '+fmt(r.taxAmount)+'</h3><p>Taux : '+r.rate+' % · Total : '+fmt(r.totalAmount)+'</p><ul>'+r.warnings.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul><p class="muted">'+esc(r.legalReference)+' — '+esc(r.disclaimer)+'</p>';
+ });
  document.getElementById("country-tax-wht-form")?.addEventListener("submit",e=>{
   e.preventDefault();const code=String(store.settings.taxCountry||"").toUpperCase(),args={ruleCode:document.getElementById("country-tax-category").value,baseAmount:Number(document.getElementById("country-tax-base").value),date:document.getElementById("country-tax-date").value};
   const r=code==="GH"?calculateGhanaWithholding(args):code==="GM"?calculateGambiaWithholding(args):code==="GN"?calculateGuineaWithholding({...args,category:args.ruleCode}):code==="TD"?calculateChadWithholding(args):code==="TG"?calculateTogoWithholding(args):code==="LR"?calculateLiberiaWithholding(args):code==="SL"?calculateSierraLeoneWithholding(args):code==="MR"?calculateMauritaniaWithholding(args):code==="NG"?calculateNigeriaWithholding({...args,monthlySupplierTotal:Number(document.getElementById("country-tax-monthly-total")?.value||0),supplierHasTIN:!!document.getElementById("country-tax-tin")?.checked,supplierIsSmallCompany:!!document.getElementById("country-tax-small-company")?.checked,nonResidentStartup:!!document.getElementById("country-tax-startup")?.checked}):null,out=document.getElementById("country-tax-wht-result");

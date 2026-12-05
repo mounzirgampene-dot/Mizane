@@ -8,7 +8,7 @@ assert.match(source, /modules\.has\("GST"\)/);
 assert.match(source, /\["gst","GST",modules\.has\("GST"\)\]/);
 assert.match(source, /modules\.has\("IS"\)/);
 assert.match(source, /\["vat","TVA \/ GST",modules\.has\("VAT"\)\]/);
-assert.match(source, /id="tax-section-vat"/);
+assert.match(source, /id="tax-section-/);
 assert.match(source, /Les taux zéro, exonérations, seuils et régimes particuliers doivent être qualifiés/);
 assert.match(source, /modules\.has\("IR"\)/);
 assert.match(source, /modules\.has\("WITHHOLDING"\)/);

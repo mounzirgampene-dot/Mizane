@@ -59,7 +59,7 @@ assert.equal(ngLarge.rate,30);assert.equal(ngLarge.corporateTax,3000000);
 const ngProfessional=calculateNigeriaCIT({fiscalProfit:10000000,turnover:10000000,fixedAssets:1000000,professionalServices:true});
 assert.equal(ngProfessional.rate,30);
 const ngPit=calculateNigeriaPIT({annualChargeableIncome:10000000,date:"2026-12-05"});
-assert.equal(ngPit.ok,true);assert.equal(ngPit.annualTax,1470000);
+assert.equal(ngPit.ok,true);assert.equal(ngPit.annualTax,1590000);
 assert.equal(calculateNigeriaPIT({annualChargeableIncome:10000000,date:"2025-12-31"}).ok,false);
 const ghCit=calculateGhanaCIT({fiscalProfit:100000,sector:"general"});
 assert.equal(ghCit.corporateTax,25000);

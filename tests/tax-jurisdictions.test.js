@@ -131,7 +131,8 @@ assert.equal(getTaxCountryProfile("LR").taxFacts.find(x=>x.taxType==="IS").value
 const liberia=getTaxCountryProfile("LR");
 assert.equal(liberia.currency,"LRD");
 assert.equal(liberia.status,"review_required");
-assert.deepEqual(liberia.calculationModules,["GST"]);
+assert.deepEqual(liberia.calculationModules,["GST","WITHHOLDING"]);
+assert.match(liberia.taxFacts.find(x=>x.taxType==="WITHHOLDING").value,/6 % à 20 %/);
 assert.equal(liberia.rules.length,3);
 assert.equal(liberia.taxFacts.find(x=>x.label==="GST — fournitures de biens taxables").value,"13 % ; exportations : 0 %");
 assert.equal(liberia.taxFacts.find(x=>x.label==="GST — prestations de services taxables").value,"13 %");

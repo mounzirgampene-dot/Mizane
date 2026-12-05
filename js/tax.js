@@ -38,6 +38,17 @@ function accountingResult(){
 function addMonths(date,n){const d=new Date(date+"T00:00:00Z");const day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+n);const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")+"-"+String(Math.min(day,last)).padStart(2,"0");}
 const tabs=[["overview","Vue générale"],["is","IS"],["ir","IR"],["wht","Retenues à la source"],["declarations","Déclarations"],["recon","Rapprochement"]];
 function nav(){return '<nav class="row wrap">'+tabs.map(([k,v])=>'<button type="button" data-tab="'+k+'" class="'+(tab===k?"":"secondary")+'">'+v+'</button>').join("")+'</nav>';}
+function internationalNav(profile){
+ const modules=new Set(profile.calculationModules||[]);
+ const supported=[["overview","Vue générale",true],["is","IS",modules.has("IS")],["ir","IR",modules.has("IR")],["wht","Retenues à la source",modules.has("WITHHOLDING")],["declarations","Déclarations",modules.has("DECLARATIONS")],["recon","Rapprochement",modules.has("RECONCILIATION")]];
+ return '<nav class="row wrap tax-country-nav" aria-label="Rubriques fiscales">'+supported.map(([key,label,enabled])=>'<button type="button" data-tax-section="'+key+'" class="secondary" '+(enabled?'':'disabled aria-disabled="true" title="Module non activé pour cette juridiction"')+'>'+label+'</button>').join("")+'</nav>';
+}
+function internationalDashboard(profile){
+ const w=ws(),open=w.declarations.filter(x=>!["filed","paid"].includes(x.status)).length;
+ const total=w.withholdingRecords.filter(x=>!x.countryCode||x.countryCode===profile.countryCode).reduce((sum,x)=>sum+Number(x.taxAmount||0),0);
+ const amount=new Intl.NumberFormat("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2}).format(total)+(profile.currency?" "+profile.currency:"");
+ return '<section class="grid cols-3 tax-country-kpis"><article class="card kpi"><div class="label">Déclarations à suivre</div><div class="value">'+open+'</div></article><article class="card kpi"><div class="label">Retenues calculées</div><div class="value">'+amount+'</div></article><article class="card kpi"><div class="label">Écritures comptables</div><div class="value">'+(store.entries||[]).length+'</div></article></section>';
+}
 function overview(profile,vat){
  const w=ws(),open=w.declarations.filter(x=>!["filed","paid"].includes(x.status)).length,total=w.withholdingRecords.reduce((s,x)=>s+Number(x.taxAmount||0),0);
   const vatSummary=vat.ok?Object.entries(vat.byCurrency).map(([currency,item])=>currency+" : "+fmt(item.netVatPayable)).join(" · ")||"Aucune donnée TVA":"Indisponible";
@@ -127,6 +138,7 @@ async function refreshCloudTaxEvidence(){
 }
 function bind(){
  document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.tab;viewTax();}));
+document.querySelectorAll("[data-tax-section]").forEach(b=>b.addEventListener("click",()=>{const target=document.getElementById("tax-section-"+b.dataset.taxSection);if(target)target.scrollIntoView({behavior:"smooth",block:"start"});}));
  document.getElementById("tax-country")?.addEventListener("change",e=>{store.settings.taxCountry=e.target.value;saveNow();viewTax();});
 
  const xof=n=>new Intl.NumberFormat("fr-FR",{style:"currency",currency:"XOF",maximumFractionDigits:0}).format(Number(n||0));
@@ -227,6 +239,6 @@ export function viewTax(){
  const vat=buildVatReport({countryCode:code,startDate:start(),endDate:end(),salesDocuments:store.billing?.documents||[],purchaseDocuments:store.billing?.purchases?.documents||[]});
  const content=code==="MA"?(tab==="overview"?overview(profile,vat):tab==="is"?isPanel():tab==="ir"?irPanel():tab==="wht"?whtPanel():tab==="declarations"?declarationsPanel():reconPanel()):internationalOverview(profile,vat);
  const options=[["MA","Maroc"],["FR","France métropolitaine"],["BE","Belgique"],["SN","Sénégal"],["CI","Côte d’Ivoire"],["BJ","Bénin"],["BF","Burkina Faso"],["ML","Mali"],["GH","Ghana"],["NG","Nigeria"],["TG","Togo"],["NE","Niger — en recherche"],["GN","Guinée — en recherche"],["GW","Guinée-Bissau — en recherche"],["SL","Sierra Leone"],["LR","Liberia — validation requise"],["GM","Gambie"],["CV","Cap-Vert"],["MR","Mauritanie"],["CM","Cameroun"],["GA","Gabon"],["TD","Tchad"],["CG","Congo-Brazzaville — en recherche"],["CD","RDC"],["GQ","Guinée équatoriale"],["CF","Centrafrique — en recherche"]];
- $app.innerHTML='<h1>Fiscalité — moteur international</h1><section class="card"><label for="tax-country">Juridiction fiscale</label><select id="tax-country">'+options.map(([key,label])=>'<option value="'+key+'" '+(code===key?"selected":"")+'>'+label+'</option>').join("")+'</select><p class="muted">'+esc(profile.countryName)+' · '+(profile.status==="active"?(profile.calculationModules.includes("VAT")?"TVA/GST activée":"Référentiel partiel — calculateur non activé"):profile.status==="review_required"?"Informations publiées — validation juridique requise":"Référentiel en cours de constitution")+'</p></section>'+(code==="MA"?nav():"")+content+'<section class="card"><p class="muted">Préparation et contrôle uniquement : aucun dépôt officiel, paiement, écriture comptable ou clôture automatique.</p></section>';
+ $app.innerHTML='<h1>Fiscalité — moteur international</h1><section class="card"><label for="tax-country">Juridiction fiscale</label><select id="tax-country">'+options.map(([key,label])=>'<option value="'+key+'" '+(code===key?"selected":"")+'>'+label+'</option>').join("")+'</select><p class="muted">'+esc(profile.countryName)+' · '+(profile.status==="active"?(profile.calculationModules.includes("VAT")?"TVA/GST activée":"Référentiel partiel — calculateur non activé"):profile.status==="review_required"?"Informations publiées — validation juridique requise":"Référentiel en cours de constitution")+'</p></section>'+(code==="MA"?nav():internationalNav(profile)+internationalDashboard(profile))+content+'<section class="card"><p class="muted">Préparation et contrôle uniquement : aucun dépôt officiel, paiement, écriture comptable ou clôture automatique.</p></section>';
  bind();
 }

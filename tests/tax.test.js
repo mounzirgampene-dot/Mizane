@@ -48,4 +48,16 @@ assert.deepEqual(purchaseDocuments, beforePurchases);
 assert.equal(buildVatReport({ countryCode: "MA", startDate: "2026-02-30", endDate: "2026-03-01" }).ok, false);
 assert.equal(buildVatReport({ countryCode: "FR", startDate: "2026-02-01", endDate: "2026-02-28" }).ok, true);
 
+
+const gwRules=getActiveTaxRules("GW","VAT","2026-12-05");
+assert.deepEqual(gwRules.map(x=>x.rate),[19,10,0]);
+assert.equal(calculateTaxLine({countryCode:"GW",taxType:"VAT",taxCode:"GW_VAT_10",date:"2026-12-05",baseAmount:1000}).ok,false);
+const gwReduced=calculateTaxLine({countryCode:"GW",taxType:"VAT",taxCode:"GW_VAT_10",date:"2026-12-05",baseAmount:1000,eligibilityConfirmed:true});
+assert.equal(gwReduced.ok,true);assert.equal(gwReduced.taxAmount,100);assert.equal(gwReduced.reviewRequired,true);
+const gwReport=buildVatReport({countryCode:"GW",startDate:"2026-12-01",endDate:"2026-12-31"});
+assert.equal(gwReport.ok,true);assert.equal(gwReport.warnings[0].code,"legal_review_required");
+const lrGoods=calculateTaxLine({countryCode:"LR",taxType:"GST",taxCode:"LR_GST_GOODS_13",date:"2026-12-05",baseAmount:1000});
+assert.equal(lrGoods.ok,true);assert.equal(lrGoods.taxAmount,130);
+assert.equal(validateTaxRule({code:"LR_GST_TEST",countryCode:"LR",taxType:"GST",rate:13,validFrom:"2026-01-01",label:"GST"}).ok,true);
+
 console.log("Lot 22 — tests du moteur fiscal : OK");

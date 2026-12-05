@@ -2,7 +2,7 @@ import "./african-tax-calculators.test.js";
 import "./regional-african-tax-calculators.test.js";
 import "./foreign-tax-calculators.test.js";
 import { strict as assert } from "node:assert";
-import { getTaxCountryProfile, getActiveTaxRules, calculateTaxLine, buildVatReport } from "../js/tax-core.js";
+import { getTaxCountryProfile, getActiveTaxRules, calculateTaxLine, buildVatReport, validateTaxRule } from "../js/tax-core.js";
 import { getCountry } from "../js/countries.js";
 const expected={FR:{currency:"EUR",rates:[20,10,5.5,2.1]},BE:{currency:"EUR",rates:[21,12,6]},SN:{currency:"XOF",rates:[18]},CI:{currency:"XOF",rates:[18,9]},BJ:{currency:"XOF",rates:[18]},BF:{currency:"XOF",rates:[18,10]},ML:{currency:"XOF",rates:[18,5,0]},GH:{currency:"GHS",rates:[15]},NG:{currency:"NGN",rates:[7.5]},TG:{currency:"XOF",rates:[18]},SL:{currency:"SLE",rates:[15]},GM:{currency:"GMD",rates:[15]},CV:{currency:"CVE",rates:[15,0]},GW:{currency:"XOF",rates:[19,10,0]},LR:{currency:"LRD",rates:[]},GN:{currency:"GNF",rates:[18,0]},CM:{currency:"XAF",rates:[19.25,0]},GA:{currency:"XAF",rates:[18,10,5,0]},TD:{currency:"XAF",rates:[19.25,9.9,0]},CD:{currency:"CDF",rates:[16,5,1,8,0]},GQ:{currency:"XAF",rates:[15,5,0]},MR:{currency:"MRU",rates:[16,0]},NE:{currency:"XOF",rates:[19]}};
 for(const [code,spec] of Object.entries(expected)){
@@ -10,10 +10,11 @@ for(const [code,spec] of Object.entries(expected)){
  assert.equal(p.status,["NE","TG","GN","GW","LR","ML","CV","GM","SL","MR","NG"].includes(code)?"review_required":"active",code);
  assert.equal(p.currency,spec.currency,code);
  assert.deepEqual(p.rules.filter(x=>x.taxType==="VAT").map(x=>x.rate),spec.rates,code);
- const expectedModules={FR:["VAT","IS","IR","WITHHOLDING"],BE:["VAT","IS","IR","WITHHOLDING"],SN:["VAT","IS","IR","WITHHOLDING"],CI:["VAT","IS","IR","WITHHOLDING"],BJ:["VAT","IS","IR","WITHHOLDING"],BF:["VAT","IS","IR","WITHHOLDING"],ML:["VAT","IS","IR","WITHHOLDING"],GH:["VAT","IS","IR","WITHHOLDING"],NG:["VAT","IS","IR","WITHHOLDING"],TG:["VAT","IS","IR","WITHHOLDING"],SL:["VAT","IS","IR","WITHHOLDING"],GM:["VAT","IS","WITHHOLDING","IR"],CV:["VAT","IS","IR","WITHHOLDING"],GW:["VAT","IS","IR","WITHHOLDING"],LR:["GST","WITHHOLDING","IS","IR"],GN:["VAT","IS","WITHHOLDING","PAYROLL"],CM:["VAT"],GA:["VAT"],TD:["VAT","IS","IR","WITHHOLDING"],CD:["VAT"],GQ:["VAT"],MR:["VAT","IS","IR","PAYROLL","WITHHOLDING"],NE:["VAT","IS","WITHHOLDING"]};
+ const expectedModules={FR:["VAT","IS","IR","WITHHOLDING"],BE:["VAT","IS","IR","WITHHOLDING"],SN:["VAT","IS","IR","WITHHOLDING"],CI:["VAT","IS","IR","WITHHOLDING"],BJ:["VAT","IS","IR","WITHHOLDING"],BF:["VAT","IS","IR","WITHHOLDING"],ML:["VAT","IS","IR","WITHHOLDING"],GH:["VAT","IS","IR","WITHHOLDING","OTHER"],NG:["VAT","IS","IR","WITHHOLDING"],TG:["VAT","IS","IR","WITHHOLDING"],SL:["VAT","IS","IR","WITHHOLDING"],GM:["VAT","IS","WITHHOLDING","IR"],CV:["VAT","IS","IR","WITHHOLDING"],GW:["VAT","IS","IR","WITHHOLDING"],LR:["GST","WITHHOLDING","IS","IR"],GN:["VAT","IS","WITHHOLDING","PAYROLL"],CM:["VAT"],GA:["VAT"],TD:["VAT","IS","IR","WITHHOLDING"],CD:["VAT"],GQ:["VAT"],MR:["VAT","IS","IR","PAYROLL","WITHHOLDING"],NE:["VAT","IS","WITHHOLDING"]};
  assert.deepEqual(p.calculationModules,expectedModules[code],code+" : modules réellement exposés par l’interface");
  assert.ok(p.legalSources.length>=2,code+" : sources officielles");
  assert.ok(p.rules.every(x=>x.legalReference&&x.validFrom),code+" : références et dates");
+ assert.equal(p.rules.some(x=>x.taxType==="PAYROLL"),false,code+" : la paie reste un module distinct du moteur de règles fiscales");
  assert.deepEqual(getActiveTaxRules(code,"IS","2026-11-25"),[],code+" : règles IS détaillées non activées dans le moteur de lignes");
 }
 
@@ -107,6 +108,18 @@ assert.equal(getTaxCountryProfile("BF").status,"active");
 assert.equal(getTaxCountryProfile("ML").status,"review_required");
 assert.equal(getTaxCountryProfile("ML").calculationModules.includes("VAT"),true);
 assert.equal(getTaxCountryProfile("ZZ").status,"not_configured");
+assert.deepEqual(getActiveTaxRules("GH","OTHER","2025-12-31"),[]);
+assert.deepEqual(getActiveTaxRules("GH","OTHER","2026-01-01").map(x=>x.rate),[2.5,2.5]);
+const ghVat=calculateTaxLine({countryCode:"GH",taxCode:"GH_VAT_15",baseAmount:100,date:"2026-01-01"});
+const ghNhil=calculateTaxLine({countryCode:"GH",taxType:"OTHER",taxCode:"GH_NHIL_2_5",baseAmount:100,date:"2026-01-01"});
+const ghGetfund=calculateTaxLine({countryCode:"GH",taxType:"OTHER",taxCode:"GH_GETFUND_2_5",baseAmount:100,date:"2026-01-01"});
+assert.equal(ghVat.taxAmount,15);
+assert.equal(ghNhil.taxAmount,2.5);
+assert.equal(ghGetfund.taxAmount,2.5);
+assert.equal(ghVat.totalAmount+ghNhil.taxAmount+ghGetfund.taxAmount,120);
+const payrollRuleProbe=validateTaxRule({code:"SN_PAYROLL_PROBE",countryCode:"SN",taxType:"PAYROLL",rate:3,label:"Probe paie",validFrom:"2026-01-01"});
+assert.equal(payrollRuleProbe.ok,false);
+assert.match(payrollRuleProbe.errors.join(" "),/Type d'impôt invalide/);
 for(const code of ["CG","CF"]){const p=getTaxCountryProfile(code);assert.ok(["review_required","research_required"].includes(p.status),code+" : pays non activé sans validation juridique");assert.deepEqual(p.calculationModules,[],code+" : aucun calculateur activé");assert.deepEqual(p.rules,[],code+" : aucune règle exploitable sans consolidation");assert.ok(p.legalSources.length>=2,code+" : références documentaires");}
 assert.equal(getTaxCountryProfile("NE").taxFacts.find(x=>x.taxType==="VAT").value,"19 %");
 assert.equal(getTaxCountryProfile("NE").taxFacts.find(x=>x.taxType==="IS").value,"30 %");
@@ -146,10 +159,14 @@ assert.equal(getActiveTaxRules("LR","GST","2026-11-25").length,3);
 assert.match(getTaxCountryProfile("LR").taxFacts.find(x=>x.taxType==="WITHHOLDING").value,/6 % à 20 %/);
 assert.equal(calculateTaxLine({countryCode:"LR",taxType:"GST",taxCode:"LR_GST_GOODS_13",baseAmount:100,date:"2026-11-25"}).taxAmount,13);
 assert.equal(getTaxCountryProfile("MR").taxFacts.length,10);
+assert.equal(getTaxCountryProfile("CV").taxFacts.find(x=>x.label.includes("IRPC")).value,"20 % depuis le 1er janvier 2026");
+assert.match(getTaxCountryProfile("CV").taxFacts.find(x=>x.label.includes("IRPC")).legalReference,/Lei n.º 69\/X\/2025, art. 29/);
 assert.equal(getTaxCountryProfile("GM").taxFacts.length,4);
 assert.equal(calculateTaxLine({countryCode:"NE",taxCode:"NE_VAT_19",baseAmount:100,date:"2026-01-01"}).reviewRequired,true);
 assert.equal(calculateTaxLine({countryCode:"GW",taxCode:"GW_VAT_19",baseAmount:100,date:"2026-01-01"}).reviewRequired,true);
-assert.equal(getTaxCountryProfile("GH").taxFacts.find(x=>x.label.includes("NHIL"))?.value,undefined);
+assert.equal(getTaxCountryProfile("GH").taxFacts.find(x=>x.label.includes("NHIL"))?.value,"2,5 % de la base taxable");
+assert.equal(getTaxCountryProfile("GH").taxFacts.find(x=>x.label.includes("GETFund"))?.value,"2,5 % de la base taxable");
+assert.equal(getTaxCountryProfile("GH").calculationModules.includes("OTHER"),true);
 assert.equal(getTaxCountryProfile("NG").taxFacts.find(x=>x.taxType==="IS").value,"0 % petite société éligible ; 30 % autres sociétés");
 assert.equal(getTaxCountryProfile("SL").taxFacts.find(x=>x.taxType==="IS").value,"30 %");
 assert.equal(calculateTaxLine({countryCode:"NG",taxCode:"NG_VAT_7_5",baseAmount:100,date:"2026-01-01"}).taxAmount,7.5);

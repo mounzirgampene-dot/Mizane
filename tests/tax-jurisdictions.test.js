@@ -10,7 +10,7 @@ for(const [code,spec] of Object.entries(expected)){
  assert.equal(p.status,["NE","TG","GN","GW","LR","ML"].includes(code)?"review_required":"active",code);
  assert.equal(p.currency,spec.currency,code);
  assert.deepEqual(p.rules.filter(x=>x.taxType==="VAT").map(x=>x.rate),spec.rates,code);
- const expectedModules={FR:["VAT","IS","IR","WITHHOLDING"],BE:["VAT","IS","IR","WITHHOLDING"],SN:["VAT","IS","IR","WITHHOLDING"],CI:["VAT","IS","IR","WITHHOLDING"],BJ:["VAT","IS","IR","WITHHOLDING"],BF:["VAT","IS","IR","WITHHOLDING"],ML:["IS","IR"],GH:["VAT","IS","IR","WITHHOLDING"],NG:["VAT","IS","IR"],TG:["VAT","IS"],SL:["VAT","IS"],GM:["VAT","IS","WITHHOLDING"],CV:["IS"],GW:["VAT"],LR:["GST"],GN:["IS","WITHHOLDING"],CM:["VAT"],GA:["VAT"],TD:["VAT","IS"],CD:["VAT"],GQ:["VAT"],MR:["VAT","IS"],NE:["VAT","IS","WITHHOLDING"]};
+ const expectedModules={FR:["VAT","IS","IR","WITHHOLDING"],BE:["VAT","IS","IR","WITHHOLDING"],SN:["VAT","IS","IR","WITHHOLDING"],CI:["VAT","IS","IR","WITHHOLDING"],BJ:["VAT","IS","IR","WITHHOLDING"],BF:["VAT","IS","IR","WITHHOLDING"],ML:["IS","IR"],GH:["VAT","IS","IR","WITHHOLDING"],NG:["VAT","IS","IR"],TG:["VAT","IS"],SL:["VAT","IS"],GM:["VAT","IS","WITHHOLDING"],CV:["IS"],GW:["VAT"],LR:["GST"],GN:["IS","WITHHOLDING"],CM:["VAT"],GA:["VAT"],TD:["VAT","IS","IR","WITHHOLDING"],CD:["VAT"],GQ:["VAT"],MR:["VAT","IS"],NE:["VAT","IS","WITHHOLDING"]};
  assert.deepEqual(p.calculationModules,expectedModules[code],code+" : modules réellement exposés par l’interface");
  assert.ok(p.legalSources.length>=2,code+" : sources officielles");
  assert.ok(p.rules.every(x=>x.legalReference&&x.validFrom),code+" : références et dates");

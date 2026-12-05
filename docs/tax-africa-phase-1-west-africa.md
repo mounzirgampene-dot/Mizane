@@ -88,7 +88,7 @@ La phase Ouest ne sera déclarée complète que lorsque les 15 pays de la CEDEAO
 | Gambie | VAT, Corporation Tax, retenues contractuelles | PAYE/PIT raccordé selon le barème du CGI 2019 ; retenues sur loyers, intérêts/dividendes, services, contrats et redevances minières intégrées depuis le tableau LRA ; rapprochement légal 2026 requis |
 | Ghana | VAT, CIT, PAYE, WHT | PAYE nouveau barème à compter du 1er septembre 2026 ; SSNIT, reliefs et avantages exclus |
 | Guinée | IS, retenues | Profil en revue ; TVA et paie non activées avant consolidation des textes financiers 2026 |
-| Guinée-Bissau | IVA | 19 % normal, 10 % limité aux opérations de l’annexe I, 0 % exportations ; annexe I à consolider, profil en revue |
+| Guinée-Bissau | IVA, Contribuição Industrial, Imposto Profissional, ACI | IVA 19 % normal, 10 % annexe I, 0 % exportations ; CI 25 % et paiement spécial 1 % du CA antérieur sous conditions ; Imposto Profissional 1–24 % salariés et barème distinct indépendants ; ACI 3–10 % selon opération. Profil en revue ; annexes IVA et régimes restent à vérifier |
 | Liberia | GST, retenues, CIT et PIT | GST 13 % biens/services hors télécommunications ; CIT 25 % général, 30 % mines/pétrole, 15 % riz avec minimum brut 2 % ; PIT progressif et exonération de L$100 000 sur avantages en nature ; WHT à rapprocher de la loi amendée 2026 |
 | Mali | IS / IBIC, ITS annuel et retenue mensuelle indicative | Réduction familiale et allègement de deux points modélisés ; profil en revue car le barème consulté est issu de la loi n°2016-10 et doit être rapproché des textes postérieurs |
 | Mauritanie | TVA, IS, ITS, retenues partielles | ITS mensuel, IS selon régime et retenues CGI art. 133 (15 % non-résident) et art. 134 (3 % paiements de l’État) ; revue de la LF 2026 et des conventions requise |
@@ -131,3 +131,7 @@ La phase 1 n’est pas déclarée complète à ce stade. Restent notamment à d�
 - Mauritanie : retenues partielles ajoutées sur prestations non-résidentes (15 %, CGI art. 133) et marchés publics (3 %, art. 134). Source : https://impots.gov.mr/DGI/files/Mauritanie-CGI-2020-francais.pdf
 - Cap-Vert : module IVA raccordé, taux standard 15 % et exportations éligibles à 0 %, sous réserve de qualification ; régime REMPE, exonérations, droit à déduction et IRPS restent à développer. Source : https://www.mf.gov.cv/web/dnre/dire%C3%A7%C3%A3o-geral-das-contribui%C3%A7%C3%B5es-e-impostos
 - Ces ajouts ne ferment pas la phase : Guinée-Bissau demeure sans calculateur IS/IR/WHT, Sierra Leone sans PAYE/PIT complet, et plusieurs pays nécessitent encore calendriers, minima, exonérations, conventions et régimes sectoriels.
+
+
+### Guinée-Bissau — extension juridique et calculateurs
+La Lei n.º 8/2020 (Boletim Oficial n°40, 30 septembre 2020) permet d’activer des calculs supplémentaires sous revue : contribution industrielle à 25 % et paiement spécial par compte (1 % du chiffre d’affaires précédent, plancher 500 000 XOF et plafond 300 000 000 XOF lorsque le résultat déclaré est inférieur à 1,5 % du volume d’affaires) ; Imposto Profissional mensuel avec barème salarié de 1 % à 24 % et abattements, ainsi qu’un barème distinct pour indépendants ; ACI de 3 % à 10 % selon l’opération. Sources officielles : https://alfandegas.mef.gw/legislacao/lei-8-2020-orcamento-geral-do-estado/ et https://kontaktu.mef.gw/legislation?sel_comm_tag=Ato+Normativo.

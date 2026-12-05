@@ -1,5 +1,6 @@
 // MIZANE — Espace de conformité fiscale international, premier pays opérationnel : Maroc.
 import { store, $app, esc, saveNow, toast } from "./state.js";
+import { COUNTRIES } from "./countries.js";
 import { accountType } from "./accounting.js";
 import { buildVatReport, getTaxCountryProfile } from "./tax-core.js";
 import { calculateFranceIS, calculateFranceIR, calculateBelgiumIS, calculateBelgiumIR, calculateForeignWithholding } from "./foreign-tax-calculators.js";
@@ -19,6 +20,7 @@ async function uploadCloudTaxEvidence(args){if(!localStorage.getItem(ACTIVE_COMP
 async function downloadCloudTaxEvidence(id){return (await taxCloudApi()).downloadCloudTaxEvidence(id);}
 async function verifyCloudTaxEvidence(id){return (await taxCloudApi()).verifyCloudTaxEvidence(id);}
 async function deleteCloudTaxEvidence(id){return (await taxCloudApi()).deleteCloudTaxEvidence(id);}
+const taxCountryLabel=code=>{const country=COUNTRIES.find(item=>item.code===String(code||"").toUpperCase());return country?`${country.name} (${country.code})`:String(code||"");};
 const today=()=>new Date().toISOString().slice(0,10);
 const year=()=>Number(today().slice(0,4));
 const start=()=>store.settings.exerciceStart||year()+"-01-01";
@@ -139,7 +141,7 @@ async function refreshCloudTaxEvidence(){
 function bind(){
  document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{tab=b.dataset.tab;viewTax();}));
 document.querySelectorAll("[data-tax-section]").forEach(b=>b.addEventListener("click",()=>{const target=document.getElementById("tax-section-"+b.dataset.taxSection);if(target)target.scrollIntoView({behavior:"smooth",block:"start"});}));
- document.getElementById("tax-country")?.addEventListener("change",e=>{store.settings.taxCountry=e.target.value;saveNow();viewTax();});
+ document.getElementById("tax-country-search")?.addEventListener("change",e=>{const value=String(e.target.value||"").trim();const match=value.match(/\(([A-Z]{2})\)$/);const country=match&&COUNTRIES.find(item=>item.code===match[1]);if(!country){toast("Choisissez un pays dans les suggestions.");e.target.value=taxCountryLabel(store.settings.taxCountry||"MA");return;}store.settings.taxCountry=country.code;saveNow();viewTax();});
 
  const xof=n=>new Intl.NumberFormat("fr-FR",{style:"currency",currency:"XOF",maximumFractionDigits:0}).format(Number(n||0));
  document.getElementById("regional-is-form")?.addEventListener("submit",e=>{
@@ -238,7 +240,8 @@ export function viewTax(){
  if(code!=="MA"&&tab!=="overview")tab="overview";
  const vat=buildVatReport({countryCode:code,startDate:start(),endDate:end(),salesDocuments:store.billing?.documents||[],purchaseDocuments:store.billing?.purchases?.documents||[]});
  const content=code==="MA"?(tab==="overview"?overview(profile,vat):tab==="is"?isPanel():tab==="ir"?irPanel():tab==="wht"?whtPanel():tab==="declarations"?declarationsPanel():reconPanel()):internationalOverview(profile,vat);
- const options=[["MA","Maroc"],["FR","France métropolitaine"],["BE","Belgique"],["SN","Sénégal"],["CI","Côte d’Ivoire"],["BJ","Bénin"],["BF","Burkina Faso"],["ML","Mali"],["GH","Ghana"],["NG","Nigeria"],["TG","Togo"],["NE","Niger — en recherche"],["GN","Guinée — en recherche"],["GW","Guinée-Bissau — en recherche"],["SL","Sierra Leone"],["LR","Liberia — validation requise"],["GM","Gambie"],["CV","Cap-Vert"],["MR","Mauritanie"],["CM","Cameroun"],["GA","Gabon"],["TD","Tchad"],["CG","Congo-Brazzaville — en recherche"],["CD","RDC"],["GQ","Guinée équatoriale"],["CF","Centrafrique — en recherche"]];
+ const countryOptions=COUNTRIES.filter(country=>country.code!=="OTHER").map(country=>`<option value="${esc(country.name)} (${country.code})"></option>`).join("");
+ const selectedCountry=COUNTRIES.find(country=>country.code===code);
  $app.innerHTML='<h1>Fiscalité — moteur international</h1><section class="card"><label for="tax-country">Juridiction fiscale</label><select id="tax-country">'+options.map(([key,label])=>'<option value="'+key+'" '+(code===key?"selected":"")+'>'+label+'</option>').join("")+'</select><p class="muted">'+esc(profile.countryName)+' · '+(profile.status==="active"?(profile.calculationModules.includes("VAT")?"TVA/GST activée":"Référentiel partiel — calculateur non activé"):profile.status==="review_required"?"Informations publiées — validation juridique requise":"Référentiel en cours de constitution")+'</p></section>'+(code==="MA"?nav():internationalNav(profile)+internationalDashboard(profile))+content+'<section class="card"><p class="muted">Préparation et contrôle uniquement : aucun dépôt officiel, paiement, écriture comptable ou clôture automatique.</p></section>';
  bind();
 }

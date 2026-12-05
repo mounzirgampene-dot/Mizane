@@ -20,6 +20,24 @@ assert.match(source, /id="tax-section-is"/);
 assert.match(source, /id="tax-section-ir"/);
 assert.match(source, /id="tax-section-wht"/);
 assert.match(source, /internationalNav\(profile\)\+internationalDashboard\(profile\)/);
+
+assert.match(source, /calculateNigeriaCIT/);
+assert.match(source, /calculateNigeriaPIT/);
+assert.match(source, /calculateGhanaCIT/);
+assert.match(source, /calculateGhanaWithholding/);
+assert.match(source, /calculateGambiaCIT/);
+assert.match(source, /calculateGambiaWithholding/);
+assert.match(source, /calculateMauritaniaCIT/);
+assert.match(source, /calculateGuineaIS/);
+assert.match(source, /calculateGuineaWithholding/);
+assert.match(source, /calculateChadCIT/);
+assert.match(source, /calculateTogoIS/);
+assert.match(source, /calculateSierraLeoneCIT/);
+assert.match(source, /calculateCapeVerdeCIT/);
+assert.match(source, /country-tax-is-form/);
+assert.match(source, /country-tax-ir-form/);
+assert.match(source, /country-tax-wht-form/);
+
 console.log("Interface fiscale internationale : navigation commune et modules conditionnels OK");
 
 assert.match(source, /import \{ COUNTRIES \} from "\.\/countries\.js"/);

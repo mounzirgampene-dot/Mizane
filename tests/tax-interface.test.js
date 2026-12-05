@@ -3,7 +3,11 @@ import { readFileSync } from "node:fs";
 
 const source = readFileSync(new URL("../js/tax.js", import.meta.url), "utf8");
 assert.match(source, /function internationalNav\(profile\)/);
+assert.match(source, /modules\.has\("VAT"\)/);
 assert.match(source, /modules\.has\("IS"\)/);
+assert.match(source, /\["vat","TVA \/ GST",modules\.has\("VAT"\)\]/);
+assert.match(source, /id="tax-section-vat"/);
+assert.match(source, /TVA nette théorique issue des pièces de vente et d’achat/);
 assert.match(source, /modules\.has\("IR"\)/);
 assert.match(source, /modules\.has\("WITHHOLDING"\)/);
 assert.match(source, /modules\.has\("DECLARATIONS"\)/);

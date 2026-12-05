@@ -1,5 +1,5 @@
 import { strict as assert } from "node:assert";
-import { calculateRegionalIS, calculateRegionalWithholding, getRegionalWithholdingOptions, calculateGhanaPAYE, calculateNigeriaCIT, calculateNigeriaPIT, calculateGhanaCIT, calculateGhanaWithholding, getGhanaWithholdingOptions, calculateGambiaCIT, calculateGambiaWithholding, getGambiaWithholdingOptions, calculateMauritaniaCIT, calculateGuineaIS, calculateGuineaWithholding, calculateChadCIT, calculateTogoIS, calculateSierraLeoneCIT, calculateCapeVerdeCIT, calculateLiberiaGST, calculateRegionalPayrollTax, calculateMaliITS, calculateChadPIT, calculateChadWithholding, getChadWithholdingOptions } from "../js/regional-african-tax-calculators.js";
+import { calculateRegionalIS, calculateRegionalWithholding, getRegionalWithholdingOptions, calculateGhanaPAYE, calculateNigeriaCIT, calculateNigeriaPIT, calculateGhanaCIT, calculateGhanaWithholding, getGhanaWithholdingOptions, calculateGambiaCIT, calculateGambiaWithholding, getGambiaWithholdingOptions, calculateMauritaniaCIT, calculateGuineaIS, calculateGuineaWithholding, calculateChadCIT, calculateTogoIS, calculateSierraLeoneCIT, calculateCapeVerdeCIT, calculateLiberiaGST, calculateRegionalPayrollTax, calculateMaliITS, calculateChadPIT, calculateChadWithholding, getChadWithholdingOptions, calculateTogoPIT, calculateTogoWithholding, getTogoWithholdingOptions } from "../js/regional-african-tax-calculators.js";
 
 const bj=calculateRegionalIS({countryCode:"BJ",fiscalProfit:10000000,turnover:50000000,industry:"industrial"});
 assert.equal(bj.ok,true);
@@ -110,6 +110,13 @@ assert.equal(tdPit.annualTax,1321000);assert.equal(tdPit.monthlyWithholding,1100
 const tdWht=calculateChadWithholding({ruleCode:"TD_GOV_PROCUREMENT_4",baseAmount:100000,date:"2026-12-05"});
 assert.equal(tdWht.taxAmount,4000);assert.equal(getChadWithholdingOptions().length,6);
 assert.equal(calculateChadPIT({annualTaxableIncome:-1}).ok,false);
+const tgPit=calculateTogoPIT({annualNetEmploymentIncome:2000000,dependents:1});
+assert.equal(tgPit.taxableIncome,1880000);assert.equal(tgPit.annualTax,29400);assert.equal(tgPit.monthlyWithholding,2450);
+const tgWht=calculateTogoWithholding({ruleCode:"TG_DIVIDEND_CORP",baseAmount:100000,date:"2026-12-05"});
+assert.equal(tgWht.taxAmount,13000);assert.equal(getTogoWithholdingOptions().length,8);
+const tgListed=calculateTogoWithholding({ruleCode:"TG_DIVIDEND_LISTED_INDIV",baseAmount:100000,date:"2026-12-05"});
+assert.equal(tgListed.rate,3);assert.equal(tgListed.taxAmount,3000);
+assert.equal(calculateTogoPIT({annualNetEmploymentIncome:1000000,dependents:7}).ok,false);
 assert.equal(calculateNigeriaCIT({fiscalProfit:-1,turnover:1,fixedAssets:1}).ok,false);
 assert.equal(calculateMauritaniaCIT({fiscalProfit:1,turnover:1,regime:"bad"}).ok,false);
 

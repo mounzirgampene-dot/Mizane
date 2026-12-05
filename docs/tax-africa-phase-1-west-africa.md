@@ -83,7 +83,7 @@ La phase Ouest ne sera déclarée complète que lorsque les 15 pays de la CEDEAO
 |---|---|---|
 | Bénin | TVA, IS, ITS, retenues AIB | ITS mensuel simplifié ; ORTB, cas particuliers et réduction personnelle à traiter séparément |
 | Burkina Faso | TVA, IS, IUTS, retenues | IUTS avant réduction familiale ; contributions sociales et employeur exclues |
-| Cap-Vert | IVA, IRPC | IVA 15 % standard et 0 % exportations éligibles ; IRPC 21 % selon la loi 2024 mais FAQ DNRE encore à 25 % ; IRPS et retenues restent à développer ; profil en revue |
+| Cap-Vert | IVA, IRPC, IRPS, PAYE, retenues DPR | IVA 15 % standard et 0 % exportations éligibles ; IRPS progressif 16,5–27,5 % après minimum d’existence ; retenue salariale catégorie A par formule ; matrice DPR catégories B–E raccordée. IRPC reste en revue (divergence 21 %/25 %) ; régime REMPE et exonérations à vérifier |
 | Côte d’Ivoire | TVA, IS, ITS, retenues | Calculs simplifiés ; catégories de retenues distinctes et règles 2026 à valider |
 | Gambie | VAT, Corporation Tax, retenues contractuelles | PAYE/PIT raccordé selon le barème du CGI 2019 ; retenues sur loyers, intérêts/dividendes, services, contrats et redevances minières intégrées depuis le tableau LRA ; rapprochement légal 2026 requis |
 | Ghana | VAT, CIT, PAYE, WHT | PAYE nouveau barème à compter du 1er septembre 2026 ; SSNIT, reliefs et avantages exclus |
@@ -135,3 +135,7 @@ La phase 1 n’est pas déclarée complète à ce stade. Restent notamment à d�
 
 ### Guinée-Bissau — extension juridique et calculateurs
 La Lei n.º 8/2020 (Boletim Oficial n°40, 30 septembre 2020) permet d’activer des calculs supplémentaires sous revue : contribution industrielle à 25 % et paiement spécial par compte (1 % du chiffre d’affaires précédent, plancher 500 000 XOF et plafond 300 000 000 XOF lorsque le résultat déclaré est inférieur à 1,5 % du volume d’affaires) ; Imposto Profissional mensuel avec barème salarié de 1 % à 24 % et abattements, ainsi qu’un barème distinct pour indépendants ; ACI de 3 % à 10 % selon l’opération. Sources officielles : https://alfandegas.mef.gw/legislacao/lei-8-2020-orcamento-geral-do-estado/ et https://kontaktu.mef.gw/legislation?sel_comm_tag=Ato+Normativo.
+
+
+### Cap-Vert — IRPS, PAYE et retenues DPR
+Le module IRPS applique le minimum d’existence de 220 000 CVE puis le barème général de 16,5 %, 23,1 % et 27,5 %, avec une branche de 20 % pour les revenus de catégorie C exclusivement sous conditions. Le calculateur PAYE applique les formules mensuelles de la catégorie A et son seuil de retenue. La matrice DPR reprend les taux DNRE des catégories A à E et autorise une retenue spéciale seulement si un taux documenté est saisi. Sources DNRE : https://www.mf.gov.cv/web/dnre/dgci-2 et https://www.mf.gov.cv/web/dnre/dga-2 ; texte consolidé IRPS : https://fiscocaboverde.com/2026/04/05/codigo-irps-republicacao-integral-com-navegacao-orientada/.

@@ -73,3 +73,39 @@ La phase Ouest ne sera déclarée complète que lorsque les 16 pays auront :
 - des tests unitaires de limites, exemptions, périodes d’effet et cas de référence issus des textes.
 
 **Règle de publication :** un pays peut avoir certains calculateurs disponibles pendant la phase, mais ne doit pas porter le statut complet tant que tous les contrôles ci-dessus ne sont pas satisfaits. Les valeurs non consolidées restent documentaires, jamais appliquées automatiquement.
+
+
+## 5. État de réalisation après extension des calculateurs
+
+**Mise à jour logicielle : 5 décembre 2026.** Cette matrice distingue les calculateurs effectivement raccordés des obligations encore en recherche ou en revue juridique.
+
+| Pays | Modules raccordés dans MIZANE | Limites / statut |
+|---|---|---|
+| Bénin | TVA, IS, ITS, retenues AIB | ITS mensuel simplifié ; ORTB, cas particuliers et réduction personnelle à traiter séparément |
+| Burkina Faso | TVA, IS, IUTS, retenues | IUTS avant réduction familiale ; contributions sociales et employeur exclues |
+| Cap-Vert | IRPC | Taux de référence 25 % en comptabilité organisée ou 4 % en régime simplifié ; éligibilité à confirmer |
+| Côte d’Ivoire | TVA, IS, ITS, retenues | Calculs simplifiés ; catégories de retenues distinctes et règles 2026 à valider |
+| Gambie | VAT, Corporation Tax, retenues contractuelles | PAYE/PIT et annexes de paie non raccordés ; seuils et autres prélèvements à traiter |
+| Ghana | VAT, CIT, PAYE, WHT | PAYE nouveau barème à compter du 1er septembre 2026 ; SSNIT, reliefs et avantages exclus |
+| Guinée | IS, retenues | Profil en revue ; TVA et paie non activées avant consolidation des textes financiers 2026 |
+| Guinée-Bissau | IVA | 19 % normal, 10 % limité aux opérations de l’annexe I, 0 % exportations ; annexe I à consolider, profil en revue |
+| Liberia | GST | 13 % biens et services hors télécommunications ; télécommunications exclues en raison d’une divergence loi/avis LRA |
+| Mali | IS / IBIC | Régime synthétique, paie et retenues non raccordés ; vérification du CGI et des textes annuels requise |
+| Mauritanie | TVA, IS | IS : 25 % du bénéfice ou minimum sur chiffre d’affaires selon régime ; IR/paie et retenues non raccordés |
+| Niger | TVA, IS, retenues non-résidents | Calculs limités au CGI 2025 ; revue obligatoire des modifications 2026 |
+| Nigeria | VAT, CIT, PIT | CIT : 0 % petite société répondant à tous les critères, 30 % autres ; PIT progressif après reliefs ; minimum effectif et retenues non inclus |
+| Sénégal | TVA, IS, IR, retenues | Calculs simplifiés ; contributions patronales et certains régimes spéciaux exclus |
+| Sierra Leone | GST, Corporation Tax | CIT à 30 % selon Finance Act 2026 ; PAYE, PIT et WHT restent à raccorder avec les barèmes officiels actualisés |
+| Togo | TVA, IS | IS 27 % et minimum forfaitaire ; profil en revue du fait des mesures de la LF 2026 à rapprocher |
+
+### 5.1 Règles d’affichage
+
+1. Le pays sélectionné détermine la liste des modules affichés ; les rubriques non déclarées dans le profil restent masquées ou désactivées.
+2. Le GST du Liberia est distinct d’une TVA : MIZANE ne lui applique pas automatiquement un mécanisme de déduction de TVA.
+3. Les pays en revue juridique peuvent exposer les calculateurs explicitement documentés, avec un avertissement visible ; leur profil ne doit pas être présenté comme entièrement validé.
+4. Un taux zéro ou réduit exige une qualification documentée de l’opération ; la simple saisie d’un taux ne prouve pas l’éligibilité.
+5. Les calculateurs ne déposent aucune déclaration, ne règlent aucun impôt et ne génèrent pas d’écriture définitive automatiquement.
+
+### 5.2 Travaux encore nécessaires avant la clôture complète de la phase 1
+
+La phase 1 n’est pas déclarée complète à ce stade. Restent notamment à développer ou vérifier : les calculateurs de paie/PIT et retenues pour les pays qui ne les possèdent pas encore, les minimums fiscaux et crédits, les échéanciers déclaratifs nationaux, les régimes sectoriels, les exonérations, les conventions fiscales, ainsi que les tests de non-régression fondés sur des cas officiels. Les télécommunications au Liberia et les mesures financières 2026 du Niger, Togo, Guinée et Sierra Leone exigent une revue juridique dédiée.

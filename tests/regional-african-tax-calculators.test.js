@@ -1,5 +1,5 @@
 import { strict as assert } from "node:assert";
-import { calculateRegionalIS, calculateRegionalWithholding, getRegionalWithholdingOptions, calculateGhanaPAYE, calculateNigeriaCIT, calculateNigeriaPIT, calculateGhanaCIT, calculateGhanaWithholding, getGhanaWithholdingOptions, calculateGambiaCIT, calculateGambiaWithholding, getGambiaWithholdingOptions, calculateMauritaniaCIT, calculateGuineaIS, calculateGuineaWithholding, calculateChadCIT, calculateTogoIS, calculateSierraLeoneCIT, calculateCapeVerdeCIT, calculateLiberiaGST, calculateLiberiaWithholding, getLiberiaWithholdingOptions, calculateGuineaPayrollTax, calculateMauritaniaITS, calculateGambiaPAYE, calculateRegionalPayrollTax, calculateMaliITS, calculateChadPIT, calculateChadWithholding, getChadWithholdingOptions, calculateTogoPIT, calculateTogoWithholding, getTogoWithholdingOptions } from "../js/regional-african-tax-calculators.js";
+import { calculateRegionalIS, calculateRegionalWithholding, getRegionalWithholdingOptions, calculateGhanaPAYE, calculateNigeriaCIT, calculateNigeriaPIT, calculateGhanaCIT, calculateGhanaWithholding, getGhanaWithholdingOptions, calculateGambiaCIT, calculateGambiaWithholding, getGambiaWithholdingOptions, calculateMauritaniaCIT, calculateGuineaIS, calculateGuineaWithholding, calculateChadCIT, calculateTogoIS, calculateSierraLeoneCIT, calculateCapeVerdeCIT, calculateLiberiaGST, calculateLiberiaWithholding, getLiberiaWithholdingOptions, calculateGuineaPayrollTax, calculateMauritaniaITS, calculateGambiaPAYE, calculateRegionalPayrollTax, calculateMaliITS, calculateChadPIT, calculateChadWithholding, getChadWithholdingOptions, calculateTogoPIT, calculateTogoWithholding, getTogoWithholdingOptions, calculateSierraLeoneWithholding, getSierraLeoneWithholdingOptions } from "../js/regional-african-tax-calculators.js";
 
 const bj=calculateRegionalIS({countryCode:"BJ",fiscalProfit:10000000,turnover:50000000,industry:"industrial"});
 assert.equal(bj.ok,true);
@@ -89,6 +89,13 @@ const tg=calculateTogoIS({fiscalProfit:1000000,turnover:10000000});
 assert.equal(tg.corporateTax,270000);assert.equal(tg.minimumTax,100000);
 const sl=calculateSierraLeoneCIT({fiscalProfit:100000});
 assert.equal(sl.corporateTax,30000);
+const slRent=calculateSierraLeoneWithholding({ruleCode:"SL_RES_RENT",baseAmount:100000,date:"2026-12-05"});
+assert.equal(slRent.ok,true);assert.equal(slRent.rate,15);assert.equal(slRent.taxAmount,15000);
+const slNonresident=calculateSierraLeoneWithholding({ruleCode:"SL_NONRES_MANAGEMENT",baseAmount:100000,date:"2026-12-05"});
+assert.equal(slNonresident.rate,20);assert.equal(slNonresident.netPayment,80000);
+assert.equal(getSierraLeoneWithholdingOptions().length,8);
+assert.equal(calculateSierraLeoneWithholding({ruleCode:"SL_RES_RENT",baseAmount:100000,date:"2025-12-31"}).ok,false);
+assert.equal(calculateSierraLeoneWithholding({ruleCode:"SL_RES_RENT",baseAmount:-1,date:"2026-12-05"}).ok,false);
 const cv=calculateCapeVerdeCIT({fiscalProfit:100000,turnover:500000,regime:"simplified"});
 assert.equal(cv.corporateTax,20000);
 const cvOrganized=calculateCapeVerdeCIT({fiscalProfit:100000,turnover:500000,regime:"organized"});

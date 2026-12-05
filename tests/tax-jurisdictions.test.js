@@ -156,7 +156,7 @@ assert.equal(calculateTaxLine({countryCode:"GH",taxCode:"GH_VAT_15",baseAmount:1
 assert.equal(calculateTaxLine({countryCode:"TG",taxCode:"TG_VAT_18",baseAmount:100,date:"2026-01-01"}).taxAmount,18);
 assert.equal(calculateTaxLine({countryCode:"SL",taxCode:"SL_GST_15",baseAmount:100,date:"2026-01-01"}).taxAmount,15);
 assert.equal(calculateTaxLine({countryCode:"GM",taxCode:"GM_VAT_15",baseAmount:100,date:"2026-01-01"}).taxAmount,15);
-assert.equal(getTaxCountryProfile("CV").calculationModules.includes("VAT"),false);
+assert.equal(getTaxCountryProfile("CV").calculationModules.includes("VAT"),true);
 assert.equal(calculateTaxLine({countryCode:"CM",taxCode:"CM_VAT_STANDARD_INVOICED",baseAmount:1000,date:"2026-01-01"}).taxAmount,192.5);
 assert.equal(calculateTaxLine({countryCode:"GA",taxCode:"GA_VAT_18",baseAmount:1000,date:"2026-01-01"}).taxAmount,180);
 assert.equal(calculateTaxLine({countryCode:"GA",taxCode:"GA_VAT_5_CEMENT",baseAmount:1000,date:"2026-01-01"}).ok,false);

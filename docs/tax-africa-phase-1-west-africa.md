@@ -83,7 +83,7 @@ La phase Ouest ne sera déclarée complète que lorsque les 16 pays auront :
 |---|---|---|
 | Bénin | TVA, IS, ITS, retenues AIB | ITS mensuel simplifié ; ORTB, cas particuliers et réduction personnelle à traiter séparément |
 | Burkina Faso | TVA, IS, IUTS, retenues | IUTS avant réduction familiale ; contributions sociales et employeur exclues |
-| Cap-Vert | IRPC | 21 % selon la loi budgétaire 2024, art. 84, mais FAQ DNRE encore à 25 % ; profil en revue. Régime simplifié 4 % à confirmer selon éligibilité |
+| Cap-Vert | IRPC | 21 % selon la Lei n.º 35/X/2023, art. 84, mais FAQ DNRE encore à 25 % ; profil en revue. Régime simplifié 4 % à confirmer selon éligibilité |
 | Côte d’Ivoire | TVA, IS, ITS, retenues | Calculs simplifiés ; catégories de retenues distinctes et règles 2026 à valider |
 | Gambie | VAT, Corporation Tax, retenues contractuelles | PAYE/PIT et annexes de paie non raccordés ; seuils et autres prélèvements à traiter |
 | Ghana | VAT, CIT, PAYE, WHT | PAYE nouveau barème à compter du 1er septembre 2026 ; SSNIT, reliefs et avantages exclus |

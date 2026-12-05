@@ -32,7 +32,9 @@ Une section documente le PAYE gambien à partir d'un guide GRA de 2018, tandis q
 
 La documentation affirme à un endroit que la phase 1 n'est pas complète, alors que la PR décrit un lot technique consolidé et testé. La phase logicielle et la certification juridique ne sont pas la même chose.
 
-**État : corrigé dans cette PR.** La documentation distingue maintenant la livraison logicielle et la certification juridique. Les critères de certification restent à vérifier juridiction par juridiction.\n\n**Action : distinguer explicitement :
+**État : corrigé dans cette PR.** La documentation distingue maintenant la livraison logicielle et la certification juridique. Les critères de certification restent à vérifier juridiction par juridiction.
+
+**Action : distinguer explicitement :
 - couverture logicielle implémentée et tests techniques réussis ;
 - référentiels encore en revue juridique ;
 - pays ou modules non couverts ;
@@ -50,7 +52,11 @@ Dans `js/tax-core.js`, les profils peuvent exposer le module `PAYROLL`, mais `va
 
 **Action :** vérifier les usages, tests et schémas avant tout changement de contrat.
 
-### A7 — Exécution automatisée des tests fiscaux\n\nLa suite `npm test` importe les tests de juridictions et d'interface via `tests/run.mjs`. Le workflow `.github/workflows/tax-phase-2-tests.yml` a exécuté `npm run lint` et `npm test` avec succès sur la branche de phase 2. Le journal du 5 décembre 2026 confirme 193 tests réussis et 0 échec ; les étapes d'installation, de lint et de tests sont toutes terminées avec succès.\n\n## Ordre de contrôle de la phase 2
+### A7 — Exécution automatisée des tests fiscaux
+
+La suite `npm test` importe les tests de juridictions et d'interface via `tests/run.mjs`. Le workflow `.github/workflows/tax-phase-2-tests.yml` a exécuté `npm run lint` et `npm test` avec succès sur la branche de phase 2. Le journal du 5 décembre 2026 confirme 193 tests réussis et 0 échec ; les étapes d'installation, de lint et de tests sont toutes terminées avec succès.
+
+## Ordre de contrôle de la phase 2
 
 1. Corriger les incohérences internes du périmètre et de la documentation.
 2. Établir pour chaque juridiction une fiche de contrôle : autorité, texte primaire, article, taux, seuil, assiette, date d'effet, exceptions, convention, niveau de confiance et module concerné.

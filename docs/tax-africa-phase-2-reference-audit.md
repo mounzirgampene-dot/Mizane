@@ -14,25 +14,25 @@ Avant d'élargir les calculateurs, contrôler pour chaque juridiction les taux, 
 
 Le corps de la PR 190 annonce 17 juridictions (les 15 pays de la CEDEAO, plus la Mauritanie et le Tchad), tandis que l'introduction de `docs/tax-africa-phase-1-west-africa.md` annonce 16 juridictions et omet le Tchad dans son énumération. Le profil `TD` existe pourtant dans `js/tax-core.js` et les tests le couvrent.
 
-**Action :** harmoniser le périmètre, la liste des pays et la désignation géographique. Vérifier séparément le statut institutionnel actuel des pays avant d'utiliser l'expression « 15 pays de la CEDEAO » comme statut présent.
+**État : corrigé dans cette PR.** L'introduction de la documentation énumère maintenant les 17 juridictions, dont le Tchad, et utilise la désignation « Afrique de l'Ouest et du Sahel » sans présenter les 15 pays historiques comme membres actuels de la CEDEAO.
 
 ### A2 — Documentation devenue contradictoire après les derniers ajouts
 
 La documentation indique encore que le Cap-Vert doit développer l'IRPS, que la Guinée-Bissau ne dispose pas de certains calculateurs et que la Sierra Leone ne possède pas de PAYE complet. Des sections postérieures du même fichier décrivent pourtant les calculateurs correspondants comme ajoutés.
 
-**Action :** réécrire l'état de réalisation comme une matrice unique et datée, distinguer les modules effectivement raccordés des modules partiels, et retirer les paragraphes historiques qui contredisent l'état final.
+**État : partiellement corrigé dans cette PR.** Les paragraphes de réalisation qui contredisaient les modules Cap-Vert, Guinée-Bissau et Sierra Leone ont été remplacés par un état actualisé ; la matrice pays/modules doit encore être contrôlée ligne par ligne.
 
 ### A3 — Barème gambien décrit avec deux références temporelles
 
 Une section documente le PAYE gambien à partir d'un guide GRA de 2018, tandis que la dernière section indique un rapprochement avec le tableau GRA 2025. Les deux indications ne sont pas hiérarchisées et la documentation doit préciser la période d'effet du barème réellement utilisé dans le calculateur.
 
-**Action :** comparer le calculateur et les tranches avec la publication GRA 2025, documenter la date d'effet et conserver l'avertissement si l'autorité n'a pas publié de confirmation 2026.
+**État : corrigé au niveau documentaire.** La référence au guide 2018 a été remplacée par la publication GRA 2025 ; la confirmation de changements postérieurs reste une vérification juridique à mener.
 
 ### A4 — Incohérence du vocabulaire de validation de phase
 
 La documentation affirme à un endroit que la phase 1 n'est pas complète, alors que la PR décrit un lot technique consolidé et testé. La phase logicielle et la certification juridique ne sont pas la même chose.
 
-**Action :** distinguer explicitement :
+**État : corrigé dans cette PR.** La documentation distingue maintenant la livraison logicielle et la certification juridique. Les critères de certification restent à vérifier juridiction par juridiction.\n\n**Action : distinguer explicitement :
 - couverture logicielle implémentée et tests techniques réussis ;
 - référentiels encore en revue juridique ;
 - pays ou modules non couverts ;
@@ -50,7 +50,7 @@ Dans `js/tax-core.js`, les profils peuvent exposer le module `PAYROLL`, mais `va
 
 **Action :** vérifier les usages, tests et schémas avant tout changement de contrat.
 
-## Ordre de contrôle de la phase 2
+### A7 — Exécution automatisée des tests fiscaux\n\nLa suite `npm test` importe les tests de juridictions et d'interface via `tests/run.mjs`. Un workflow dédié `.github/workflows/tax-phase-2-tests.yml` a été ajouté pour exécuter `npm run lint` et `npm test` sur la branche de phase 2 et lors des PR ciblant la branche de phase 1. Le lancement et le résultat de cette suite restent à confirmer ; le seul statut de prévisualisation Cloudflare ne vaut pas résultat des tests Node.\n\n## Ordre de contrôle de la phase 2
 
 1. Corriger les incohérences internes du périmètre et de la documentation.
 2. Établir pour chaque juridiction une fiche de contrôle : autorité, texte primaire, article, taux, seuil, assiette, date d'effet, exceptions, convention, niveau de confiance et module concerné.

@@ -1,5 +1,5 @@
 import { strict as assert } from "node:assert";
-import { calculateRegionalIS, calculateRegionalWithholding, getRegionalWithholdingOptions } from "../js/regional-african-tax-calculators.js";
+import { calculateRegionalIS, calculateRegionalWithholding, getRegionalWithholdingOptions, calculateGhanaPAYE } from "../js/regional-african-tax-calculators.js";
 
 const bj=calculateRegionalIS({countryCode:"BJ",fiscalProfit:10000000,turnover:50000000,industry:"industrial"});
 assert.equal(bj.ok,true);
@@ -36,6 +36,12 @@ assert.equal(neWht.ok,true);
 assert.equal(neWht.rate,20);
 assert.equal(neWht.taxAmount,20000);
 assert.equal(getRegionalWithholdingOptions("NE").length,1);
+const ghana=calculateGhanaPAYE({monthlyChargeableIncome:10000,date:"2026-12-05"});
+assert.equal(ghana.ok,true);
+assert.equal(ghana.monthlyTax,1748.1);
+assert.equal(ghana.validFrom,"2026-09-01");
+assert.equal(calculateGhanaPAYE({monthlyChargeableIncome:10000,date:"2026-08-31"}).ok,false);
+assert.equal(calculateGhanaPAYE({monthlyChargeableIncome:-1,date:"2026-12-05"}).ok,false);
 const ml=calculateRegionalIS({countryCode:"ML",fiscalProfit:10000000,turnover:100000000});
 assert.equal(ml.corporateTax,3000000);
 assert.equal(ml.minimumTax,0);

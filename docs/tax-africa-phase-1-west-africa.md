@@ -95,7 +95,7 @@ La phase Ouest ne sera déclarée complète que lorsque les 16 pays auront :
 | Niger | TVA, IS, retenues non-résidents | Calculs limités au CGI 2025 ; revue obligatoire des modifications 2026 |
 | Nigeria | VAT, CIT, PIT | CIT : 0 % petite société répondant à tous les critères, 30 % autres ; PIT progressif après reliefs ; minimum effectif et retenues non inclus |
 | Sénégal | TVA, IS, IR, retenues | Calculs simplifiés ; contributions patronales et certains régimes spéciaux exclus |
-| Sierra Leone | GST, Corporation Tax | CIT à 30 % selon Finance Act 2026 ; PAYE, PIT et WHT restent à raccorder avec les barèmes officiels actualisés |
+| Sierra Leone | GST, Corporation Tax, retenues partielles | CIT à 30 % selon Finance Act 2026 ; retenues 2026 sur contrats résidents, dividendes, intérêts, loyers et certains paiements non-résidents raccordées. PAYE/PIT reste à développer ; barème WHT partiel et revue juridique requis |
 | Togo | TVA, IS, IRPP, retenues mobilières | IRPP annuel progressif avec déduction familiale ; retenues sur dividendes et revenus de placements selon CGI 2025, art. 72 à 80 ; revue LF 2026 nécessaire |
 
 ### 5.1 Règles d’affichage

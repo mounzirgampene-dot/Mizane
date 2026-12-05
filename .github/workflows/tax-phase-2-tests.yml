@@ -1,6 +1,7 @@
 name: Tests fiscaux — phase 2
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - feat/tax-reference-audit-phase-2

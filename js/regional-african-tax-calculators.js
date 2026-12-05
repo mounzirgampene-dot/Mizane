@@ -56,3 +56,13 @@ export function calculateRegionalWithholding({countryCode,ruleCode,baseAmount,da
  const tax=round2(base*row[2]/100);
  return{ok:true,countryCode:code,currency:"XOF",ruleCode,label:row[1],baseAmount:round2(base),rate:row[2],taxAmount:tax,netPayment:round2(base-tax),date,legalReference:row[3],warnings:["Retenue applicable uniquement si le statut du payeur, du bénéficiaire, la nature du flux et les conditions du texte correspondent exactement à la catégorie choisie.","Pour le Bénin, la base AIB est hors TVA ; vérifier le mode de calcul et les cas de dispense. Pour le Burkina, vérifier résidence, établissement stable et régime du bénéficiaire."]};
 }
+
+const GHANA_PAYE_MONTHLY=[{from:0,to:588,rate:0},{from:588,to:668,rate:5},{from:668,to:768,rate:10},{from:768,to:3668,rate:17.5},{from:3668,to:19668,rate:25},{from:19668,to:50000,rate:30},{from:50000,to:Infinity,rate:35}];
+export function calculateGhanaPAYE({monthlyChargeableIncome,date="2026-12-05"}={}){
+ const income=Number(monthlyChargeableIncome),year=String(date).slice(0,4);
+ if(!validAmount(income)||!validDate(date)||!["2026"].includes(year))return{ok:false,errors:["Revenu mensuel imposable ou date invalide ; barème disponible à partir du 1er septembre 2026."]};
+ let tax=0;
+ for(const band of GHANA_PAYE_MONTHLY){const slice=Math.max(0,Math.min(income,band.to)-band.from);tax+=slice*band.rate/100;}
+ tax=round2(tax);
+ return{ok:true,countryCode:"GH",currency:"GHS",taxType:"PAYE",date,monthlyChargeableIncome:round2(income),monthlyTax:tax,effectiveRate:income?round2(tax/income*100):0,annualizedTax:round2(tax*12),annualizedIncome:round2(income*12),rulesVersion:"Income Tax (Amendment) Act 2026 (Act 1178)",validFrom:"2026-09-01",legalReference:"Ghana Revenue Authority — Income Tax (Amendment) Act 2026 (Act 1178), barème mensuel applicable au 1er septembre 2026",sourceUrl:"https://gra.gov.gh/news/portfolio/amendments-income-tax-act-2026-act-1178/",warnings:["Base : revenu mensuel imposable après déductions autorisées, et non salaire brut automatiquement.","Ne calcule pas les cotisations SSNIT, contributions employeur, avantages en nature, reliefs personnels, bonus, non-résidents ni régimes particuliers.","Barème PAYE 2026 utilisé uniquement à compter du 1er septembre 2026 ; les mois antérieurs nécessitent l’ancien barème."],disclaimer:"Simulation PAYE sur barème GRA 2026 ; valider l’assiette et les déductions du salarié avant déclaration."};
+}

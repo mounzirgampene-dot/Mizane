@@ -1,5 +1,5 @@
 import { strict as assert } from "node:assert";
-import { calculateRegionalIS, calculateRegionalWithholding, getRegionalWithholdingOptions, calculateGhanaPAYE, calculateNigeriaCIT, calculateNigeriaPIT, calculateGhanaCIT, calculateGhanaWithholding, getGhanaWithholdingOptions, calculateGambiaCIT, calculateGambiaWithholding, getGambiaWithholdingOptions, calculateMauritaniaCIT, calculateGuineaIS, calculateGuineaWithholding, calculateChadCIT, calculateTogoIS, calculateSierraLeoneCIT, calculateCapeVerdeCIT, calculateLiberiaGST, calculateLiberiaWithholding, getLiberiaWithholdingOptions, calculateRegionalPayrollTax, calculateMaliITS, calculateChadPIT, calculateChadWithholding, getChadWithholdingOptions, calculateTogoPIT, calculateTogoWithholding, getTogoWithholdingOptions } from "../js/regional-african-tax-calculators.js";
+import { calculateRegionalIS, calculateRegionalWithholding, getRegionalWithholdingOptions, calculateGhanaPAYE, calculateNigeriaCIT, calculateNigeriaPIT, calculateGhanaCIT, calculateGhanaWithholding, getGhanaWithholdingOptions, calculateGambiaCIT, calculateGambiaWithholding, getGambiaWithholdingOptions, calculateMauritaniaCIT, calculateGuineaIS, calculateGuineaWithholding, calculateChadCIT, calculateTogoIS, calculateSierraLeoneCIT, calculateCapeVerdeCIT, calculateLiberiaGST, calculateLiberiaWithholding, getLiberiaWithholdingOptions, calculateGuineaPayrollTax, calculateMauritaniaITS, calculateRegionalPayrollTax, calculateMaliITS, calculateChadPIT, calculateChadWithholding, getChadWithholdingOptions, calculateTogoPIT, calculateTogoWithholding, getTogoWithholdingOptions } from "../js/regional-african-tax-calculators.js";
 
 const bj=calculateRegionalIS({countryCode:"BJ",fiscalProfit:10000000,turnover:50000000,industry:"industrial"});
 assert.equal(bj.ok,true);
@@ -105,6 +105,12 @@ assert.equal(lrExport.taxAmount,0);assert.equal(lrExport.rate,0);
 assert.equal(calculateLiberiaGST({taxableAmount:-1,category:"goods"}).ok,false);
 const bjPayroll=calculateRegionalPayrollTax({countryCode:"BJ",monthlyTaxableIncome:300000,date:"2026-12-05"});
 assert.equal(bjPayroll.ok,true);assert.equal(bjPayroll.monthlyTax,33500);
+const gnIts=calculateGuineaPayrollTax({monthlyGrossIncome:5000000,mandatorySocialContributions:250000,date:"2026-12-05"});
+assert.equal(gnIts.ok,true);assert.equal(gnIts.monthlyTaxableIncome,4750000);assert.equal(gnIts.monthlyTax,197500);
+assert.equal(calculateGuineaPayrollTax({monthlyGrossIncome:1000,mandatorySocialContributions:2000}).ok,false);
+const mrIts=calculateMauritaniaITS({monthlyGrossCashIncome:30000,benefitsInKind:5000,mandatorySocialContributions:1000,date:"2026-12-05"});
+assert.equal(mrIts.ok,true);assert.equal(mrIts.taxableBenefitsInKind,2000);assert.equal(mrIts.monthlyTaxableIncome,31000);assert.equal(mrIts.monthlyTax,8350);
+assert.equal(calculateMauritaniaITS({monthlyGrossCashIncome:1000,mandatorySocialContributions:2000}).ok,false);
 const bfPayroll=calculateRegionalPayrollTax({countryCode:"BF",monthlyTaxableIncome:100000,date:"2026-12-05"});
 assert.equal(bfPayroll.ok,true);assert.equal(bfPayroll.monthlyTax,9730);
 assert.equal(calculateRegionalPayrollTax({countryCode:"ML",monthlyTaxableIncome:100000}).ok,false);

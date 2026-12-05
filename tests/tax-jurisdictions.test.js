@@ -145,7 +145,7 @@ assert.equal(getActiveTaxRules("LR","VAT","2026-11-25").length,0);
 assert.equal(getActiveTaxRules("LR","GST","2026-11-25").length,3);
 assert.match(getTaxCountryProfile("LR").taxFacts.find(x=>x.taxType==="WITHHOLDING").value,/6 % à 20 %/);
 assert.equal(calculateTaxLine({countryCode:"LR",taxType:"GST",taxCode:"LR_GST_GOODS_13",baseAmount:100,date:"2026-11-25"}).taxAmount,13);
-assert.equal(getTaxCountryProfile("MR").taxFacts.length,9);
+assert.equal(getTaxCountryProfile("MR").taxFacts.length,10);
 assert.equal(calculateTaxLine({countryCode:"NE",taxCode:"NE_VAT_19",baseAmount:100,date:"2026-01-01"}).reviewRequired,true);
 assert.equal(calculateTaxLine({countryCode:"GW",taxCode:"GW_VAT_19",baseAmount:100,date:"2026-01-01"}).reviewRequired,true);
 assert.equal(getTaxCountryProfile("GH").taxFacts.find(x=>x.label.includes("NHIL"))?.value,undefined);

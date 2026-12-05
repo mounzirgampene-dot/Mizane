@@ -61,7 +61,7 @@ Références du calculateur Niger : CGI 2025, articles 27, 37 et 47 à 49 ; TVA,
 
 ## 4. Conditions de sortie de phase
 
-La phase Ouest ne sera déclarée complète que lorsque les 16 pays auront :
+La phase Ouest ne sera déclarée complète que lorsque les 15 pays de la CEDEAO auront :
 
 - un référentiel consolidé avec source primaire, article, période d’effet et historique ;
 - un calculateur TVA/GST tenant compte des exonérations, taux zéro, déductions, seuils et régimes ;
@@ -83,17 +83,17 @@ La phase Ouest ne sera déclarée complète que lorsque les 16 pays auront :
 |---|---|---|
 | Bénin | TVA, IS, ITS, retenues AIB | ITS mensuel simplifié ; ORTB, cas particuliers et réduction personnelle à traiter séparément |
 | Burkina Faso | TVA, IS, IUTS, retenues | IUTS avant réduction familiale ; contributions sociales et employeur exclues |
-| Cap-Vert | IRPC | 21 % selon la Lei n.º 35/X/2023, art. 84, mais FAQ DNRE encore à 25 % ; profil en revue. Régime simplifié 4 % à confirmer selon éligibilité |
+| Cap-Vert | IVA, IRPC | IVA 15 % standard et 0 % exportations éligibles ; IRPC 21 % selon la loi 2024 mais FAQ DNRE encore à 25 % ; IRPS et retenues restent à développer ; profil en revue |
 | Côte d’Ivoire | TVA, IS, ITS, retenues | Calculs simplifiés ; catégories de retenues distinctes et règles 2026 à valider |
 | Gambie | VAT, Corporation Tax, retenues contractuelles | PAYE/PIT raccordé selon le barème du CGI 2019 ; retenues sur loyers, intérêts/dividendes, services, contrats et redevances minières intégrées depuis le tableau LRA ; rapprochement légal 2026 requis |
 | Ghana | VAT, CIT, PAYE, WHT | PAYE nouveau barème à compter du 1er septembre 2026 ; SSNIT, reliefs et avantages exclus |
 | Guinée | IS, retenues | Profil en revue ; TVA et paie non activées avant consolidation des textes financiers 2026 |
 | Guinée-Bissau | IVA | 19 % normal, 10 % limité aux opérations de l’annexe I, 0 % exportations ; annexe I à consolider, profil en revue |
-| Liberia | GST, retenues à la source | GST : 13 % biens/services hors télécommunications ; retenues LRA : loyers, intérêts/dividendes, services, contrats et redevances minières ; revue des amendements 2026 obligatoire |
+| Liberia | GST, retenues, CIT et PIT | GST 13 % biens/services hors télécommunications ; CIT 25 % général, 30 % mines/pétrole, 15 % riz avec minimum brut 2 % ; PIT progressif et exonération de L$100 000 sur avantages en nature ; WHT à rapprocher de la loi amendée 2026 |
 | Mali | IS / IBIC, ITS annuel et retenue mensuelle indicative | Réduction familiale et allègement de deux points modélisés ; profil en revue car le barème consulté est issu de la loi n°2016-10 et doit être rapproché des textes postérieurs |
-| Mauritanie | TVA, IS | IS : 25 % du bénéfice ou minimum sur chiffre d’affaires selon régime ; IR/paie et retenues non raccordés |
+| Mauritanie | TVA, IS, ITS, retenues partielles | ITS mensuel, IS selon régime et retenues CGI art. 133 (15 % non-résident) et art. 134 (3 % paiements de l’État) ; revue de la LF 2026 et des conventions requise |
 | Niger | TVA, IS, retenues non-résidents | Calculs limités au CGI 2025 ; revue obligatoire des modifications 2026 |
-| Nigeria | VAT, CIT, PIT | CIT : 0 % petite société répondant à tous les critères, 30 % autres ; PIT progressif après reliefs ; minimum effectif et retenues non inclus |
+| Nigeria | VAT, CIT, PIT, WHT partiel | CIT 0 % petite société éligible, 30 % autres ; PIT progressif ; WHT 2026 par catégories et changements ciblés 2027 (seuil mensuel ₦8m sous conditions, location d’aéronefs/navires 2 %, services à startup éligible 5 %) ; autres exemptions non automatisées |
 | Sénégal | TVA, IS, IR, retenues | Calculs simplifiés ; contributions patronales et certains régimes spéciaux exclus |
 | Sierra Leone | GST, Corporation Tax, retenues partielles | CIT à 30 % selon Finance Act 2026 ; retenues 2026 sur contrats résidents, dividendes, intérêts, loyers et certains paiements non-résidents raccordées. PAYE/PIT reste à développer ; barème WHT partiel et revue juridique requis |
 | Togo | TVA, IS, IRPP, retenues mobilières | IRPP annuel progressif avec déduction familiale ; retenues sur dividendes et revenus de placements selon CGI 2025, art. 72 à 80 ; revue LF 2026 nécessaire |
@@ -123,3 +123,11 @@ La phase 1 n’est pas déclarée complète à ce stade. Restent notamment à d�
 - Les taux réduits et nuls sont marqués comme nécessitant la preuve de l’éligibilité ; la sélection d’un taux ne vaut pas validation automatique de l’opération.
 
 - Gambie : PAYE annuel ajouté selon le barème publié par la GRA (guide daté de janvier 2018) ; seuil de 3 000 GMD/mois confirmé dans la FAQ. Le profil est en revue juridique et l'interface avertit que le barème 2026 doit être confirmé. Source : https://www.gra.gm/download-file/8d0ccc58-d217-11ed-9b31-029254d29bb1
+
+
+## Lot consolidé du 5 décembre 2026 — Nigeria, Liberia, Mauritanie et Cap-Vert
+- Nigeria : WHT par catégories et distinction temporelle 2026/2027 ajoutées. Les instruments signés le 30 novembre 2026 prennent effet le 1er janvier 2027 ; le calculateur applique seulement les mesures officiellement décrites par le ministère (seuil de ₦8 millions sous conditions, location d’aéronefs/navires à 2 %, services de certaines startups non-résidentes à 5 %). Les autres exemptions restent manuelles. Source : https://www.finance.gov.ng/post?slug=FEDERAL+GOVERNMENT+APPROVES
+- Liberia : calculateurs CIT et PIT ajoutés. CIT : taux généraux et sectoriels, comparaison au minimum brut de 2 % ; PIT : barème LRA, exonération de L$100 000 sur avantages en nature et mensualisation indicative. Sources : https://revenue.lra.gov.lr/wp-content/uploads/2026/09/What-To-Pay.pdf et https://www.lra.gov.lr/domestic-tax/tax-education/
+- Mauritanie : retenues partielles ajoutées sur prestations non-résidentes (15 %, CGI art. 133) et marchés publics (3 %, art. 134). Source : https://impots.gov.mr/DGI/files/Mauritanie-CGI-2020-francais.pdf
+- Cap-Vert : module IVA raccordé, taux standard 15 % et exportations éligibles à 0 %, sous réserve de qualification ; régime REMPE, exonérations, droit à déduction et IRPS restent à développer. Source : https://www.mf.gov.cv/web/dnre/dire%C3%A7%C3%A3o-geral-das-contribui%C3%A7%C3%B5es-e-impostos
+- Ces ajouts ne ferment pas la phase : Guinée-Bissau demeure sans calculateur IS/IR/WHT, Sierra Leone sans PAYE/PIT complet, et plusieurs pays nécessitent encore calendriers, minima, exonérations, conventions et régimes sectoriels.

@@ -38,11 +38,11 @@ La documentation affirme à un endroit que la phase 1 n'est pas complète, alors
 - pays ou modules non couverts ;
 - interdiction d'utiliser un profil partiel comme certification déclarative.
 
-### A6 — IRPC organisé du Cap-Vert : taux contradictoire appliqué malgré l'avertissement
+### A6 — IRPC du Cap-Vert : mise à jour légale 2026 manquante
 
-Le calculateur `calculateCapeVerdeCIT()` appliquait 21 % en comptabilité organisée tout en retournant un avertissement indiquant que la FAQ officielle DNRE affiche 25 %. Le formulaire affichait même 25 %, alors que le résultat calculé utilisait 21 %. Un avertissement ne suffit pas à rendre acceptable l'application automatique d'un taux contradictoire.
+Le calculateur de phase 1 utilisait 21 % en comptabilité organisée, en s'appuyant sur la Lei n.º 35/X/2023, alors que la page d'information DNRE affichait 25 %. L'audit a identifié une disposition postérieure et supérieure dans la hiérarchie des sources : la Lei n.º 69/X/2025, article 29, modifie l'article 84 du CIRPC et fixe le taux général à 20 %, avec entrée en vigueur le 1er janvier 2026. La page DNRE affichant 25 % n'a donc pas été actualisée sur ce point.
 
-**Correction dans cette PR :** le calcul en comptabilité organisée est bloqué jusqu'à confirmation officielle ; le formulaire désactive cette option et affiche la divergence. Le régime simplifié reste proposé à 4 % avec un avertissement d'éligibilité. Le test vérifie le blocage du régime organisé et le comportement par défaut prudent.
+**Correction dans cette PR :** le calculateur et le formulaire appliquent 20 % au régime de comptabilité organisée à partir de 2026, avec référence à la loi 69/X/2025. Le régime simplifié reste à 4 %, sous réserve de l'éligibilité et des conditions applicables. Le test vérifie le taux de 20 %, le montant calculé et la référence légale 2026.
 
 ### A5 — Types de règles et modules à aligner
 

@@ -52,6 +52,12 @@ Le calculateur de phase 1 utilisait 21 % en comptabilité organisée, en s'appuy
 
 **Correction dans cette PR :** le calculateur, le profil fiscal et le formulaire appliquent 20 % au régime de comptabilité organisée à partir de 2026, avec référence à la loi 69/X/2025. Le régime simplifié reste à 4 %, sous réserve de l'éligibilité et des conditions applicables. Les tests vérifient le taux, le montant, le profil et la référence légale 2026.
 
+### A9 — Nigeria : confusion entre les deux exemptions WHT applicables aux petites sociétés en 2027
+
+L'implémentation initiale utilisait un seul indicateur `supplierIsSmallCompany` pour appliquer le seuil mensuel de ₦8 millions. Or l'annonce officielle du ministère des Finances du 30 novembre 2026 distingue deux situations : premièrement, une petite société qui effectue le paiement n'est pas tenue de retenir sur les paiements à un fournisseur disposant d'un TIN valide lorsque le cumul mensuel auprès de ce fournisseur ne dépasse pas ₦8 millions ; deuxièmement, les paiements à un fournisseur lui-même déclaré comme petite société et disposant d'un TIN sont également exemptés. Ces règles ont effet au 1er janvier 2027.
+
+**Correction dans cette PR :** le calculateur distingue désormais `payerIsSmallCompany` et `supplierIsSmallCompany`. Le formulaire expose deux cases distinctes, et les tests couvrent séparément le seuil de l'entreprise payeuse, le dépassement du seuil, l'exemption du fournisseur petite société et le cumul mensuel incohérent. Les autres exemptions annoncées par le ministère ne sont pas activées automatiquement sans qualification transactionnelle complète ni texte réglementaire publié et vérifié.
+
 ### A8 — Ghana : prélèvements NHIL et GETFund absents du moteur générique
 
 Le profil Ghana décrivait la TVA à 15 % et signalait que le NHIL (2,5 %) et le GETFund (2,5 %) étaient calculés séparément sur la même base, mais le moteur générique n'exposait qu'une règle VAT à 15 %. Cette représentation pouvait sous-estimer le montant total dû lors d'une simulation de la fiscalité indirecte.

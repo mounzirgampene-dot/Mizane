@@ -160,6 +160,8 @@ const ng2027Threshold=calculateNigeriaWithholding({ruleCode:"NG_GOODS_RES",baseA
 assert.equal(ng2027Threshold.exempt,false);assert.equal(ng2027Threshold.taxAmount,2000);
 const ng2027SmallSupplier=calculateNigeriaWithholding({ruleCode:"NG_GOODS_RES",baseAmount:100000,date:"2027-01-01",monthlySupplierTotal:9000000,supplierHasTIN:true,supplierIsSmallCompany:true});
 assert.equal(ng2027SmallSupplier.exempt,true);assert.equal(ng2027SmallSupplier.taxAmount,0);
+const ng2027BothSmall=calculateNigeriaWithholding({ruleCode:"NG_GOODS_RES",baseAmount:100000,date:"2027-01-01",payerIsSmallCompany:true,supplierHasTIN:true,supplierIsSmallCompany:true});
+assert.equal(ng2027BothSmall.exempt,true);assert.equal(ng2027BothSmall.taxAmount,0);
 assert.equal(calculateNigeriaWithholding({ruleCode:"NG_GOODS_RES",baseAmount:100000,date:"2027-01-01",monthlySupplierTotal:0,payerIsSmallCompany:true,supplierHasTIN:true}).ok,false);
 assert.equal(getNigeriaWithholdingOptions("2027-01-01").find(x=>x.code==="NG_AIRCRAFT_SHIP_LEASE").rate,2);
 assert.equal(calculateNigeriaWithholding({ruleCode:"NG_UNKNOWN",baseAmount:100,date:"2027-01-01"}).ok,false);

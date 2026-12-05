@@ -85,7 +85,7 @@ La phase Ouest ne sera déclarée complète que lorsque les 16 pays auront :
 | Burkina Faso | TVA, IS, IUTS, retenues | IUTS avant réduction familiale ; contributions sociales et employeur exclues |
 | Cap-Vert | IRPC | 21 % selon la Lei n.º 35/X/2023, art. 84, mais FAQ DNRE encore à 25 % ; profil en revue. Régime simplifié 4 % à confirmer selon éligibilité |
 | Côte d’Ivoire | TVA, IS, ITS, retenues | Calculs simplifiés ; catégories de retenues distinctes et règles 2026 à valider |
-| Gambie | VAT, Corporation Tax, retenues contractuelles | PAYE/PIT non raccordés ; retenues sur loyers, intérêts/dividendes, services, contrats et redevances minières intégrées depuis le tableau LRA ; rapprochement légal 2026 requis |
+| Gambie | VAT, Corporation Tax, retenues contractuelles | PAYE/PIT raccordé selon le barème du CGI 2019 ; retenues sur loyers, intérêts/dividendes, services, contrats et redevances minières intégrées depuis le tableau LRA ; rapprochement légal 2026 requis |
 | Ghana | VAT, CIT, PAYE, WHT | PAYE nouveau barème à compter du 1er septembre 2026 ; SSNIT, reliefs et avantages exclus |
 | Guinée | IS, retenues | Profil en revue ; TVA et paie non activées avant consolidation des textes financiers 2026 |
 | Guinée-Bissau | IVA | 19 % normal, 10 % limité aux opérations de l’annexe I, 0 % exportations ; annexe I à consolider, profil en revue |
@@ -109,3 +109,9 @@ La phase Ouest ne sera déclarée complète que lorsque les 16 pays auront :
 ### 5.2 Travaux encore nécessaires avant la clôture complète de la phase 1
 
 La phase 1 n’est pas déclarée complète à ce stade. Restent notamment à développer ou vérifier : les calculateurs de paie/PIT et retenues pour les pays qui ne les possèdent pas encore, les minimums fiscaux et crédits, les échéanciers déclaratifs nationaux, les régimes sectoriels, les exonérations, les conventions fiscales, ainsi que les tests de non-régression fondés sur des cas officiels. Les télécommunications au Liberia et les mesures financières 2026 du Niger, Togo, Guinée et Sierra Leone exigent une revue juridique dédiée.
+
+
+## Lot consolidé — ITS Guinée et Mauritanie
+- Guinée : ITS mensuel progressif ajouté sur le revenu net imposable, avec déduction des cotisations sociales et de retraite obligatoires saisies, conformément aux articles 57 à 64 du CGI. Source : https://www.legisguinee.com/textes/loi-2021-032-code-general-impots
+- Mauritanie : ITS mensuel ajouté avec valorisation à 40 % des avantages en nature, déduction des cotisations obligatoires et application des formules de l'article 114 ; la base est arrondie à la dizaine inférieure. Source : CGI 2019, art. 113-115, https://www.finances.gov.mr/Recueil_des_textes_relatifs_a_la_mission_du_Ministere/Textes/DIDD/Loi%202019-018%20CGI%20fr.pdf
+- Les deux calculateurs sont raccordés à la sélection automatique du pays et couverts par des tests de calcul et de validation des entrées. Les lois de finances 2026 doivent être contrôlées pour les éventuelles modifications.

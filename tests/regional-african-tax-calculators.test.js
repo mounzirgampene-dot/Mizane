@@ -50,6 +50,12 @@ const mlLowProfit=calculateRegionalIS({countryCode:"ML",fiscalProfit:10000,turno
 assert.equal(mlLowProfit.corporateTax,3000);
 assert.equal(mlLowProfit.minimumTax,1000000);
 assert.equal(mlLowProfit.amountDue,1000000);
+const mlRounded=calculateRegionalIS({countryCode:"ML",fiscalProfit:1234567,turnover:123456789});
+assert.equal(mlRounded.taxableProfit,1234000);
+assert.equal(mlRounded.corporateTax,370200);
+assert.equal(mlRounded.minimumBase,123456000);
+assert.equal(mlRounded.minimumTax,1234560);
+assert.equal(mlRounded.amountDue,1234560);
 const mlLoss=calculateRegionalIS({countryCode:"ML",fiscalProfit:-100,turnover:100000000});
 assert.equal(mlLoss.minimumTax,1000000);
 assert.equal(mlLoss.amountDue,1000000);

@@ -54,7 +54,7 @@ Le calculateur de phase 1 utilisait 21 % en comptabilité organisée, en s'appuy
 
 ### A7 — Exécution automatisée des tests fiscaux
 
-La suite `npm test` importe les tests de juridictions et d'interface via `tests/run.mjs`. Le workflow `.github/workflows/tax-phase-2-tests.yml` a exécuté `npm run lint` et `npm test` avec succès sur le commit `dd501f2410496d0a1750f0ab8af403c1cf78624c` de la branche de phase 2. Le journal du 5 décembre 2026 confirme 193 tests réussis et 0 échec ; les étapes d'installation, de lint et de tests sont toutes terminées avec succès. **Limite de validation :** les modifications ultérieures relatives à la séparation PAYROLL, aux prélèvements Ghana et aux exemptions WHT Nigeria ont ajouté ou modifié des tests ; une nouvelle exécution sur le dernier commit reste nécessaire. Le workflow accepte désormais un lancement manuel (`workflow_dispatch`).
+La suite npm test importe les tests de juridictions et d'interface via tests/run.mjs. Le workflow .github/workflows/tax-phase-2-tests.yml a exécuté npm run lint et npm test avec succès sur le commit f0d545c8046a3cbf607d29013e9ceab132d289a4 de la branche de phase 2 (run GitHub Actions n°46, 5 décembre 2026). Les étapes d'installation, de lint et de tests fonctionnels sont toutes terminées avec succès ; le journal confirme notamment les suites fiscales Mali, Ghana, Nigeria, Cap-Vert, Guinée-Bissau, Liberia, Sierra Leone, Mauritanie et Gambie ainsi que les tests de sécurité et de régression UI. Un run antérieur avait échoué sur une assertion obsolète du test Ghana qui attendait l'absence de NHIL ; cette assertion a été remplacée par des vérifications explicites des valeurs NHIL et GETFund à 2,5 %, puis le run n°46 a réussi. Le workflow accepte également un lancement manuel (workflow_dispatch).
 
 ### A8 — Ghana : prélèvements NHIL et GETFund absents du moteur générique
 
@@ -63,6 +63,12 @@ Le profil Ghana décrivait la TVA à 15 % et signalait que le NHIL (2,5 %) et le
 La GRA confirme que le VAT de 15 %, le NHIL de 2,5 % et le GETFund de 2,5 % sont calculés sur la même valeur taxable. Les deux prélèvements sont recouplés à la TVA pour la déduction de la taxe en amont selon les conditions de l'Act 1151 ; ils ne sont pas calculés l'un sur l'autre. Le total nominal de ces trois composantes est donc 20 % de la base taxable.
 
 **Correction dans cette PR :** le profil Ghana expose désormais les deux prélèvements en tant que règles distinctes de type `OTHER`, à 2,5 % chacune, à compter du 1er janvier 2026. Les tests contrôlent leur date d'effet, leur assiette commune et le total de 20 % sur une base de 100 GHS. Les calculs de récupération de TVA en amont, les exonérations et les cas particuliers restent hors du périmètre de cette simulation.
+
+### A9 — Nigeria : confusion entre les deux exemptions WHT applicables aux petites sociétés en 2027
+
+L'implémentation initiale utilisait un seul indicateur `supplierIsSmallCompany` pour appliquer le seuil mensuel de ₦8 millions. Or l'annonce officielle du ministère des Finances du 30 novembre 2026 distingue deux situations : premièrement, une petite société qui effectue le paiement n'est pas tenue de retenir sur les paiements à un fournisseur disposant d'un TIN valide lorsque le cumul mensuel auprès de ce fournisseur ne dépasse pas ₦8 millions ; deuxièmement, les paiements à un fournisseur lui-même déclaré comme petite société et disposant d'un TIN sont également exemptés. Ces règles ont effet au 1er janvier 2027.
+
+**Correction dans cette PR :** le calculateur distingue désormais `payerIsSmallCompany` et `supplierIsSmallCompany`. Le formulaire expose deux cases distinctes, et les tests couvrent séparément le seuil de l'entreprise payeuse, le dépassement du seuil, l'exemption du fournisseur petite société et le cumul mensuel incohérent. Les autres exemptions annoncées par le ministère ne sont pas activées automatiquement sans qualification transactionnelle complète ni texte réglementaire publié et vérifié.
 
 ### A10 — Mali : minimum fiscal et seuil de retenue locative insuffisamment appliqués
 
@@ -73,12 +79,6 @@ Le rapprochement du calculateur avec le CGI publié par la DGI du Mali révèle 
 **Références primaires consultées :** CGI publié par la DGI, articles 10–12-B (barème ITS et réductions familiales), 85–86 (taux IS/IBIC et minimum), 94–98 (retenues des non-résidents), 229 (TVA 18 % et taux réduit 5 %), ainsi que LPF, articles 423–424 et 440. Loi n°2025-056 du 18 décembre 2025 portant loi de finances 2026, Journal officiel n°33 du 16 décembre 2025. Les sources consultées ne suffisent pas à certifier l’ensemble des mesures fiscales 2026 ni à fermer l’audit des conventions, exonérations, régimes et éventuels textes rectificatifs ; le profil reste donc `review_required`.
 
 **Limite fonctionnelle restante :** le formulaire générique IS ne qualifie pas encore l’éligibilité au régime synthétique malien (seuil annuel de chiffre d’affaires inférieur à 50 millions FCFA, avec exclusions prévues par le CGI). Le calculateur IS actuel doit être utilisé uniquement après confirmation de l’éligibilité au régime réel ; le taux synthétique de 3 % ne doit pas être assimilé au taux IS de 30 %.
-
-### A9 — Nigeria : confusion entre les deux exemptions WHT applicables aux petites sociétés en 2027
-
-L'implémentation initiale utilisait un seul indicateur `supplierIsSmallCompany` pour appliquer le seuil mensuel de ₦8 millions. Or l'annonce officielle du ministère des Finances du 30 novembre 2026 distingue deux situations : premièrement, une petite société qui effectue le paiement n'est pas tenue de retenir sur les paiements à un fournisseur disposant d'un TIN valide lorsque le cumul mensuel auprès de ce fournisseur ne dépasse pas ₦8 millions ; deuxièmement, les paiements à un fournisseur lui-même déclaré comme petite société et disposant d'un TIN sont également exemptés. Ces règles ont effet au 1er janvier 2027.
-
-**Correction dans cette PR :** le calculateur distingue désormais `payerIsSmallCompany` et `supplierIsSmallCompany`. Le formulaire expose deux cases distinctes, et les tests couvrent séparément le seuil de l'entreprise payeuse, le dépassement du seuil, l'exemption du fournisseur petite société et le cumul mensuel incohérent. Les autres exemptions annoncées par le ministère ne sont pas activées automatiquement sans qualification transactionnelle complète ni texte réglementaire publié et vérifié.
 
 ## Ordre de contrôle de la phase 2
 

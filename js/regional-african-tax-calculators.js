@@ -101,8 +101,8 @@ export function calculateNigeriaWithholding({ruleCode,baseAmount,date,monthlySup
  const row=NIGERIA_WHT_2026.find(x=>x[0]===ruleCode),base=Number(baseAmount),monthly=Number(monthlySupplierTotal);
  if(!row||!validAmount(base)||!validAmount(monthly)||!validDate(date)||date<"2026-01-01")return{ok:false,errors:["Catégorie, base, cumul mensuel ou date invalide."]};
  const is2027=date>="2027-01-01";
- let rate=row[2],exempt=false;const reason=
- if(is2027&&supplierHasTIN&&supplierIsSmallCompany&&monthly<=8000000){exempt=true;reason:"Exemption de retenue pour petite entreprise déclarée disposant d’un TIN, lorsque le cumul mensuel auprès du fournisseur ne dépasse pas ₦8 000 000.";}
+ let rate=row[2],exempt=false,reason="";
+ if(is2027&&supplierHasTIN&&supplierIsSmallCompany&&monthly<=8000000){exempt=true;reason="Exemption de retenue pour petite entreprise déclarée disposant d’un TIN, lorsque le cumul mensuel auprès du fournisseur ne dépasse pas ₦8 000 000.";}
  if(is2027&&nonResidentStartup&&["NG_PROFESSIONAL_NONRES"].includes(ruleCode)){rate=5;}
  if(is2027&&ruleCode==="NG_AIRCRAFT_SHIP_LEASE")rate=2;
  const tax=exempt?0:round2(base*rate/100);

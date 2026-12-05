@@ -52,6 +52,14 @@ Le calculateur de phase 1 utilisait 21 % en comptabilité organisée, en s'appuy
 
 **Correction dans cette PR :** le calculateur, le profil fiscal et le formulaire appliquent 20 % au régime de comptabilité organisée à partir de 2026, avec référence à la loi 69/X/2025. Le régime simplifié reste à 4 %, sous réserve de l'éligibilité et des conditions applicables. Les tests vérifient le taux, le montant, le profil et la référence légale 2026.
 
+### A8 — Ghana : prélèvements NHIL et GETFund absents du moteur générique
+
+Le profil Ghana décrivait la TVA à 15 % et signalait que le NHIL (2,5 %) et le GETFund (2,5 %) étaient calculés séparément sur la même base, mais le moteur générique n'exposait qu'une règle VAT à 15 %. Cette représentation pouvait sous-estimer le montant total dû lors d'une simulation de la fiscalité indirecte.
+
+La GRA confirme que le VAT de 15 %, le NHIL de 2,5 % et le GETFund de 2,5 % sont calculés sur la même valeur taxable. Les deux prélèvements sont recouplés à la TVA pour la déduction de la taxe en amont selon les conditions de l'Act 1151 ; ils ne sont pas calculés l'un sur l'autre. Le total nominal de ces trois composantes est donc 20 % de la base taxable.
+
+**Correction dans cette PR :** le profil Ghana expose désormais les deux prélèvements en tant que règles distinctes de type `OTHER`, à 2,5 % chacune, à compter du 1er janvier 2026. Les tests contrôlent leur date d'effet, leur assiette commune et le total de 20 % sur une base de 100 GHS. Les calculs de récupération de TVA en amont, les exonérations et les cas particuliers restent hors du périmètre de cette simulation.
+
 ### A7 — Exécution automatisée des tests fiscaux
 
 La suite `npm test` importe les tests de juridictions et d'interface via `tests/run.mjs`. Le workflow `.github/workflows/tax-phase-2-tests.yml` a exécuté `npm run lint` et `npm test` avec succès sur la branche de phase 2. Le journal du 5 décembre 2026 confirme 193 tests réussis et 0 échec ; les étapes d'installation, de lint et de tests sont toutes terminées avec succès.

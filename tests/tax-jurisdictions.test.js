@@ -104,10 +104,10 @@ assert.equal(report.byCurrency.XOF.outputVat,18000);
 assert.ok(getTaxCountryProfile("CI").taxFacts.length>=2);
 assert.equal(getTaxCountryProfile("BJ").status,"active");
 assert.equal(getTaxCountryProfile("BF").status,"active");
-assert.equal(getTaxCountryProfile("ML").status,"active");
+assert.equal(getTaxCountryProfile("ML").status,"review_required");
 assert.equal(getTaxCountryProfile("ML").calculationModules.includes("VAT"),false);
 assert.equal(getTaxCountryProfile("ZZ").status,"not_configured");
-for(const code of ["LR","GN","GW","CG","CF"]){const p=getTaxCountryProfile(code);assert.ok(["review_required","research_required"].includes(p.status),code+" : pays non activé sans validation juridique");assert.deepEqual(p.calculationModules,[],code+" : aucun calculateur activé");assert.deepEqual(p.rules,[],code+" : aucune règle exploitable sans consolidation");assert.ok(p.legalSources.length>=2,code+" : références documentaires");}
+for(const code of ["CG","CF"]){const p=getTaxCountryProfile(code);assert.ok(["review_required","research_required"].includes(p.status),code+" : pays non activé sans validation juridique");assert.deepEqual(p.calculationModules,[],code+" : aucun calculateur activé");assert.deepEqual(p.rules,[],code+" : aucune règle exploitable sans consolidation");assert.ok(p.legalSources.length>=2,code+" : références documentaires");}
 assert.equal(getTaxCountryProfile("NE").taxFacts.find(x=>x.taxType==="VAT").value,"19 %");
 assert.equal(getTaxCountryProfile("NE").taxFacts.find(x=>x.taxType==="IS").value,"30 %");
 assert.equal(getTaxCountryProfile("NE").status,"review_required");
@@ -119,11 +119,11 @@ assert.match(getTaxCountryProfile("GN").taxFacts.find(x=>x.label.includes("Taxe 
 assert.match(getTaxCountryProfile("GN").taxFacts.find(x=>x.label.includes("Contribution foncière unique")).value,/15 % propriétés louées/);
 assert.equal(getActiveTaxRules("GN","VAT","2026-11-25").length,0);
 assert.equal(getActiveTaxRules("GN","IS","2026-11-25").length,0);
-assert.equal(getActiveTaxRules("GW","VAT","2026-11-25").length,0);
-assert.equal(getActiveTaxRules("NE","VAT","2026-11-25").length,0);
+assert.equal(getActiveTaxRules("GW","VAT","2026-11-25").length,3);
+assert.equal(getActiveTaxRules("NE","VAT","2026-11-25").length,1);
 assert.equal(calculateTaxLine({countryCode:"GN",taxCode:"GN_VAT_18",baseAmount:100,date:"2026-11-25"}).ok,false);
-assert.equal(calculateTaxLine({countryCode:"GW",taxCode:"GW_VAT_19",baseAmount:100,date:"2026-11-25"}).ok,false);
-assert.equal(calculateTaxLine({countryCode:"NE",taxCode:"NE_VAT_19",baseAmount:100,date:"2026-11-25"}).ok,false);
+assert.equal(calculateTaxLine({countryCode:"GW",taxCode:"GW_VAT_19",baseAmount:100,date:"2026-11-25"}).ok,true);
+assert.equal(calculateTaxLine({countryCode:"NE",taxCode:"NE_VAT_19",baseAmount:100,date:"2026-11-25"}).reviewRequired,true);
 assert.equal(getTaxCountryProfile("GN").taxFacts.find(x=>x.taxType==="VAT"&&x.value==="0 %").legalReference.includes("art. 373"),true);
 assert.equal(getTaxCountryProfile("GW").taxFacts.find(x=>x.taxType==="VAT").value,"19 % normal ; 10 % pour les opérations de l’annexe I ; 0 % exportations");
 assert.match(getTaxCountryProfile("GW").taxFacts.find(x=>x.taxType==="VAT").detail,/transmissions de biens et prestations de services/);
@@ -131,18 +131,19 @@ assert.equal(getTaxCountryProfile("LR").taxFacts.find(x=>x.taxType==="IS").value
 const liberia=getTaxCountryProfile("LR");
 assert.equal(liberia.currency,"LRD");
 assert.equal(liberia.status,"review_required");
-assert.deepEqual(liberia.calculationModules,[]);
-assert.deepEqual(liberia.rules,[]);
+assert.deepEqual(liberia.calculationModules,["GST"]);
+assert.equal(liberia.rules.length,3);
 assert.equal(liberia.taxFacts.find(x=>x.label==="GST — fournitures de biens taxables").value,"13 % ; exportations : 0 %");
 assert.equal(liberia.taxFacts.find(x=>x.label==="GST — prestations de services taxables").value,"13 %");
 assert.match(liberia.taxFacts.find(x=>x.label.includes("Télécommunications")).value,/5 %/);
 assert.match(liberia.taxFacts.find(x=>x.label.includes("Télécommunications")).value,/15 %/);
 assert.match(liberia.taxFacts.find(x=>x.label.includes("réforme annoncée")).value,/1er janvier 2027/);
 assert.equal(getActiveTaxRules("LR","VAT","2026-11-25").length,0);
-assert.equal(calculateTaxLine({countryCode:"LR",taxCode:"LR_GST_13",baseAmount:100,date:"2026-11-25"}).ok,false);
+assert.equal(getActiveTaxRules("LR","GST","2026-11-25").length,3);
+assert.equal(calculateTaxLine({countryCode:"LR",taxType:"GST",taxCode:"LR_GST_GOODS_13",baseAmount:100,date:"2026-11-25"}).taxAmount,13);
 assert.equal(getTaxCountryProfile("MR").taxFacts.length,8);
-assert.equal(calculateTaxLine({countryCode:"NE",taxCode:"NE_VAT_19",baseAmount:100,date:"2026-01-01"}).ok,false);
-assert.equal(calculateTaxLine({countryCode:"GW",taxCode:"GW_VAT_19",baseAmount:100,date:"2026-01-01"}).ok,false);
+assert.equal(calculateTaxLine({countryCode:"NE",taxCode:"NE_VAT_19",baseAmount:100,date:"2026-01-01"}).reviewRequired,true);
+assert.equal(calculateTaxLine({countryCode:"GW",taxCode:"GW_VAT_19",baseAmount:100,date:"2026-01-01"}).reviewRequired,true);
 assert.equal(getTaxCountryProfile("GH").taxFacts.find(x=>x.label.includes("NHIL"))?.value,undefined);
 assert.equal(getTaxCountryProfile("NG").taxFacts.find(x=>x.taxType==="IS").value,"0 % petite société éligible ; 30 % autres sociétés");
 assert.equal(getTaxCountryProfile("SL").taxFacts.find(x=>x.taxType==="IS").value,"30 %");
@@ -161,7 +162,7 @@ assert.equal(calculateTaxLine({countryCode:"TD",taxCode:"TD_VAT_REDUCED_INVOICED
 assert.equal(calculateTaxLine({countryCode:"TD",taxCode:"TD_VAT_REDUCED_INVOICED",baseAmount:1000,date:"2026-01-01",eligibilityConfirmed:true}).taxAmount,99);
 assert.equal(getTaxCountryProfile("CM").calculationModules.includes("IS"),false);
 assert.equal(getTaxCountryProfile("GA").calculationModules.includes("IS"),false);
-assert.equal(getTaxCountryProfile("TD").calculationModules.includes("IS"),false);
+assert.equal(getTaxCountryProfile("TD").calculationModules.includes("IS"),true);
 assert.equal(getTaxCountryProfile("CG").status,"research_required");
 assert.equal(getTaxCountryProfile("GA").taxFacts.find(x=>x.label.includes("Minimum forfaitaire")).value,"IMF : 1 % du CA fiscal HT ; MP : 1 000 000 FCFA");
 assert.equal(calculateTaxLine({countryCode:"CD",taxCode:"CD_VAT_16",baseAmount:1000,date:"2026-01-01"}).taxAmount,160);
@@ -179,7 +180,7 @@ assert.equal(calculateTaxLine({countryCode:"MR",taxCode:"MR_VAT_16",baseAmount:1
 assert.equal(calculateTaxLine({countryCode:"MR",taxCode:"MR_VAT_18_TELEPHONY",baseAmount:1000,date:"2026-01-01"}).ok,false);
 assert.equal(getTaxCountryProfile("MR").taxFacts.find(x=>x.label.includes("Téléphonie")).value,"16 % depuis la loi de finances 2022");
 assert.equal(calculateTaxLine({countryCode:"MR",taxCode:"MR_VAT_0_EXPORT",baseAmount:1000,date:"2026-01-01",eligibilityConfirmed:true}).taxAmount,0);
-assert.equal(getTaxCountryProfile("MR").calculationModules.includes("IS"),false);
+assert.equal(getTaxCountryProfile("MR").calculationModules.includes("IS"),true);
 
 const lot48Profiles={
  AO:{currency:"AOA",name:"Angola",vat:"14 %",is:"25 %"},

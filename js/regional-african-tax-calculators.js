@@ -140,6 +140,21 @@ export function calculateCapeVerdeVAT({taxableAmount,category="standard"}={}){
 }
 
 
+const MALI_WHT=[
+ ["ML_RES_SERVICES_NO_NIF","Prestations de services par un résident sans NIF",15],
+ ["ML_NONRES_SERVICES","Prestations de services à un non-résident sans établissement — CGI art. 94–97",15],
+ ["ML_NONRES_WORKS_SUPPLIES","Travaux ou fournitures par un non-résident sans établissement — CGI art. 94–97",3],
+ ["ML_RENT_BUILDING","Loyer d’immeuble en dur ou semi-dur — LPF art. 423–424",15],
+ ["ML_RENT_BANCO","Loyer d’immeuble en banco — LPF art. 423–424",10]
+];
+export function getMaliWithholdingOptions(){return MALI_WHT.map(([code,label,rate])=>({code,label,rate}));}
+export function calculateMaliWithholding({ruleCode,baseAmount,date}={}){
+ const row=MALI_WHT.find(x=>x[0]===ruleCode),base=Number(baseAmount);
+ if(!row||!validAmount(base)||!validDate(date)||date<"2018-01-01")return{ok:false,errors:["Catégorie, base ou date invalide."]};
+ const tax=round2(base*row[2]/100);
+ return{ok:true,countryCode:"ML",currency:"XOF",taxType:"WITHHOLDING",ruleCode,label:row[1],baseAmount:round2(base),rate:row[2],taxAmount:tax,netPayment:round2(base-tax),date,rulesVersion:"CGI Mali art. 94–97 ; LPF art. 423–424 et 440 — compilation fiscale 2018, révision 2026 requise",legalReference:"CGI Mali, articles 94 à 97 ; Livre de procédures fiscales, articles 423, 424 et 440",sourceUrl:"https://www.dgi.gouv.ml/",warnings:["Prestataires de services résidents sans NIF : retenue de 15 % du montant brut (LPF art. 440). Les prestataires titulaires d’un NIF ne relèvent pas de cette retenue générale.","Prestations de services de non-résidents sans installation : 30 % après abattement forfaitaire de 50 %, soit 15 % du brut ; travaux ou fournitures : 30 % après abattement de 90 %, soit 3 % du brut, sauf convention fiscale (CGI art. 94 à 97).","Loyers mensuels d’au moins 100 000 FCFA : 15 % sur immeubles en dur ou semi-dur et 10 % sur immeubles en banco (LPF art. 423–424).","Les taux et seuils proviennent de la compilation fiscale consultée à jour de 2018 ; les lois de finances postérieures à 2018 doivent être vérifiées avant toute utilisation déclarative. Reversement normalement au plus tard le 15 du mois suivant."],disclaimer:"Calculateur partiel de retenues maliennes sur base documentaire antérieure ; validation du CGI/LPF consolidé 2026 et des conventions obligatoire."};
+}
+
 const GUINEA_BISSAU_EMPLOYEE_BANDS=[
  {to:41667,rate:1,deduction:0},{to:83333,rate:6,deduction:2083},
  {to:208333,rate:8,deduction:3750},{to:300000,rate:10,deduction:7917},

@@ -90,7 +90,7 @@ La phase Ouest ne sera déclarée complète que lorsque les 16 pays auront :
 | Guinée | IS, retenues | Profil en revue ; TVA et paie non activées avant consolidation des textes financiers 2026 |
 | Guinée-Bissau | IVA | 19 % normal, 10 % limité aux opérations de l’annexe I, 0 % exportations ; annexe I à consolider, profil en revue |
 | Liberia | GST | 13 % biens et services hors télécommunications ; télécommunications exclues en raison d’une divergence loi/avis LRA |
-| Mali | IS / IBIC | Régime synthétique, paie et retenues non raccordés ; vérification du CGI et des textes annuels requise |
+| Mali | IS / IBIC, ITS annuel et retenue mensuelle indicative | Réduction familiale et allègement de deux points modélisés ; profil en revue car le barème consulté est issu de la loi n°2016-10 et doit être rapproché des textes postérieurs |
 | Mauritanie | TVA, IS | IS : 25 % du bénéfice ou minimum sur chiffre d’affaires selon régime ; IR/paie et retenues non raccordés |
 | Niger | TVA, IS, retenues non-résidents | Calculs limités au CGI 2025 ; revue obligatoire des modifications 2026 |
 | Nigeria | VAT, CIT, PIT | CIT : 0 % petite société répondant à tous les critères, 30 % autres ; PIT progressif après reliefs ; minimum effectif et retenues non inclus |

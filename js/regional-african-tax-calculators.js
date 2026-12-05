@@ -69,6 +69,76 @@ export function calculateGhanaPAYE({monthlyChargeableIncome,date="2026-12-05"}={
 
 
 // Calculateurs additionnels — Afrique de l'Ouest, règles explicites et limites affichées.
+
+const NIGERIA_WHT_2026=[
+ ["NG_DIVIDEND_INTEREST","Dividendes et intérêts",10],
+ ["NG_ROYALTY_CORP","Redevances — société",10],
+ ["NG_ROYALTY_INDIV","Redevances — personne physique",5],
+ ["NG_RENT","Loyers et locations",10],
+ ["NG_PROFESSIONAL_RES","Conseil, technique et services professionnels — résident",5],
+ ["NG_PROFESSIONAL_NONRES","Conseil, technique et services professionnels — non-résident",10],
+ ["NG_GOODS_RES","Fourniture de biens par un fournisseur résident non-fabricant",2],
+ ["NG_OTHER_SERVICES_RES","Autres services — résident",2],
+ ["NG_OTHER_SERVICES_NONRES","Autres services — non-résident",5],
+ ["NG_ROAD_CONSTRUCTION_RES","Travaux routiers, ponts, bâtiments et centrales — résident",2],
+ ["NG_ROAD_CONSTRUCTION_NONRES","Travaux routiers, ponts, bâtiments et centrales — non-résident",5],
+ ["NG_OTHER_CONSTRUCTION_RES","Autres travaux de construction — résident",5],
+ ["NG_OTHER_CONSTRUCTION_NONRES","Autres travaux de construction — non-résident",10],
+ ["NG_BROKERAGE_RES","Courtage — résident",5],
+ ["NG_BROKERAGE_NONRES","Courtage — non-résident",10],
+ ["NG_DIRECTOR_RES","Honoraires d’administrateur — résident non-société",15],
+ ["NG_DIRECTOR_NONRES","Honoraires d’administrateur — non-résident non-société",20],
+ ["NG_EMPLOYMENT_COMP","Indemnité de perte d’emploi",10],
+ ["NG_ENTERTAINER_NONRES","Artistes et sportifs non-résidents",15],
+ ["NG_LOTTERY_RES","Loteries et jeux — résident",5],
+ ["NG_LOTTERY_NONRES","Loteries et jeux — non-résident",15],
+ ["NG_AIRCRAFT_SHIP_LEASE","Location d’aéronefs et de navires",10]
+];
+export function getNigeriaWithholdingOptions(date="2026-12-05"){
+ return NIGERIA_WHT_2026.map(([code,label,rate])=>({code,label,rate:date>="2027-01-01"&&code==="NG_AIRCRAFT_SHIP_LEASE"?2:rate}));
+}
+export function calculateNigeriaWithholding({ruleCode,baseAmount,date,monthlySupplierTotal=0,supplierHasTIN=false,supplierIsSmallCompany=false,nonResidentStartup=false}={}){
+ const row=NIGERIA_WHT_2026.find(x=>x[0]===ruleCode),base=Number(baseAmount),monthly=Number(monthlySupplierTotal);
+ if(!row||!validAmount(base)||!validAmount(monthly)||!validDate(date)||date<"2026-01-01")return{ok:false,errors:["Catégorie, base, cumul mensuel ou date invalide."]};
+ const is2027=date>="2027-01-01";
+ let rate=row[2],exempt=false,reason="";
+ if(is2027&&supplierHasTIN&&supplierIsSmallCompany&&monthly<=8000000){exempt=true;reason:"Exemption de retenue pour petite entreprise déclarée disposant d’un TIN, lorsque le cumul mensuel auprès du fournisseur ne dépasse pas ₦8 000 000.";}
+ if(is2027&&nonResidentStartup&&["NG_PROFESSIONAL_NONRES"].includes(ruleCode)){rate=5;}
+ if(is2027&&ruleCode==="NG_AIRCRAFT_SHIP_LEASE")rate=2;
+ const tax=exempt?0:round2(base*rate/100);
+ return{ok:true,countryCode:"NG",currency:"NGN",taxType:"WITHHOLDING",ruleCode,label:row[1],date,baseAmount:round2(base),rate,taxAmount:tax,netPayment:round2(base-tax),exempt,exemptionReason:reason,supplierMonthlyTotal:round2(monthly),rulesVersion:is2027?"Deduction of Tax at Source (Withholding) Regulations 2026 — effective 2027-01-01; implementation of listed measures only":"Nigeria WHT schedule — 2026 baseline",legalReference:is2027?"Deduction of Tax at Source (Withholding) Regulations 2026, signed 2026-11-30; effective 2027-01-01":"Nigeria WHT schedule published by the tax authority; applicable rules and categories must be reconciled with the Nigeria Tax Act 2025",sourceUrl:"https://www.finance.gov.ng/post?slug=FEDERAL+GOVERNMENT+APPROVES",warnings:["Le calcul 2026 utilise les taux de référence par nature de paiement ; seuils, exemptions, preuve de résidence, TIN, certificat de retenue et conventions fiscales doivent être vérifiés.","À compter du 1er janvier 2027, seuls les changements explicitement décrits par le ministère sont appliqués ici : seuil mensuel de ₦8 millions pour les petites sociétés disposant d’un TIN et déclarées comme telles, taux de 2 % sur location d’aéronefs/navires, et taux de 5 % pour certains services professionnels fournis par une entreprise non-résidente à une startup éligible.","Les autres exemptions des règlements 2026 ne sont pas automatisées faute de qualification transactionnelle complète ; le moteur conserve le taux de base et avertit l’utilisateur."],disclaimer:"Calcul partiel de WHT. Vérifier le texte intégral publié au Journal officiel, le statut du fournisseur, le cumul mensuel, les exemptions et les conventions avant déclaration."};
+}
+
+export function calculateLiberiaCIT({fiscalProfit,grossIncome,sector="general"}={}){
+ const profit=Number(fiscalProfit),gross=Number(grossIncome),rates={general:25,mining:30,petroleum:30,rice:15};
+ if(!validAmount(profit)||!validAmount(gross)||!Object.prototype.hasOwnProperty.call(rates,sector))return{ok:false,errors:["Bénéfice imposable, revenu brut ou secteur invalide."]};
+ const rate=rates[sector],profitTax=round2(profit*rate/100),minimumTax=round2(gross*2/100),amountDue=Math.max(profitTax,minimumTax);
+ return{ok:true,countryCode:"LR",currency:"LRD",taxType:"CIT",sector,fiscalProfit:round2(profit),grossIncome:round2(gross),rate,corporateTax:profitTax,minimumTax,amountDue,rulesVersion:"Liberia Revenue Authority — What To Pay / FY2025 Tax Expenditure Report, verified 2026",legalReference:"Liberia Revenue Code, §§200 et suivants ; LRA What To Pay ; LRA FY2025 Tax Expenditure Report",sourceUrl:"https://revenue.lra.gov.lr/wp-content/uploads/2026/09/What-To-Pay.pdf",warnings:["Taux de référence : 25 % activité générale, 30 % projets miniers et pétroliers, 15 % production de riz ; impôt minimum de 2 % du revenu brut selon la synthèse fiscale LRA.","Les règles de pertes, amortissements, crédits, régimes de petites entreprises, fiscalité sectorielle détaillée et conventions ne sont pas calculées."],disclaimer:"Simulation CIT simplifiée sur bénéfice fiscal déjà déterminé, comparée au minimum de 2 % du revenu brut."};
+}
+export function calculateLiberiaPIT({annualCashIncome,nonCashBenefits=0,date="2026-12-05"}={}){
+ const cash=Number(annualCashIncome),benefits=Number(nonCashBenefits);
+ if(!validAmount(cash)||!validAmount(benefits)||!validDate(date)||date<"2026-01-01")return{ok:false,errors:["Revenu annuel, avantages en nature ou date invalide."]};
+ const exemptBenefits=Math.min(benefits,100000),taxable=round2(cash+benefits-exemptBenefits);
+ let annualTax=0;
+ if(taxable>70000)annualTax+=Math.min(taxable-70000,130000)*.05;
+ if(taxable>200000)annualTax+=6500+Math.min(taxable-200000,600000)*.15;
+ if(taxable>800000)annualTax=96500+(taxable-800000)*.25;
+ annualTax=round2(annualTax);
+ return{ok:true,countryCode:"LR",currency:"LRD",taxType:"PIT",date,annualCashIncome:round2(cash),nonCashBenefits:round2(benefits),exemptBenefits,annualTaxableIncome:taxable,annualTax,monthlyWithholding:round2(annualTax/12),effectiveRate:taxable?round2(annualTax/taxable*100):0,rulesVersion:"LRA Personal Income Tax table — consulted 2026",legalReference:"Liberia Revenue Code, §202-C ; Liberia Revenue Authority — Personal Income Tax table",sourceUrl:"https://www.lra.gov.lr/domestic-tax/tax-education/",warnings:["Le barème annuel est : 0 % jusqu’à L$70 000 ; 5 % sur la tranche suivante jusqu’à L$200 000 ; 15 % jusqu’à L$800 000 ; 25 % au-delà.","LRA : exonération annuelle de L$100 000 sur la valeur agrégée des avantages en nature. Les cotisations et autres déductions personnelles ne sont pas calculées."],disclaimer:"Calcul PIT annuel et retenue mensuelle indicative ; vérifier le texte consolidé et les autres exemptions individuelles."};
+}
+export function calculateMauritaniaWithholding({ruleCode,baseAmount,date}={}){
+ const base=Number(baseAmount),rates={MR_NONRESIDENT_SERVICES:15,MR_PUBLIC_TREASURY:3},labels={MR_NONRESIDENT_SERVICES:"Prestations versées à un prestataire non-résident sans établissement en Mauritanie",MR_PUBLIC_TREASURY:"Livraisons de biens et services rendues à l’État — retenue Trésor public"};
+ if(!Object.prototype.hasOwnProperty.call(rates,ruleCode)||!validAmount(base)||!validDate(date)||date<"2020-01-01")return{ok:false,errors:["Catégorie, base ou date invalide."]};
+ const rate=rates[ruleCode],tax=round2(base*rate/100);
+ return{ok:true,countryCode:"MR",currency:"MRU",taxType:"WITHHOLDING",ruleCode,label:labels[ruleCode],date,baseAmount:round2(base),rate,taxAmount:tax,netPayment:round2(base-tax),rulesVersion:"CGI Mauritanie 2019, art. 133–134 — LF 2026 à rapprocher",legalReference:"CGI Mauritanie, loi n° 2019-018, articles 133 et 134",sourceUrl:"https://impots.gov.mr/DGI/files/Mauritanie-CGI-2020-francais.pdf",warnings:["Article 133 : 15 % sur les sommes dues aux prestataires non-résidents et non établis ; reversement au plus tard le 15 du mois suivant.","Article 134 : 3 % sur les livraisons de biens et services et opérations assimilées rendues à l’État, retenue pour le Trésor public.","Les conventions fiscales, établissements stables, facturation séparée des équipements, crédits d’impôt et éventuelles modifications de la loi de finances 2026 doivent être vérifiés."],disclaimer:"Calcul de retenue limité aux deux cas expressément documentés par les articles 133 et 134."};
+}
+export function calculateCapeVerdeVAT({taxableAmount,category="standard"}={}){
+ const base=Number(taxableAmount),rates={standard:15,export_zero:0};
+ if(!validAmount(base)||!Object.prototype.hasOwnProperty.call(rates,category))return{ok:false,errors:["Base taxable ou catégorie IVA invalide."]};
+ const rate=rates[category],tax=round2(base*rate/100);
+ return{ok:true,countryCode:"CV",currency:"CVE",taxType:"VAT",category,taxableAmount:round2(base),rate,taxAmount:tax,totalAmount:round2(base+tax),rulesVersion:"Código do IVA, Lei n.º 21/VI/2003 — taux normal 15 %, documentation DNRE consultée 2026",legalReference:"Código do IVA, Lei n.º 21/VI/2003 ; DNRE — Direção Geral das Contribuições e Impostos",sourceUrl:"https://www.mf.gov.cv/web/dnre/dire%C3%A7%C3%A3o-geral-das-contribui%C3%A7%C3%B5es-e-impostos",warnings:["Taux standard de 15 % ; le taux zéro est réservé aux exportations et autres opérations expressément qualifiées par le Code.","Ce calculateur estime la taxe sur une opération isolée ; seuil d’assujettissement, exonérations, droit à déduction, prorata, remboursements et régimes REMPE ne sont pas calculés."],disclaimer:"Calcul IVA sur opération taxable ; vérifier l’assujettissement et l’éligibilité au taux zéro."};
+}
+
 export function calculateNigeriaCIT({fiscalProfit,turnover,fixedAssets,professionalServices=false}={}){
  const p=Number(fiscalProfit),t=Number(turnover),a=Number(fixedAssets);
  if(![p,t,a].every(Number.isFinite)||p<0||t<0||a<0)return{ok:false,errors:["Bénéfice fiscal, chiffre d'affaires et immobilisations doivent être des montants positifs ou nuls."]};

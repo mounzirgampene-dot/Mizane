@@ -1,5 +1,5 @@
 import { strict as assert } from "node:assert";
-import { calculateRegionalIS, calculateRegionalWithholding, getRegionalWithholdingOptions, calculateGhanaPAYE, calculateNigeriaCIT, calculateNigeriaPIT, calculateGhanaCIT, calculateGhanaWithholding, getGhanaWithholdingOptions, calculateGambiaCIT, calculateGambiaWithholding, getGambiaWithholdingOptions, calculateMauritaniaCIT, calculateGuineaIS, calculateGuineaWithholding, calculateChadCIT, calculateTogoIS, calculateSierraLeoneCIT, calculateCapeVerdeCIT, calculateLiberiaGST, calculateLiberiaWithholding, getLiberiaWithholdingOptions, calculateGuineaPayrollTax, calculateMauritaniaITS, calculateGambiaPAYE, calculateRegionalPayrollTax, calculateMaliITS, calculateChadPIT, calculateChadWithholding, getChadWithholdingOptions, calculateTogoPIT, calculateTogoWithholding, getTogoWithholdingOptions, calculateSierraLeoneWithholding, getSierraLeoneWithholdingOptions } from "../js/regional-african-tax-calculators.js";
+import { calculateRegionalIS, calculateRegionalWithholding, getRegionalWithholdingOptions, calculateGhanaPAYE, calculateNigeriaCIT, calculateNigeriaPIT, calculateGhanaCIT, calculateGhanaWithholding, getGhanaWithholdingOptions, calculateGambiaCIT, calculateGambiaWithholding, getGambiaWithholdingOptions, calculateMauritaniaCIT, calculateGuineaIS, calculateGuineaWithholding, calculateChadCIT, calculateTogoIS, calculateSierraLeoneCIT, calculateCapeVerdeCIT, calculateLiberiaGST, calculateLiberiaWithholding, getLiberiaWithholdingOptions, calculateGuineaPayrollTax, calculateMauritaniaITS, calculateGambiaPAYE, calculateRegionalPayrollTax, calculateMaliITS, calculateChadPIT, calculateChadWithholding, getChadWithholdingOptions, calculateTogoPIT, calculateTogoWithholding, getTogoWithholdingOptions, calculateSierraLeoneWithholding, getSierraLeoneWithholdingOptions, calculateNigeriaWithholding, getNigeriaWithholdingOptions, calculateLiberiaCIT, calculateLiberiaPIT, calculateMauritaniaWithholding, calculateCapeVerdeVAT } from "../js/regional-african-tax-calculators.js";
 
 const bj=calculateRegionalIS({countryCode:"BJ",fiscalProfit:10000000,turnover:50000000,industry:"industrial"});
 assert.equal(bj.ok,true);
@@ -145,3 +145,35 @@ console.log("Lot 26 — calculateurs régionaux Bénin, Burkina Faso, Mali et Ni
 const gmPaye=calculateGambiaPAYE({monthlyGrossIncome:50000,date:"2026-12-05"});
 assert.equal(gmPaye.ok,true);assert.equal(gmPaye.annualTax,136000);assert.equal(gmPaye.monthlyTax,11333.33);
 assert.equal(calculateGambiaPAYE({monthlyGrossIncome:-1}).ok,false);
+
+// Lot de clôture consolidé : Nigeria WHT, Liberia CIT/PIT, Mauritanie WHT et IVA Cap-Vert.
+const ng2026=calculateNigeriaWithholding({ruleCode:"NG_DIVIDEND_INTEREST",baseAmount:100000,date:"2026-12-31"});
+assert.equal(ng2026.ok,true);assert.equal(ng2026.rate,10);assert.equal(ng2026.taxAmount,10000);
+const ng2027Lease=calculateNigeriaWithholding({ruleCode:"NG_AIRCRAFT_SHIP_LEASE",baseAmount:100000,date:"2027-01-01"});
+assert.equal(ng2027Lease.rate,2);assert.equal(ng2027Lease.taxAmount,2000);
+const ng2027Small=calculateNigeriaWithholding({ruleCode:"NG_GOODS_RES",baseAmount:100000,date:"2027-01-01",monthlySupplierTotal:7000000,supplierHasTIN:true,supplierIsSmallCompany:true});
+assert.equal(ng2027Small.exempt,true);assert.equal(ng2027Small.taxAmount,0);
+const ng2027Threshold=calculateNigeriaWithholding({ruleCode:"NG_GOODS_RES",baseAmount:100000,date:"2027-01-01",monthlySupplierTotal:9000000,supplierHasTIN:true,supplierIsSmallCompany:true});
+assert.equal(ng2027Threshold.exempt,false);assert.equal(ng2027Threshold.taxAmount,2000);
+assert.equal(getNigeriaWithholdingOptions("2027-01-01").find(x=>x.code==="NG_AIRCRAFT_SHIP_LEASE").rate,2);
+assert.equal(calculateNigeriaWithholding({ruleCode:"NG_UNKNOWN",baseAmount:100,date:"2027-01-01"}).ok,false);
+const lrCit=calculateLiberiaCIT({fiscalProfit:1000000,grossIncome:10000000,sector:"general"});
+assert.equal(lrCit.ok,true);assert.equal(lrCit.corporateTax,250000);assert.equal(lrCit.minimumTax,200000);assert.equal(lrCit.amountDue,250000);
+const lrMin=calculateLiberiaCIT({fiscalProfit:100000,grossIncome:10000000,sector:"general"});
+assert.equal(lrMin.amountDue,200000);
+const lrRice=calculateLiberiaCIT({fiscalProfit:1000000,grossIncome:10000000,sector:"rice"});
+assert.equal(lrRice.rate,15);assert.equal(lrRice.amountDue,200000);
+const lrPit=calculateLiberiaPIT({annualCashIncome:900000,nonCashBenefits:150000,date:"2026-12-05"});
+assert.equal(lrPit.exemptBenefits,100000);assert.equal(lrPit.annualTaxableIncome,950000);assert.equal(lrPit.annualTax,134000);assert.equal(lrPit.monthlyWithholding,11166.67);
+assert.equal(calculateLiberiaPIT({annualCashIncome:-1}).ok,false);
+const mrNonresident=calculateMauritaniaWithholding({ruleCode:"MR_NONRESIDENT_SERVICES",baseAmount:100000,date:"2026-12-05"});
+assert.equal(mrNonresident.rate,15);assert.equal(mrNonresident.taxAmount,15000);
+const mrTreasury=calculateMauritaniaWithholding({ruleCode:"MR_PUBLIC_TREASURY",baseAmount:100000,date:"2026-12-05"});
+assert.equal(mrTreasury.rate,3);assert.equal(mrTreasury.taxAmount,3000);
+assert.equal(calculateMauritaniaWithholding({ruleCode:"MR_PUBLIC_TREASURY",baseAmount:100000,date:"bad"}).ok,false);
+const cvVat=calculateCapeVerdeVAT({taxableAmount:100000,category:"standard"});
+assert.equal(cvVat.rate,15);assert.equal(cvVat.taxAmount,15000);
+const cvExport=calculateCapeVerdeVAT({taxableAmount:100000,category:"export_zero"});
+assert.equal(cvExport.rate,0);assert.equal(cvExport.taxAmount,0);
+assert.equal(calculateCapeVerdeVAT({taxableAmount:-1}).ok,false);
+console.log("Clôture — Nigeria WHT, Liberia CIT/PIT, Mauritanie WHT et IVA Cap-Vert : OK");

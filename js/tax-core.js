@@ -348,8 +348,9 @@ export function getTaxCountryProfile(countryCode) {
 export function getActiveTaxRules(countryCode, taxType, date) {
   if (!isValidTaxDate(date)) return [];
   const profile = getTaxCountryProfile(countryCode);
-  if (profile.status !== "active") return [];
-  return profile.rules.filter(rule => rule.taxType === String(taxType || "").toUpperCase()
+  const requestedType=String(taxType||"").toUpperCase();
+  if (profile.status === "research_required" || !(profile.calculationModules||[]).includes(requestedType)) return [];
+  return profile.rules.filter(rule => rule.taxType === requestedType
     && rule.validFrom <= date && (!rule.validTo || rule.validTo >= date));
 }
 
@@ -357,7 +358,7 @@ export function validateTaxRule(rule) {
   const errors = [];
   if (!/^[A-Z]{2}$/.test(String(rule?.countryCode || ""))) errors.push("Code pays invalide.");
   if (!/^[A-Z][A-Z0-9_]{2,63}$/.test(String(rule?.code || ""))) errors.push("Code fiscal invalide.");
-  if (!["VAT", "IS", "IR", "WITHHOLDING", "OTHER"].includes(String(rule?.taxType || ""))) errors.push("Type d'impôt invalide.");
+  if (!["VAT", "GST", "IS", "IR", "WITHHOLDING", "OTHER"].includes(String(rule?.taxType || ""))) errors.push("Type d'impôt invalide.");
   const rate = Number(rule?.rate);
   if (!Number.isFinite(rate) || rate < 0 || rate > 100) errors.push("Taux fiscal invalide (0 à 100 %).");
   if (!isValidTaxDate(rule?.validFrom)) errors.push("Date de début d'effet invalide.");
@@ -378,7 +379,8 @@ export function calculateTaxLine({ baseAmount, taxCode, countryCode, taxType = "
   if (!rule) return { ok: false, errors: ["Règle fiscale absente, inactive ou non applicable à la date de l'opération."] };
   if (rule.eligibilityRequired && eligibilityConfirmed !== true) return { ok: false, errors: ["Ce taux réduit exige la confirmation documentée de l'éligibilité de l'opération."] };
   const taxAmount = round2(base * rule.rate / 100);
-  return { ok: true, errors: [], countryCode: rule.countryCode, taxCode: rule.code, taxType: rule.taxType, rate: rule.rate, treatment: rule.treatment, eligibilityRequired: Boolean(rule.eligibilityRequired), baseAmount: round2(base), taxAmount, totalAmount: round2(base + taxAmount), ruleVersion: getTaxCountryProfile(countryCode).rulesVersion };
+  const profile=getTaxCountryProfile(countryCode);
+  return { ok: true, errors: [], countryCode: rule.countryCode, taxCode: rule.code, taxType: rule.taxType, rate: rule.rate, treatment: rule.treatment, eligibilityRequired: Boolean(rule.eligibilityRequired), baseAmount: round2(base), taxAmount, totalAmount: round2(base + taxAmount), ruleVersion: profile.rulesVersion, reviewRequired:profile.status==="review_required", warnings:profile.status==="review_required"?["Référentiel en revue juridique : confirmer les textes en vigueur et l’éligibilité avant toute déclaration."]:[] };
 }
 
 export function buildVatReport({ countryCode, startDate, endDate, salesDocuments = [], purchaseDocuments = [] } = {}) {
@@ -386,12 +388,12 @@ export function buildVatReport({ countryCode, startDate, endDate, salesDocuments
     return { ok: false, errors: ["La période fiscale est invalide."], byCurrency: {}, rows: [], warnings: [] };
   }
   const profile = getTaxCountryProfile(countryCode);
-  if (profile.status !== "active") {
-    return { ok: false, errors: ["Le référentiel fiscal de ce pays n'est pas encore activé."], byCurrency: {}, rows: [], warnings: [] };
+  if (profile.status === "research_required" || !(profile.calculationModules||[]).includes("VAT")) {
+    return { ok: false, errors: ["Le module TVA n'est pas activé pour ce pays."], byCurrency: {}, rows: [], warnings: [] };
   }
   const byCurrency = {};
   const rows = [];
-  const warnings = [];
+  const warnings = profile.status==="review_required"?[{code:"legal_review_required",documentId:null,message:"Référentiel TVA en revue juridique : vérifier les textes applicables et les qualifications avant déclaration."}]:[];
   let documentsCount = 0;
   const collect = (documents, direction) => {
     for (const document of Array.isArray(documents) ? documents : []) {

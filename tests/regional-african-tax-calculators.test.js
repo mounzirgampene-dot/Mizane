@@ -99,9 +99,10 @@ assert.equal(calculateSierraLeoneWithholding({ruleCode:"SL_RES_RENT",baseAmount:
 const cv=calculateCapeVerdeCIT({fiscalProfit:100000,turnover:500000,regime:"simplified"});
 assert.equal(cv.corporateTax,20000);
 const cvOrganized=calculateCapeVerdeCIT({fiscalProfit:100000,turnover:500000,regime:"organized"});
-assert.equal(cvOrganized.ok,false);assert.equal(cvOrganized.reviewRequired,true);assert.match(cvOrganized.errors[0],/divergence non résolue entre 21 %.*25 %/);
+assert.equal(cvOrganized.ok,true);assert.equal(cvOrganized.rate,20);assert.equal(cvOrganized.corporateTax,20000);assert.match(cvOrganized.legalReference,/Lei n.º 69\/X\/2025, art. 29/);
+assert.match(cvOrganized.warnings[1],/page d’information DNRE.*25 %.*loi budgétaire 2026/);
 const cvDefault=calculateCapeVerdeCIT({fiscalProfit:100000,turnover:500000});
-assert.equal(cvDefault.ok,true);assert.equal(cvDefault.rate,4);
+assert.equal(cvDefault.ok,true);assert.equal(cvDefault.rate,20);
 const lrWht=calculateLiberiaWithholding({ruleCode:"LR_RENT_NONRESIDENT",baseAmount:10000,date:"2026-12-05"});
 assert.equal(lrWht.ok,true);assert.equal(lrWht.rate,15);assert.equal(lrWht.taxAmount,1500);assert.equal(lrWht.netPayment,8500);
 assert.equal(getLiberiaWithholdingOptions().length,11);

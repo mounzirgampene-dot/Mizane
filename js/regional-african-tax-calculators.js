@@ -101,7 +101,7 @@ export function calculateNigeriaWithholding({ruleCode,baseAmount,date,monthlySup
  const row=NIGERIA_WHT_2026.find(x=>x[0]===ruleCode),base=Number(baseAmount),monthly=Number(monthlySupplierTotal);
  if(!row||!validAmount(base)||!validAmount(monthly)||!validDate(date)||date<"2026-01-01")return{ok:false,errors:["Catégorie, base, cumul mensuel ou date invalide."]};
  const is2027=date>="2027-01-01";
- if(is2027&&payerIsSmallCompany&&supplierHasTIN&&monthly<base)return{ok:false,errors:["Le cumul mensuel payé à ce fournisseur ne peut pas être inférieur au paiement en cours ; saisir le cumul du mois, facture comprise."]};
+ if(is2027&&payerIsSmallCompany&&supplierHasTIN&&!supplierIsSmallCompany&&monthly<base)return{ok:false,errors:["Le cumul mensuel payé à ce fournisseur ne peut pas être inférieur au paiement en cours ; saisir le cumul du mois, facture comprise."]};
  let rate=row[2],exempt=false,reason="";
  if(is2027&&payerIsSmallCompany&&supplierHasTIN&&monthly<=8000000){exempt=true;reason="Exemption applicable à l'entreprise payeuse qualifiée de petite société : cumul mensuel des paiements à ce fournisseur ne dépassant pas ₦8 000 000 et fournisseur disposant d'un TIN valide.";}
  if(is2027&&supplierIsSmallCompany&&supplierHasTIN){exempt=true;reason="Exemption applicable au fournisseur déclaré comme petite société et disposant d'un TIN valide.";}

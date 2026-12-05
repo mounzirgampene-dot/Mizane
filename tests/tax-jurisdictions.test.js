@@ -2,7 +2,7 @@ import "./african-tax-calculators.test.js";
 import "./regional-african-tax-calculators.test.js";
 import "./foreign-tax-calculators.test.js";
 import { strict as assert } from "node:assert";
-import { getTaxCountryProfile, getActiveTaxRules, calculateTaxLine, buildVatReport } from "../js/tax-core.js";
+import { getTaxCountryProfile, getActiveTaxRules, calculateTaxLine, buildVatReport, validateTaxRule } from "../js/tax-core.js";
 import { getCountry } from "../js/countries.js";
 const expected={FR:{currency:"EUR",rates:[20,10,5.5,2.1]},BE:{currency:"EUR",rates:[21,12,6]},SN:{currency:"XOF",rates:[18]},CI:{currency:"XOF",rates:[18,9]},BJ:{currency:"XOF",rates:[18]},BF:{currency:"XOF",rates:[18,10]},ML:{currency:"XOF",rates:[18,5,0]},GH:{currency:"GHS",rates:[15]},NG:{currency:"NGN",rates:[7.5]},TG:{currency:"XOF",rates:[18]},SL:{currency:"SLE",rates:[15]},GM:{currency:"GMD",rates:[15]},CV:{currency:"CVE",rates:[15,0]},GW:{currency:"XOF",rates:[19,10,0]},LR:{currency:"LRD",rates:[]},GN:{currency:"GNF",rates:[18,0]},CM:{currency:"XAF",rates:[19.25,0]},GA:{currency:"XAF",rates:[18,10,5,0]},TD:{currency:"XAF",rates:[19.25,9.9,0]},CD:{currency:"CDF",rates:[16,5,1,8,0]},GQ:{currency:"XAF",rates:[15,5,0]},MR:{currency:"MRU",rates:[16,0]},NE:{currency:"XOF",rates:[19]}};
 for(const [code,spec] of Object.entries(expected)){
@@ -14,6 +14,7 @@ for(const [code,spec] of Object.entries(expected)){
  assert.deepEqual(p.calculationModules,expectedModules[code],code+" : modules réellement exposés par l’interface");
  assert.ok(p.legalSources.length>=2,code+" : sources officielles");
  assert.ok(p.rules.every(x=>x.legalReference&&x.validFrom),code+" : références et dates");
+ assert.equal(p.rules.some(x=>x.taxType==="PAYROLL"),false,code+" : la paie reste un module distinct du moteur de règles fiscales");
  assert.deepEqual(getActiveTaxRules(code,"IS","2026-11-25"),[],code+" : règles IS détaillées non activées dans le moteur de lignes");
 }
 
@@ -107,6 +108,9 @@ assert.equal(getTaxCountryProfile("BF").status,"active");
 assert.equal(getTaxCountryProfile("ML").status,"review_required");
 assert.equal(getTaxCountryProfile("ML").calculationModules.includes("VAT"),true);
 assert.equal(getTaxCountryProfile("ZZ").status,"not_configured");
+const payrollRuleProbe=validateTaxRule({code:"SN_PAYROLL_PROBE",countryCode:"SN",taxType:"PAYROLL",rate:3,label:"Probe paie",validFrom:"2026-01-01"});
+assert.equal(payrollRuleProbe.ok,false);
+assert.match(payrollRuleProbe.errors.join(" "),/Type d'impôt invalide/);
 for(const code of ["CG","CF"]){const p=getTaxCountryProfile(code);assert.ok(["review_required","research_required"].includes(p.status),code+" : pays non activé sans validation juridique");assert.deepEqual(p.calculationModules,[],code+" : aucun calculateur activé");assert.deepEqual(p.rules,[],code+" : aucune règle exploitable sans consolidation");assert.ok(p.legalSources.length>=2,code+" : références documentaires");}
 assert.equal(getTaxCountryProfile("NE").taxFacts.find(x=>x.taxType==="VAT").value,"19 %");
 assert.equal(getTaxCountryProfile("NE").taxFacts.find(x=>x.taxType==="IS").value,"30 %");

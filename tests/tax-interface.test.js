@@ -37,6 +37,8 @@ assert.match(source, /calculateMauritaniaCIT/);
 assert.match(source, /calculateGuineaIS/);
 assert.match(source, /calculateGuineaWithholding/);
 assert.match(source, /calculateChadCIT/);
+assert.match(source, /calculateChadPIT/);
+assert.match(source, /calculateChadWithholding/);
 assert.match(source, /calculateTogoIS/);
 assert.match(source, /calculateSierraLeoneCIT/);
 assert.match(source, /calculateCapeVerdeCIT/);

@@ -151,3 +151,7 @@ Les calculateurs couvrent cinq catégories documentées : prestataire résident 
 
 ### Mauritanie — IBAPP
 Le calculateur IBAPP distingue les régimes réels (30 % du bénéfice net ou minimum de 2,5 % du chiffre d’affaires, selon le montant le plus élevé) et le forfait (3 % du chiffre d’affaires). Les seuils d’éligibilité, minimums de perception et régimes sectoriels ne sont pas automatisés. Source DGI : https://impots.gov.mr/DGI/professionnels/regimes_imposition.html.
+
+
+### Gambie — mise à jour du barème et PIT individuel
+Le calculateur PAYE est maintenant rapproché du tableau officiel GRA Income Tax Table 2025, qui publie les retenues mensuelles et bimensuelles et confirme les tranches annuelles de 36 000 à 76 000 GMD. Le calculateur PIT individuel applique le critère GRA du plus élevé entre l’impôt de la première annexe et 1 % du chiffre d’affaires si les comptes sont audités ou 2 % sinon ; sous 500 000 GMD de chiffre d’affaires annuel, la GRA indique 3 % du chiffre d’affaires. Sources : https://www.gra.gm/download-file/2a69ec11-c633-11ef-b086-029254d29bb1 et https://www.gra.gm/domestic-faqs.

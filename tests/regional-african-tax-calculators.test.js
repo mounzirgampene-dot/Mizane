@@ -44,7 +44,12 @@ assert.equal(calculateGhanaPAYE({monthlyChargeableIncome:10000,date:"2026-08-31"
 assert.equal(calculateGhanaPAYE({monthlyChargeableIncome:-1,date:"2026-12-05"}).ok,false);
 const ml=calculateRegionalIS({countryCode:"ML",fiscalProfit:10000000,turnover:100000000});
 assert.equal(ml.corporateTax,3000000);
-assert.equal(ml.minimumTax,0);
+assert.equal(ml.minimumTax,1000000);
+assert.equal(ml.amountDue,3000000);
+const mlLowProfit=calculateRegionalIS({countryCode:"ML",fiscalProfit:10000,turnover:100000000});
+assert.equal(mlLowProfit.corporateTax,3000);
+assert.equal(mlLowProfit.minimumTax,1000000);
+assert.equal(mlLowProfit.amountDue,1000000);
 const mlLoss=calculateRegionalIS({countryCode:"ML",fiscalProfit:-100,turnover:100000000});
 assert.equal(mlLoss.minimumTax,1000000);
 assert.equal(mlLoss.amountDue,1000000);
@@ -229,10 +234,15 @@ const mlNoNif=calculateMaliWithholding({ruleCode:"ML_RES_SERVICES_NO_NIF",baseAm
 assert.equal(mlNoNif.rate,15);assert.equal(mlNoNif.taxAmount,15000);
 const mlNonresident=calculateMaliWithholding({ruleCode:"ML_NONRES_WORKS_SUPPLIES",baseAmount:100000,date:"2026-12-05"});
 assert.equal(mlNonresident.rate,3);assert.equal(mlNonresident.taxAmount,3000);
-const mlRent=calculateMaliWithholding({ruleCode:"ML_RENT_BANCO",baseAmount:100000,date:"2026-12-05"});
+const mlRent=calculateMaliWithholding({ruleCode:"ML_RENT_BANCO",baseAmount:100000,date:"2026-12-05",monthlyRentAmount:100000});
 assert.equal(mlRent.rate,10);assert.equal(mlRent.taxAmount,10000);
+assert.equal(calculateMaliWithholding({ruleCode:"ML_RENT_BANCO",baseAmount:90000,date:"2026-12-05",monthlyRentAmount:90000}).ok,false);
+const mlPublicRent=calculateMaliWithholding({ruleCode:"ML_RENT_BUILDING",baseAmount:50000,date:"2026-12-05",monthlyRentAmount:50000,publicEntityPayer:true});
+assert.equal(mlPublicRent.ok,true);assert.equal(mlPublicRent.rate,15);
+const mlVoluntaryRent=calculateMaliWithholding({ruleCode:"ML_RENT_BANCO",baseAmount:50000,date:"2026-12-05",monthlyRentAmount:50000,voluntaryRentWithholding:true});
+assert.equal(mlVoluntaryRent.ok,true);assert.equal(mlVoluntaryRent.taxAmount,5000);
 assert.equal(getMaliWithholdingOptions().length,5);
-assert.equal(calculateMaliWithholding({ruleCode:"ML_RENT_BANCO",baseAmount:100000,date:"bad"}).ok,false);
+assert.equal(calculateMaliWithholding({ruleCode:"ML_RENT_BANCO",baseAmount:100000,date:"bad",monthlyRentAmount:100000}).ok,false);
 console.log("Mali — retenues partielles prestataires, non-résidents et loyers : OK");
 
 const mrIbapp=calculateMauritaniaIBAPP({taxableProfit:100000,turnover:1000000,regime:"normal"});

@@ -105,13 +105,13 @@ export function calculateGambiaCIT({fiscalProfit,turnover,auditedAccounts=true}=
  const minRate=auditedAccounts?1:2,profitTax=round2(p*.27),minimum=round2(t*minRate/100),tax=Math.max(profitTax,minimum);
  return{ok:true,countryCode:"GM",currency:"GMD",taxType:"CIT",fiscalProfit:round2(p),turnover:round2(t),rate:27,profitTax,minimumTax:minimum,minimumRate:minRate,amountDue:tax,rulesVersion:"GRA — Domestic Taxes FAQs, consulté 2026",legalReference:"Gambia Revenue Authority — Corporation Tax",sourceUrl:"https://www.gra.gm/domestic-faqs",warnings:["La GRA retient le plus élevé entre 27 % du bénéfice net et 1 % du chiffre d'affaires si les comptes sont audités ou 2 % dans le cas contraire.","Les régimes sectoriels, exonérations, crédits, retenues imputables et règles de groupes ne sont pas intégrés."],disclaimer:"Simulation de l'impôt sur les sociétés selon le taux de référence publié par la GRA."};
 }
-const GM_WHT=[["GM_RES_CONTRACT","Contrat — résident gambien",10],["GM_NONRES_CONTRACT","Contrat — non-résident",15]];
+const GM_WHT=[["GM_RES_CONTRACT","Fournitures, services et contrats — résident",8],["GM_NONRES_CONTRACT","Fournitures, services et contrats — non-résident",10],["GM_PUBLIC_WORKS","Travaux publics contractés avec le gouvernement — résident",5],["GM_AIR_TICKETS","Achat de billets d’avion",1],["GM_COMMERCIAL_RENT","Loyer commercial",15],["GM_RESIDENTIAL_RENT","Loyer résidentiel",8]];
 export function getGambiaWithholdingOptions(){return GM_WHT.map(([code,label,rate])=>({code,label,rate}));}
 export function calculateGambiaWithholding({ruleCode,baseAmount,date}={}){
  const row=GM_WHT.find(x=>x[0]===ruleCode),base=Number(baseAmount);
  if(!row||!validAmount(base)||!validDate(date)||date<"2026-01-01")return{ok:false,errors:["Catégorie, base ou date invalide."]};
  const amount=round2(base*row[2]/100);
- return{ok:true,countryCode:"GM",currency:"GMD",taxType:"WITHHOLDING",ruleCode,label:row[1],baseAmount:round2(base),rate:row[2],taxAmount:amount,netPayment:round2(base-amount),date,rulesVersion:"GRA — Domestic Taxes FAQs, consulté 2026",legalReference:"Gambia Revenue Authority — Withholding Tax on contracts",sourceUrl:"https://www.gra.gm/domestic-faqs",warnings:["Retenue sur contrats selon le statut de résidence publié par la GRA ; confirmer la nature du contrat, les exceptions et l'imputabilité de l'acompte."],disclaimer:"Simulation indicative de retenue contractuelle."};
+ return{ok:true,countryCode:"GM",currency:"GMD",taxType:"WITHHOLDING",ruleCode,label:row[1],baseAmount:round2(base),rate:row[2],taxAmount:amount,netPayment:round2(base-amount),date,rulesVersion:"GRA — Domestic Taxes FAQs, consulté 2026",legalReference:"Gambia Revenue Authority — Domestic Taxes FAQs, brochure WHT et mise à jour des taux 2025",sourceUrl:"https://www.gra.gm/domestic-faqs",warnings:["Retenue sur contrats selon le statut de résidence publié par la GRA ; confirmer la nature du contrat, les exceptions et l'imputabilité de l'acompte."],disclaimer:"Simulation indicative de retenue contractuelle."};
 }
 export function calculateMauritaniaCIT({fiscalProfit,turnover,regime="normal"}={}){
  const p=Number(fiscalProfit),t=Number(turnover);

@@ -7,7 +7,7 @@ import { getCountry } from "../js/countries.js";
 const expected={FR:{currency:"EUR",rates:[20,10,5.5,2.1]},BE:{currency:"EUR",rates:[21,12,6]},SN:{currency:"XOF",rates:[18]},CI:{currency:"XOF",rates:[18,9]},BJ:{currency:"XOF",rates:[18]},BF:{currency:"XOF",rates:[18,10]},ML:{currency:"XOF",rates:[]},GH:{currency:"GHS",rates:[15]},NG:{currency:"NGN",rates:[7.5]},TG:{currency:"XOF",rates:[18]},SL:{currency:"SLE",rates:[15]},GM:{currency:"GMD",rates:[15]},CV:{currency:"CVE",rates:[]},CM:{currency:"XAF",rates:[19.25,0]},GA:{currency:"XAF",rates:[18,10,5,0]},TD:{currency:"XAF",rates:[19.25,9.9,0]},CD:{currency:"CDF",rates:[16,5,1,8,0]},GQ:{currency:"XAF",rates:[15,5,0]},MR:{currency:"MRU",rates:[16,0]},NE:{currency:"XOF",rates:[19]}};
 for(const [code,spec] of Object.entries(expected)){
  const p=getTaxCountryProfile(code);
- assert.equal(p.status,"active",code);
+ assert.equal(p.status,code==="NE"?"review_required":"active",code);
  assert.equal(p.currency,spec.currency,code);
  assert.deepEqual(p.rules.filter(x=>x.taxType==="VAT").map(x=>x.rate),spec.rates,code);
  const expectedModules={FR:["VAT","IS","IR","WITHHOLDING"],BE:["VAT","IS","IR","WITHHOLDING"],SN:["VAT","IS","IR","WITHHOLDING"],CI:["VAT","IS","IR","WITHHOLDING"],BJ:["VAT","IS","WITHHOLDING"],BF:["VAT","IS","WITHHOLDING"],ML:["IS"],GH:["VAT"],NG:["VAT"],TG:["VAT"],SL:["VAT"],GM:["VAT"],CV:[],CM:["VAT"],GA:["VAT"],TD:["VAT"],CD:["VAT"],GQ:["VAT"],MR:["VAT"],NE:["VAT","IS","WITHHOLDING"]};
@@ -110,7 +110,7 @@ assert.equal(getTaxCountryProfile("ZZ").status,"not_configured");
 for(const code of ["LR","GN","GW","CG","CF"]){const p=getTaxCountryProfile(code);assert.ok(["review_required","research_required"].includes(p.status),code+" : pays non activé sans validation juridique");assert.deepEqual(p.calculationModules,[],code+" : aucun calculateur activé");assert.deepEqual(p.rules,[],code+" : aucune règle exploitable sans consolidation");assert.ok(p.legalSources.length>=2,code+" : références documentaires");}
 assert.equal(getTaxCountryProfile("NE").taxFacts.find(x=>x.taxType==="VAT").value,"19 %");
 assert.equal(getTaxCountryProfile("NE").taxFacts.find(x=>x.taxType==="IS").value,"30 %");
-assert.equal(getTaxCountryProfile("NE").status,"active");
+assert.equal(getTaxCountryProfile("NE").status,"review_required");
 assert.equal(getTaxCountryProfile("NE").calculationModules.includes("IS"),true);
 assert.equal(getTaxCountryProfile("GN").taxFacts.find(x=>x.taxType==="IS").value,"25 % / 30 % / 35 %");
 assert.equal(getTaxCountryProfile("GN").taxFacts.find(x=>x.taxType==="VAT").value,"18 %");

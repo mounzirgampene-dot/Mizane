@@ -34,7 +34,7 @@ La documentation affirme à un endroit que la phase 1 n'est pas complète, alors
 
 **État : corrigé dans cette PR.** La documentation distingue maintenant la livraison logicielle et la certification juridique. Les critères de certification restent à vérifier juridiction par juridiction.
 
-**Action : distinguer explicitement :
+**Critères documentés :**
 - couverture logicielle implémentée et tests techniques réussis ;
 - référentiels encore en revue juridique ;
 - pays ou modules non couverts ;
@@ -51,12 +51,6 @@ Les profils exposent `PAYROLL` dans les informations fiscales et les modules de 
 Le calculateur de phase 1 utilisait 21 % en comptabilité organisée, en s'appuyant sur la Lei n.º 35/X/2023, alors que la page d'information DNRE affichait 25 %. L'audit a identifié une disposition postérieure : la Lei n.º 69/X/2025, article 29, modifie l'article 84 du CIRPC et fixe le taux général à 20 %, avec entrée en vigueur le 1er janvier 2026. La page DNRE affichant 25 % n'a donc pas été actualisée sur ce point.
 
 **Correction dans cette PR :** le calculateur, le profil fiscal et le formulaire appliquent 20 % au régime de comptabilité organisée à partir de 2026, avec référence à la loi 69/X/2025. Le régime simplifié reste à 4 %, sous réserve de l'éligibilité et des conditions applicables. Les tests vérifient le taux, le montant, le profil et la référence légale 2026.
-
-### A5 — Types de règles et modules à aligner
-
-Dans `js/tax-core.js`, les profils peuvent exposer le module `PAYROLL`, mais `validateTaxRule()` n'accepte actuellement que `VAT`, `GST`, `IS`, `IR`, `WITHHOLDING` et `OTHER` comme types de règle. Il faut déterminer si `PAYROLL` doit être un type fiscal de règle dans le moteur générique ou rester un module de calcul distinct avant de modifier le validateur.
-
-**Action :** vérifier les usages, tests et schémas avant tout changement de contrat.
 
 ### A7 — Exécution automatisée des tests fiscaux
 

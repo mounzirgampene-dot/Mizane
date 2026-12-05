@@ -143,3 +143,7 @@ Le module IRPS applique le minimum d’existence de 220 000 CVE puis le barème 
 
 ### Sierra Leone — PAYE
 Le calculateur PAYE applique les tranches mensuelles en nouveaux leones (NLe) : 0 % jusqu’à 600 ; 15 % sur les 600 suivants ; 20 % sur les 600 suivants ; 25 % sur les 600 suivants ; 30 % au-delà de 2 400, après déduction de la cotisation salariale NASSIT de 5 %. La Finance Act 2026 exclut les indemnités de licenciement et de fin de service du revenu d’emploi. Source NRA : https://mail.nra.gov.sl/businesses-and-organisations/pay-you-earn-paye ; Finance Act 2026 : https://webtestcms.nra.gov.sl/uploads/The_Finance_Act_2026_121df05d9b.pdf.
+
+
+### Mali — retenues à la source partielles
+Les calculateurs couvrent cinq catégories documentées : prestataire résident sans NIF (15 %), services non-résidents (15 % du brut après abattement), travaux/fournitures non-résidents (3 % du brut après abattement), loyers d’immeubles en dur/semi-dur (15 %) et en banco (10 %). Références : CGI, articles 94 à 97 ; Livre de procédures fiscales, articles 423, 424 et 440. La compilation consultée étant à jour de 2018, ces taux restent bloqués derrière un avertissement de revue des lois de finances ultérieures. Source administrative : https://www.dgi.gouv.ml/CGI/.

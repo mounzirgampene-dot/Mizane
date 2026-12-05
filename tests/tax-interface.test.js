@@ -40,6 +40,8 @@ assert.match(source, /calculateChadCIT/);
 assert.match(source, /calculateChadPIT/);
 assert.match(source, /calculateChadWithholding/);
 assert.match(source, /calculateTogoIS/);
+assert.match(source, /calculateTogoPIT/);
+assert.match(source, /calculateTogoWithholding/);
 assert.match(source, /calculateSierraLeoneCIT/);
 assert.match(source, /calculateCapeVerdeCIT/);
 assert.match(source, /country-tax-is-form/);

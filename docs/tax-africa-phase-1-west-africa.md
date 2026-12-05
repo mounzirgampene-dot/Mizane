@@ -91,7 +91,7 @@ La phase Ouest ne sera déclarée complète que lorsque les 15 pays de la CEDEAO
 | Guinée-Bissau | IVA, Contribuição Industrial, Imposto Profissional, ACI | IVA 19 % normal, 10 % annexe I, 0 % exportations ; CI 25 % et paiement spécial 1 % du CA antérieur sous conditions ; Imposto Profissional 1–24 % salariés et barème distinct indépendants ; ACI 3–10 % selon opération. Profil en revue ; annexes IVA et régimes restent à vérifier |
 | Liberia | GST, retenues, CIT et PIT | GST 13 % biens/services hors télécommunications ; CIT 25 % général, 30 % mines/pétrole, 15 % riz avec minimum brut 2 % ; PIT progressif et exonération de L$100 000 sur avantages en nature ; WHT à rapprocher de la loi amendée 2026 |
 | Mali | IS / IBIC, ITS annuel et retenue mensuelle indicative | Réduction familiale et allègement de deux points modélisés ; profil en revue car le barème consulté est issu de la loi n°2016-10 et doit être rapproché des textes postérieurs |
-| Mauritanie | TVA, IS, ITS, retenues partielles | ITS mensuel, IS selon régime et retenues CGI art. 133 (15 % non-résident) et art. 134 (3 % paiements de l’État) ; revue de la LF 2026 et des conventions requise |
+| Mauritanie | TVA, IS, IR/IBAPP, ITS, retenues partielles | ITS mensuel, IBAPP (30 % bénéfice ou minimum 2,5 % CA ; forfait 3 % CA) et retenues CGI art. 133 (15 % non-résident) et art. 134 (3 % paiements de l’État) ; revue de la LF 2026 et des conventions requise |
 | Niger | TVA, IS, retenues non-résidents | Calculs limités au CGI 2025 ; revue obligatoire des modifications 2026 |
 | Nigeria | VAT, CIT, PIT, WHT partiel | CIT 0 % petite société éligible, 30 % autres ; PIT progressif ; WHT 2026 par catégories et changements ciblés 2027 (seuil mensuel ₦8m sous conditions, location d’aéronefs/navires 2 %, services à startup éligible 5 %) ; autres exemptions non automatisées |
 | Sénégal | TVA, IS, IR, retenues | Calculs simplifiés ; contributions patronales et certains régimes spéciaux exclus |
@@ -147,3 +147,7 @@ Le calculateur PAYE applique les tranches mensuelles en nouveaux leones (NLe) : 
 
 ### Mali — retenues à la source partielles
 Les calculateurs couvrent cinq catégories documentées : prestataire résident sans NIF (15 %), services non-résidents (15 % du brut après abattement), travaux/fournitures non-résidents (3 % du brut après abattement), loyers d’immeubles en dur/semi-dur (15 %) et en banco (10 %). Références : CGI, articles 94 à 97 ; Livre de procédures fiscales, articles 423, 424 et 440. La compilation consultée étant à jour de 2018, ces taux restent bloqués derrière un avertissement de revue des lois de finances ultérieures. Source administrative : https://www.dgi.gouv.ml/CGI/.
+
+
+### Mauritanie — IBAPP
+Le calculateur IBAPP distingue les régimes réels (30 % du bénéfice net ou minimum de 2,5 % du chiffre d’affaires, selon le montant le plus élevé) et le forfait (3 % du chiffre d’affaires). Les seuils d’éligibilité, minimums de perception et régimes sectoriels ne sont pas automatisés. Source DGI : https://impots.gov.mr/DGI/professionnels/regimes_imposition.html.

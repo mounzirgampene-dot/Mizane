@@ -51,6 +51,8 @@ assert.match(source, /calculateTogoPIT/);
 assert.match(source, /calculateTogoWithholding/);
 assert.match(source, /calculateSierraLeoneCIT/);
 assert.match(source, /calculateSierraLeoneWithholding/);
+assert.match(source, /calculateSierraLeonePAYE/);
+assert.match(source, /sierra-leone-paye-form/);
 assert.match(source, /calculateNigeriaWithholding/);
 assert.match(source, /getNigeriaWithholdingOptions/);
 assert.match(source, /calculateLiberiaCIT/);

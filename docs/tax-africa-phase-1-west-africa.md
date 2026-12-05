@@ -121,3 +121,5 @@ La phase 1 n’est pas déclarée complète à ce stade. Restent notamment à d�
 - Guinée : module TVA activé sous revue juridique, avec taux normal de 18 % et taux zéro réservé aux exportations et opérations assimilées éligibles. CGI, art. 373 ; la LF 2026 impose de vérifier les règles de remboursement et de facturation. Source : https://dgb.gov.gn/wp-content/uploads/2026/02/loi-de-finances-en-vigueur-1.pdf
 - Mali : module TVA activé sous revue juridique, avec taux normal de 18 %, taux réduit de 5 % limité aux produits légalement désignés et taux zéro pour les exportations éligibles. CGI, art. 229. Source : https://www.dgi.gouv.ml/CGI/
 - Les taux réduits et nuls sont marqués comme nécessitant la preuve de l’éligibilité ; la sélection d’un taux ne vaut pas validation automatique de l’opération.
+
+- Gambie : PAYE annuel ajouté selon le barème publié par la GRA (guide daté de janvier 2018) ; seuil de 3 000 GMD/mois confirmé dans la FAQ. Le profil est en revue juridique et l'interface avertit que le barème 2026 doit être confirmé. Source : https://www.gra.gm/download-file/8d0ccc58-d217-11ed-9b31-029254d29bb1

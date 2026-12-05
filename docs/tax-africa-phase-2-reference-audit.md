@@ -50,7 +50,7 @@ Dans `js/tax-core.js`, les profils peuvent exposer le module `PAYROLL`, mais `va
 
 **Action :** vérifier les usages, tests et schémas avant tout changement de contrat.
 
-### A7 — Exécution automatisée des tests fiscaux\n\nLa suite `npm test` importe les tests de juridictions et d'interface via `tests/run.mjs`. Un workflow dédié `.github/workflows/tax-phase-2-tests.yml` a été ajouté pour exécuter `npm run lint` et `npm test` sur la branche de phase 2 et lors des PR ciblant la branche de phase 1. Le lancement et le résultat de cette suite restent à confirmer ; le seul statut de prévisualisation Cloudflare ne vaut pas résultat des tests Node.\n\n## Ordre de contrôle de la phase 2
+### A7 — Exécution automatisée des tests fiscaux\n\nLa suite `npm test` importe les tests de juridictions et d'interface via `tests/run.mjs`. Le workflow `.github/workflows/tax-phase-2-tests.yml` a exécuté `npm run lint` et `npm test` avec succès sur la branche de phase 2. Le journal du 5 décembre 2026 confirme 193 tests réussis et 0 échec ; les étapes d'installation, de lint et de tests sont toutes terminées avec succès.\n\n## Ordre de contrôle de la phase 2
 
 1. Corriger les incohérences internes du périmètre et de la documentation.
 2. Établir pour chaque juridiction une fiche de contrôle : autorité, texte primaire, article, taux, seuil, assiette, date d'effet, exceptions, convention, niveau de confiance et module concerné.

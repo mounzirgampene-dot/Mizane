@@ -10,7 +10,7 @@ for(const [code,spec] of Object.entries(expected)){
  assert.equal(p.status,["NE","TG","GN","GW","LR","ML","CV"].includes(code)?"review_required":"active",code);
  assert.equal(p.currency,spec.currency,code);
  assert.deepEqual(p.rules.filter(x=>x.taxType==="VAT").map(x=>x.rate),spec.rates,code);
- const expectedModules={FR:["VAT","IS","IR","WITHHOLDING"],BE:["VAT","IS","IR","WITHHOLDING"],SN:["VAT","IS","IR","WITHHOLDING"],CI:["VAT","IS","IR","WITHHOLDING"],BJ:["VAT","IS","IR","WITHHOLDING"],BF:["VAT","IS","IR","WITHHOLDING"],ML:["IS","IR"],GH:["VAT","IS","IR","WITHHOLDING"],NG:["VAT","IS","IR"],TG:["VAT","IS","IR","WITHHOLDING"],SL:["VAT","IS"],GM:["VAT","IS","WITHHOLDING"],CV:["IS"],GW:["VAT"],LR:["GST","WITHHOLDING"],GN:["IS","WITHHOLDING"],CM:["VAT"],GA:["VAT"],TD:["VAT","IS","IR","WITHHOLDING"],CD:["VAT"],GQ:["VAT"],MR:["VAT","IS"],NE:["VAT","IS","WITHHOLDING"]};
+ const expectedModules={FR:["VAT","IS","IR","WITHHOLDING"],BE:["VAT","IS","IR","WITHHOLDING"],SN:["VAT","IS","IR","WITHHOLDING"],CI:["VAT","IS","IR","WITHHOLDING"],BJ:["VAT","IS","IR","WITHHOLDING"],BF:["VAT","IS","IR","WITHHOLDING"],ML:["IS","IR"],GH:["VAT","IS","IR","WITHHOLDING"],NG:["VAT","IS","IR"],TG:["VAT","IS","IR","WITHHOLDING"],SL:["VAT","IS"],GM:["VAT","IS","WITHHOLDING"],CV:["IS"],GW:["VAT"],LR:["GST","WITHHOLDING"],GN:["IS","WITHHOLDING","PAYROLL"],CM:["VAT"],GA:["VAT"],TD:["VAT","IS","IR","WITHHOLDING"],CD:["VAT"],GQ:["VAT"],MR:["VAT","IS","PAYROLL"],NE:["VAT","IS","WITHHOLDING"]};
  assert.deepEqual(p.calculationModules,expectedModules[code],code+" : modules réellement exposés par l’interface");
  assert.ok(p.legalSources.length>=2,code+" : sources officielles");
  assert.ok(p.rules.every(x=>x.legalReference&&x.validFrom),code+" : références et dates");
@@ -143,7 +143,7 @@ assert.equal(getActiveTaxRules("LR","VAT","2026-11-25").length,0);
 assert.equal(getActiveTaxRules("LR","GST","2026-11-25").length,3);
 assert.match(getTaxCountryProfile("LR").taxFacts.find(x=>x.taxType==="WITHHOLDING").value,/6 % à 20 %/);
 assert.equal(calculateTaxLine({countryCode:"LR",taxType:"GST",taxCode:"LR_GST_GOODS_13",baseAmount:100,date:"2026-11-25"}).taxAmount,13);
-assert.equal(getTaxCountryProfile("MR").taxFacts.length,8);
+assert.equal(getTaxCountryProfile("MR").taxFacts.length,9);
 assert.equal(calculateTaxLine({countryCode:"NE",taxCode:"NE_VAT_19",baseAmount:100,date:"2026-01-01"}).reviewRequired,true);
 assert.equal(calculateTaxLine({countryCode:"GW",taxCode:"GW_VAT_19",baseAmount:100,date:"2026-01-01"}).reviewRequired,true);
 assert.equal(getTaxCountryProfile("GH").taxFacts.find(x=>x.label.includes("NHIL"))?.value,undefined);

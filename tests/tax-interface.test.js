@@ -21,6 +21,7 @@ assert.match(source, /id="tax-section-ir"/);
 assert.match(source, /id="tax-section-wht"/);
 assert.match(source, /internationalNav\(profile\)\+internationalDashboard\(profile\)/);
 
+assert.match(source, /calculateRegionalPayrollTax/);
 assert.match(source, /calculateNigeriaCIT/);
 assert.match(source, /calculateNigeriaPIT/);
 assert.match(source, /calculateGhanaCIT/);

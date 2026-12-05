@@ -26,6 +26,9 @@ assert.match(source, /internationalNav\(profile\)\+internationalDashboard\(profi
 assert.match(source, /calculateRegionalPayrollTax/);
 assert.match(source, /calculateMaliITS/);
 assert.match(source, /calculateLiberiaGST/);
+assert.match(source, /calculateLiberiaWithholding/);
+assert.match(source, /getLiberiaWithholdingOptions/);
+assert.match(source, /liberiaWhtForm/);
 assert.match(source, /country-gst-form/);
 assert.match(source, /calculateNigeriaCIT/);
 assert.match(source, /calculateNigeriaPIT/);

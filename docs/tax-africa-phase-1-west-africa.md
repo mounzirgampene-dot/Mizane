@@ -85,11 +85,11 @@ La phase Ouest ne sera déclarée complète que lorsque les 16 pays auront :
 | Burkina Faso | TVA, IS, IUTS, retenues | IUTS avant réduction familiale ; contributions sociales et employeur exclues |
 | Cap-Vert | IRPC | 21 % selon la Lei n.º 35/X/2023, art. 84, mais FAQ DNRE encore à 25 % ; profil en revue. Régime simplifié 4 % à confirmer selon éligibilité |
 | Côte d’Ivoire | TVA, IS, ITS, retenues | Calculs simplifiés ; catégories de retenues distinctes et règles 2026 à valider |
-| Gambie | VAT, Corporation Tax, retenues contractuelles | PAYE/PIT et annexes de paie non raccordés ; seuils et autres prélèvements à traiter |
+| Gambie | VAT, Corporation Tax, retenues contractuelles | PAYE/PIT non raccordés ; retenues sur loyers, intérêts/dividendes, services, contrats et redevances minières intégrées depuis le tableau LRA ; rapprochement légal 2026 requis |
 | Ghana | VAT, CIT, PAYE, WHT | PAYE nouveau barème à compter du 1er septembre 2026 ; SSNIT, reliefs et avantages exclus |
 | Guinée | IS, retenues | Profil en revue ; TVA et paie non activées avant consolidation des textes financiers 2026 |
 | Guinée-Bissau | IVA | 19 % normal, 10 % limité aux opérations de l’annexe I, 0 % exportations ; annexe I à consolider, profil en revue |
-| Liberia | GST | 13 % biens et services hors télécommunications ; télécommunications exclues en raison d’une divergence loi/avis LRA |
+| Liberia | GST, retenues à la source | GST : 13 % biens/services hors télécommunications ; retenues LRA : loyers, intérêts/dividendes, services, contrats et redevances minières ; revue des amendements 2026 obligatoire |
 | Mali | IS / IBIC, ITS annuel et retenue mensuelle indicative | Réduction familiale et allègement de deux points modélisés ; profil en revue car le barème consulté est issu de la loi n°2016-10 et doit être rapproché des textes postérieurs |
 | Mauritanie | TVA, IS | IS : 25 % du bénéfice ou minimum sur chiffre d’affaires selon régime ; IR/paie et retenues non raccordés |
 | Niger | TVA, IS, retenues non-résidents | Calculs limités au CGI 2025 ; revue obligatoire des modifications 2026 |
@@ -101,7 +101,7 @@ La phase Ouest ne sera déclarée complète que lorsque les 16 pays auront :
 ### 5.1 Règles d’affichage
 
 1. Le pays sélectionné détermine la liste des modules affichés ; les rubriques non déclarées dans le profil restent masquées ou désactivées.
-2. Le GST du Liberia est distinct d’une TVA : MIZANE ne lui applique pas automatiquement un mécanisme de déduction de TVA.
+2. Le GST du Liberia est distinct d’une TVA : MIZANE ne lui applique pas automatiquement un mécanisme de déduction de TVA. Les retenues libériennes reprennent le tableau d’information LRA et restent soumises à rapprochement avec la loi amendée de 2026.
 3. Les pays en revue juridique peuvent exposer les calculateurs explicitement documentés, avec un avertissement visible ; leur profil ne doit pas être présenté comme entièrement validé.
 4. Un taux zéro ou réduit exige une qualification documentée de l’opération ; la simple saisie d’un taux ne prouve pas l’éligibilité.
 5. Les calculateurs ne déposent aucune déclaration, ne règlent aucun impôt et ne génèrent pas d’écriture définitive automatiquement.

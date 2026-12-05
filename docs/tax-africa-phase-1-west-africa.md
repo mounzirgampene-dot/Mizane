@@ -95,7 +95,7 @@ La phase Ouest ne sera déclarée complète que lorsque les 15 pays de la CEDEAO
 | Niger | TVA, IS, retenues non-résidents | Calculs limités au CGI 2025 ; revue obligatoire des modifications 2026 |
 | Nigeria | VAT, CIT, PIT, WHT partiel | CIT 0 % petite société éligible, 30 % autres ; PIT progressif ; WHT 2026 par catégories et changements ciblés 2027 (seuil mensuel ₦8m sous conditions, location d’aéronefs/navires 2 %, services à startup éligible 5 %) ; autres exemptions non automatisées |
 | Sénégal | TVA, IS, IR, retenues | Calculs simplifiés ; contributions patronales et certains régimes spéciaux exclus |
-| Sierra Leone | GST, Corporation Tax, retenues partielles | CIT à 30 % selon Finance Act 2026 ; retenues 2026 sur contrats résidents, dividendes, intérêts, loyers et certains paiements non-résidents raccordées. PAYE/PIT reste à développer ; barème WHT partiel et revue juridique requis |
+| Sierra Leone | GST, Corporation Tax, PAYE, retenues partielles | CIT à 30 % et minimum alternate tax selon Finance Act 2026 ; PAYE mensuel raccordé après NASSIT salarié 5 % ; retenues 2026 sur contrats résidents, dividendes, intérêts, loyers et certains paiements non-résidents. Barème WHT partiel, seuils et autres revenus personnels restent à vérifier |
 | Togo | TVA, IS, IRPP, retenues mobilières | IRPP annuel progressif avec déduction familiale ; retenues sur dividendes et revenus de placements selon CGI 2025, art. 72 à 80 ; revue LF 2026 nécessaire |
 
 ### 5.1 Règles d’affichage
@@ -139,3 +139,7 @@ La Lei n.º 8/2020 (Boletim Oficial n°40, 30 septembre 2020) permet d’activer
 
 ### Cap-Vert — IRPS, PAYE et retenues DPR
 Le module IRPS applique le minimum d’existence de 220 000 CVE puis le barème général de 16,5 %, 23,1 % et 27,5 %, avec une branche de 20 % pour les revenus de catégorie C exclusivement sous conditions. Le calculateur PAYE applique les formules mensuelles de la catégorie A et son seuil de retenue. La matrice DPR reprend les taux DNRE des catégories A à E et autorise une retenue spéciale seulement si un taux documenté est saisi. Sources DNRE : https://www.mf.gov.cv/web/dnre/dgci-2 et https://www.mf.gov.cv/web/dnre/dga-2 ; texte consolidé IRPS : https://fiscocaboverde.com/2026/04/05/codigo-irps-republicacao-integral-com-navegacao-orientada/.
+
+
+### Sierra Leone — PAYE
+Le calculateur PAYE applique les tranches mensuelles en nouveaux leones (NLe) : 0 % jusqu’à 600 ; 15 % sur les 600 suivants ; 20 % sur les 600 suivants ; 25 % sur les 600 suivants ; 30 % au-delà de 2 400, après déduction de la cotisation salariale NASSIT de 5 %. La Finance Act 2026 exclut les indemnités de licenciement et de fin de service du revenu d’emploi. Source NRA : https://mail.nra.gov.sl/businesses-and-organisations/pay-you-earn-paye ; Finance Act 2026 : https://webtestcms.nra.gov.sl/uploads/The_Finance_Act_2026_121df05d9b.pdf.

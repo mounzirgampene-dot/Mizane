@@ -1,5 +1,5 @@
 import { strict as assert } from "node:assert";
-import { calculateRegionalIS, calculateRegionalWithholding, getRegionalWithholdingOptions, calculateGhanaPAYE, calculateNigeriaCIT, calculateNigeriaPIT, calculateGhanaCIT, calculateGhanaWithholding, getGhanaWithholdingOptions, calculateGambiaCIT, calculateGambiaWithholding, getGambiaWithholdingOptions, calculateMauritaniaCIT, calculateGuineaIS, calculateGuineaWithholding, calculateChadCIT, calculateTogoIS, calculateSierraLeoneCIT, calculateCapeVerdeCIT, calculateLiberiaGST, calculateRegionalPayrollTax, calculateMaliITS } from "../js/regional-african-tax-calculators.js";
+import { calculateRegionalIS, calculateRegionalWithholding, getRegionalWithholdingOptions, calculateGhanaPAYE, calculateNigeriaCIT, calculateNigeriaPIT, calculateGhanaCIT, calculateGhanaWithholding, getGhanaWithholdingOptions, calculateGambiaCIT, calculateGambiaWithholding, getGambiaWithholdingOptions, calculateMauritaniaCIT, calculateGuineaIS, calculateGuineaWithholding, calculateChadCIT, calculateTogoIS, calculateSierraLeoneCIT, calculateCapeVerdeCIT, calculateLiberiaGST, calculateRegionalPayrollTax, calculateMaliITS, calculateChadPIT, calculateChadWithholding, getChadWithholdingOptions } from "../js/regional-african-tax-calculators.js";
 
 const bj=calculateRegionalIS({countryCode:"BJ",fiscalProfit:10000000,turnover:50000000,industry:"industrial"});
 assert.equal(bj.ok,true);
@@ -105,6 +105,11 @@ const mlIts=calculateMaliITS({annualTaxableIncome:1000000,married:true,dependent
 assert.equal(mlIts.ok,true);assert.equal(mlIts.familyReductionRate,12.5);assert.equal(mlIts.annualTax,35135.5);
 assert.equal(mlIts.monthlyWithholding,2927.96);
 assert.equal(calculateMaliITS({annualTaxableIncome:1000000,dependentChildren:11}).ok,false);
+const tdPit=calculateChadPIT({annualTaxableIncome:10000000});
+assert.equal(tdPit.annualTax,1321000);assert.equal(tdPit.monthlyWithholding,110083.33);
+const tdWht=calculateChadWithholding({ruleCode:"TD_GOV_PROCUREMENT_4",baseAmount:100000,date:"2026-12-05"});
+assert.equal(tdWht.taxAmount,4000);assert.equal(getChadWithholdingOptions().length,6);
+assert.equal(calculateChadPIT({annualTaxableIncome:-1}).ok,false);
 assert.equal(calculateNigeriaCIT({fiscalProfit:-1,turnover:1,fixedAssets:1}).ok,false);
 assert.equal(calculateMauritaniaCIT({fiscalProfit:1,turnover:1,regime:"bad"}).ok,false);
 

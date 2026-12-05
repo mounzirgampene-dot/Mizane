@@ -1,5 +1,5 @@
 import { strict as assert } from "node:assert";
-import { calculateRegionalIS, calculateRegionalWithholding, getRegionalWithholdingOptions, calculateGhanaPAYE, calculateNigeriaCIT, calculateNigeriaPIT, calculateGhanaCIT, calculateGhanaWithholding, getGhanaWithholdingOptions, calculateGambiaCIT, calculateGambiaWithholding, getGambiaWithholdingOptions, calculateMauritaniaCIT, calculateGuineaIS, calculateGuineaWithholding, calculateChadCIT, calculateTogoIS, calculateSierraLeoneCIT, calculateCapeVerdeCIT, calculateLiberiaGST, calculateLiberiaWithholding, getLiberiaWithholdingOptions, calculateGuineaPayrollTax, calculateMauritaniaITS, calculateGambiaPAYE, calculateRegionalPayrollTax, calculateMaliITS, calculateChadPIT, calculateChadWithholding, getChadWithholdingOptions, calculateTogoPIT, calculateTogoWithholding, getTogoWithholdingOptions, calculateSierraLeoneWithholding, getSierraLeoneWithholdingOptions, calculateSierraLeonePAYE, calculateMaliWithholding, getMaliWithholdingOptions, calculateNigeriaWithholding, getNigeriaWithholdingOptions, calculateLiberiaCIT, calculateLiberiaPIT, calculateMauritaniaWithholding, calculateCapeVerdeVAT, calculateGuineaBissauCIT, calculateGuineaBissauPIT, calculateGuineaBissauWithholding, getGuineaBissauWithholdingOptions, calculateCapeVerdePAYE, calculateCapeVerdeIRPS, calculateCapeVerdeWithholding, getCapeVerdeWithholdingOptions } from "../js/regional-african-tax-calculators.js";
+import { calculateRegionalIS, calculateRegionalWithholding, getRegionalWithholdingOptions, calculateGhanaPAYE, calculateNigeriaCIT, calculateNigeriaPIT, calculateGhanaCIT, calculateGhanaWithholding, getGhanaWithholdingOptions, calculateGambiaCIT, calculateGambiaWithholding, getGambiaWithholdingOptions, calculateMauritaniaCIT, calculateGuineaIS, calculateGuineaWithholding, calculateChadCIT, calculateTogoIS, calculateSierraLeoneCIT, calculateCapeVerdeCIT, calculateLiberiaGST, calculateLiberiaWithholding, getLiberiaWithholdingOptions, calculateGuineaPayrollTax, calculateMauritaniaITS, calculateGambiaPAYE, calculateRegionalPayrollTax, calculateMaliITS, calculateChadPIT, calculateChadWithholding, getChadWithholdingOptions, calculateTogoPIT, calculateTogoWithholding, getTogoWithholdingOptions, calculateSierraLeoneWithholding, getSierraLeoneWithholdingOptions, calculateSierraLeonePAYE, calculateMaliWithholding, getMaliWithholdingOptions, calculateMauritaniaIBAPP, calculateNigeriaWithholding, getNigeriaWithholdingOptions, calculateLiberiaCIT, calculateLiberiaPIT, calculateMauritaniaWithholding, calculateCapeVerdeVAT, calculateGuineaBissauCIT, calculateGuineaBissauPIT, calculateGuineaBissauWithholding, getGuineaBissauWithholdingOptions, calculateCapeVerdePAYE, calculateCapeVerdeIRPS, calculateCapeVerdeWithholding, getCapeVerdeWithholdingOptions } from "../js/regional-african-tax-calculators.js";
 
 const bj=calculateRegionalIS({countryCode:"BJ",fiscalProfit:10000000,turnover:50000000,industry:"industrial"});
 assert.equal(bj.ok,true);
@@ -226,3 +226,12 @@ assert.equal(mlRent.rate,10);assert.equal(mlRent.taxAmount,10000);
 assert.equal(getMaliWithholdingOptions().length,5);
 assert.equal(calculateMaliWithholding({ruleCode:"ML_RENT_BANCO",baseAmount:100000,date:"bad"}).ok,false);
 console.log("Mali — retenues partielles prestataires, non-résidents et loyers : OK");
+
+const mrIbapp=calculateMauritaniaIBAPP({taxableProfit:100000,turnover:1000000,regime:"normal"});
+assert.equal(mrIbapp.profitTax,30000);assert.equal(mrIbapp.minimumTax,25000);assert.equal(mrIbapp.taxDue,30000);
+const mrIbappMin=calculateMauritaniaIBAPP({taxableProfit:10000,turnover:1000000,regime:"intermediate"});
+assert.equal(mrIbappMin.taxDue,25000);
+const mrIbappFlat=calculateMauritaniaIBAPP({taxableProfit:100000,turnover:1000000,regime:"forfait"});
+assert.equal(mrIbappFlat.taxDue,30000);
+assert.equal(calculateMauritaniaIBAPP({taxableProfit:-1,turnover:100}).ok,false);
+console.log("Mauritanie — IBAPP réel et forfaitaire : OK");

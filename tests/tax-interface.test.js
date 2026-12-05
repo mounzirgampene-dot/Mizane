@@ -29,3 +29,7 @@ console.log("Recherche de juridiction fiscale parmi les 246 pays et territoires 
 assert.match(source, /\["BJ","BF","ML","NE"\]\.includes\(code\)/);
 assert.match(source, /code==="NE"\?\x27[\s\S]*hydrocarbon/);
 console.log("Interface fiscale Niger : formulaires IS et retenues : OK");
+
+assert.match(source, /calculateGhanaPAYE/);
+assert.match(source, /ghana-paye-form/);
+console.log("Interface PAYE Ghana : formulaire et calculateur raccordés");

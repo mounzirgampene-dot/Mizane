@@ -68,7 +68,7 @@ La GRA confirme que le VAT de 15 %, le NHIL de 2,5 % et le GETFund de 2,5 % sont
 
 ### A7 — Exécution automatisée des tests fiscaux
 
-La suite `npm test` importe les tests de juridictions et d'interface via `tests/run.mjs`. Le workflow `.github/workflows/tax-phase-2-tests.yml` a exécuté `npm run lint` et `npm test` avec succès sur la branche de phase 2. Le journal du 5 décembre 2026 confirme 193 tests réussis et 0 échec ; les étapes d'installation, de lint et de tests sont toutes terminées avec succès.
+La suite `npm test` importe les tests de juridictions et d'interface via `tests/run.mjs`. Le workflow `.github/workflows/tax-phase-2-tests.yml` a exécuté `npm run lint` et `npm test` avec succès sur le commit `dd501f2410496d0a1750f0ab8af403c1cf78624c` de la branche de phase 2. Le journal du 5 décembre 2026 confirme 193 tests réussis et 0 échec ; les étapes d'installation, de lint et de tests sont toutes terminées avec succès. **Limite de validation :** les modifications ultérieures relatives à la séparation PAYROLL, aux prélèvements Ghana et aux exemptions WHT Nigeria ont ajouté ou modifié des tests ; une nouvelle exécution sur le dernier commit reste nécessaire. Le workflow accepte désormais un lancement manuel (`workflow_dispatch`).
 
 ## Ordre de contrôle de la phase 2
 

@@ -29,6 +29,7 @@ assert.match(source, /calculateLiberiaGST/);
 assert.match(source, /calculateLiberiaWithholding/);
 assert.match(source, /calculateGuineaPayrollTax/);
 assert.match(source, /calculateMauritaniaITS/);
+assert.match(source, /calculateGambiaPAYE/);
 assert.match(source, /regionalPayrollForms/);
 assert.match(source, /getLiberiaWithholdingOptions/);
 assert.match(source, /liberiaWhtForm/);

@@ -115,3 +115,9 @@ La phase 1 n’est pas déclarée complète à ce stade. Restent notamment à d�
 - Guinée : ITS mensuel progressif ajouté sur le revenu net imposable, avec déduction des cotisations sociales et de retraite obligatoires saisies, conformément aux articles 57 à 64 du CGI. Source : https://www.legisguinee.com/textes/loi-2021-032-code-general-impots
 - Mauritanie : ITS mensuel ajouté avec valorisation à 40 % des avantages en nature, déduction des cotisations obligatoires et application des formules de l'article 114 ; la base est arrondie à la dizaine inférieure. Source : CGI 2019, art. 113-115, https://www.finances.gov.mr/Recueil_des_textes_relatifs_a_la_mission_du_Ministere/Textes/DIDD/Loi%202019-018%20CGI%20fr.pdf
 - Les deux calculateurs sont raccordés à la sélection automatique du pays et couverts par des tests de calcul et de validation des entrées. Les lois de finances 2026 doivent être contrôlées pour les éventuelles modifications.
+
+
+## TVA — Guinée et Mali
+- Guinée : module TVA activé sous revue juridique, avec taux normal de 18 % et taux zéro réservé aux exportations et opérations assimilées éligibles. CGI, art. 373 ; la LF 2026 impose de vérifier les règles de remboursement et de facturation. Source : https://dgb.gov.gn/wp-content/uploads/2026/02/loi-de-finances-en-vigueur-1.pdf
+- Mali : module TVA activé sous revue juridique, avec taux normal de 18 %, taux réduit de 5 % limité aux produits légalement désignés et taux zéro pour les exportations éligibles. CGI, art. 229. Source : https://www.dgi.gouv.ml/CGI/
+- Les taux réduits et nuls sont marqués comme nécessitant la preuve de l’éligibilité ; la sélection d’un taux ne vaut pas validation automatique de l’opération.

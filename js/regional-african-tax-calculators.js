@@ -60,7 +60,7 @@ export function calculateRegionalWithholding({countryCode,ruleCode,baseAmount,da
 const GHANA_PAYE_MONTHLY=[{from:0,to:588,rate:0},{from:588,to:668,rate:5},{from:668,to:768,rate:10},{from:768,to:3668,rate:17.5},{from:3668,to:19668,rate:25},{from:19668,to:50000,rate:30},{from:50000,to:Infinity,rate:35}];
 export function calculateGhanaPAYE({monthlyChargeableIncome,date="2026-12-05"}={}){
  const income=Number(monthlyChargeableIncome),year=String(date).slice(0,4);
- if(!validAmount(income)||!validDate(date)||!["2026"].includes(year))return{ok:false,errors:["Revenu mensuel imposable ou date invalide ; barème disponible à partir du 1er septembre 2026."]};
+ if(!validAmount(income)||!validDate(date)||!["2026"].includes(year)||date<"2026-09-01")return{ok:false,errors:["Revenu mensuel imposable ou date invalide ; barème disponible à partir du 1er septembre 2026."]};
  let tax=0;
  for(const band of GHANA_PAYE_MONTHLY){const slice=Math.max(0,Math.min(income,band.to)-band.from);tax+=slice*band.rate/100;}
  tax=round2(tax);

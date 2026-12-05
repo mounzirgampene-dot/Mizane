@@ -188,6 +188,16 @@ export function calculateLiberiaWithholding({ruleCode,baseAmount,date}={}){
 }
 
 
+
+export function calculateGambiaPAYE({monthlyGrossIncome,date="2026-12-05"}={}){
+ const monthly=Number(monthlyGrossIncome);
+ if(!validAmount(monthly)||!validDate(date)||date<"2018-01-01")return{ok:false,errors:["Salaire mensuel ou date invalide."]};
+ const annual=round2(monthly*12),bands=[{from:0,to:36000,rate:0},{from:36000,to:46000,rate:5},{from:46000,to:56000,rate:10},{from:56000,to:66000,rate:15},{from:66000,to:76000,rate:20},{from:76000,to:Infinity,rate:25}];
+ let annualTax=0;for(const b of bands)annualTax+=Math.max(0,Math.min(annual,b.to)-b.from)*b.rate/100;
+ annualTax=round2(annualTax);const monthlyTax=round2(annualTax/12);
+ return{ok:true,countryCode:"GM",currency:"GMD",taxType:"PAYROLL",date,monthlyGrossIncome:round2(monthly),annualizedGrossIncome:annual,annualTax,monthlyTax,monthlyWithholding:monthlyTax,effectiveRate:annual?round2(annualTax/annual*100):0,rulesVersion:"GRA — Employment Income Tax (PAYE), barème publié en janvier 2018 ; confirmation 2026 requise",legalReference:"Gambia Revenue Authority — Employment Income Tax (PAYE), barème annuel publié par la GRA",sourceUrl:"https://www.gra.gm/download-file/8d0ccc58-d217-11ed-9b31-029254d29bb1",warnings:["Barème publié par la GRA : 0 % jusqu’à 36 000 GMD/an ; 5 % de 36 000 à 46 000 ; 10 % de 46 000 à 56 000 ; 15 % de 56 000 à 66 000 ; 20 % de 66 000 à 76 000 ; 25 % au-delà.","Le guide GRA consulté porte la mention « rates as at January 2018 ». Le seuil d’assujettissement de 3 000 GMD par mois est également repris dans la FAQ GRA, mais le barème doit être confirmé auprès de la GRA pour l’année 2026 avant tout usage de paie.","Le guide indique qu'aucune déduction n'est admise pour le calcul présenté. Les avantages en nature, exonérations légales et règles de résidence doivent être vérifiés séparément."],disclaimer:"Simulation indicative fondée sur le barème PAYE publié par la GRA en 2018 ; profil placé en revue juridique en attendant confirmation du barème 2026."};
+}
+
 const GUINEA_PAYROLL_BANDS=[
  {from:0,to:1000000,rate:0},{from:1000000,to:3000000,rate:5},
  {from:3000000,to:5000000,rate:8},{from:5000000,to:10000000,rate:10},

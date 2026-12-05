@@ -8,6 +8,9 @@ const BENIN_WHT=[
  ["BJ_AIB_UNREGISTERED","AIB — achats / prestations à fournisseur non immatriculé IFU",5,"CGI Bénin 2025, art. 130 et 132-2-c"],
  ["BJ_NONFILED","Prélèvement — opérateur non connu du fichier DGI",10,"CGI Bénin 2025, art. 135 à 138"]
 ];
+const NIGER_WHT=[
+ ["NE_NONRESIDENT_SERVICES","Prestations de services versées à un non-résident sans installation professionnelle fixe",20,"CGI Niger 2025, art. 47 à 49"]
+];
 const BURKINA_WHT=[
  ["BF_NONRESIDENT","Prestations de non-résidents sans établissement stable",20,"CGI Burkina Faso, art. 211 à 214"],
  ["BF_NONDETERMINED_MANUAL","Régime non déterminé — prestation manuelle / vacation d’enseignement",2,"CGI Burkina Faso, art. 220 et 221"],
@@ -16,13 +19,22 @@ const BURKINA_WHT=[
  ["BF_NONDETERMINED_COMPANY","Régime non déterminé — personne morale privée",20,"CGI Burkina Faso, art. 220 et 221"]
 ];
 export function getRegionalWithholdingOptions(code){
- const rows=String(code||"").toUpperCase()==="BJ"?BENIN_WHT:String(code||"").toUpperCase()==="BF"?BURKINA_WHT:[];
+ const rows=String(code||"").toUpperCase()==="BJ"?BENIN_WHT:String(code||"").toUpperCase()==="BF"?BURKINA_WHT:String(code||"").toUpperCase()==="NE"?NIGER_WHT:[];
  return rows.map(([code,label,rate,legalReference])=>({code,label,rate,legalReference}));
 }
 export function calculateRegionalIS({countryCode,fiscalProfit,additions=0,deductions=0,turnover=0,sector="standard",industry="general"}={}){
  const code=String(countryCode||"").toUpperCase();
  if(!["BJ","BF","ML"].includes(code)||!Number.isFinite(Number(fiscalProfit))||!validAmount(additions)||!validAmount(deductions)||!validAmount(turnover))return{ok:false,errors:["Données fiscales ou juridiction invalides."]};
  const profit=round2(Number(fiscalProfit)+Number(additions)-Number(deductions)),taxable=Math.max(0,profit);
+ if(code==="NE"){
+  const category=String(sector||"standard");
+  const minimumRates={industrial:0.75,standard:2.5,gross_margin:5,hydrocarbon:15};
+  if(!Object.prototype.hasOwnProperty.call(minimumRates,category))return{ok:false,errors:["Catégorie d’activité invalide pour le minimum forfaitaire nigérien."]};
+  const minimumBase=Number(turnover);
+  if(!validAmount(minimumBase))return{ok:false,errors:["Base du minimum forfaitaire invalide."]};
+  const minimum=round2(minimumBase*minimumRates[category]/100),tax=round2(taxable*30/100);
+  return{ok:true,countryCode:code,currency:"XOF",rulesVersion:"CGI-Niger-2025 / LF-2026 à confirmer",fiscalProfit:profit,taxableProfit:taxable,rate:30,corporateTax:tax,minimumTax:minimum,minimumRate:minimumRates[category],minimumBase,minimumBaseType:category==="gross_margin"||category==="hydrocarbon"?"marge brute":"chiffre d’affaires HT",amountDue:Math.max(tax,minimum),legalReference:"CGI Niger 2025, art. 27 et 37 ; ordonnance n°2025-44 portant LF 2026 et ordonnance n°2026-45 à contrôler",warnings:["Le taux IS de 30 % est celui de l’article 27 du CGI 2025. Vérifier toute modification issue du nouveau CGI et des textes rectificatifs 2026 avant déclaration.","IMF : 0,75 % pour les entreprises industrielles ; 2,50 % pour les autres activités ; 5 % sur marge brute pour les activités réglementairement désignées ; 15 % de marge brute pour marketeurs et promoteurs indépendants des hydrocarbures.","Les exonérations, activités à marge brute, régimes synthétiques, crédits et conventions ne sont pas déterminés par ce formulaire."],disclaimer:"Simulation de référence fondée sur le CGI 2025 ; elle ne vaut pas liquidation définitive 2026 tant que le rapprochement exhaustif avec les ordonnances 2026 n’est pas achevé."};
+ }
  if(code==="BJ"){
   const rate=industry==="industrial"||industry==="education"?25:30;
   const minRate=sector==="real_estate"?10:sector==="building"?3:1;
@@ -38,7 +50,7 @@ export function calculateRegionalIS({countryCode,fiscalProfit,additions=0,deduct
  return{ok:true,countryCode:code,currency:"XOF",rulesVersion:"CGI-Mali / Loi de finances 2025",fiscalProfit:profit,taxableProfit:taxable,rate:30,corporateTax:tax,minimumTax:minimum,minimumRate:1,amountDue:Math.max(tax,minimum),legalReference:"CGI Mali ; DGI Mali — régime réel : 30 % du bénéfice, 1 % du CA HT en cas de déficit",warnings:["Le minimum de 1 % du chiffre d’affaires HT est décrit par la DGI en cas de déficit ; la présente simulation l’affiche comme repère de plancher, à confirmer selon le régime et la situation exacte."],disclaimer:"Simulation indicative ; régimes IBIC/IS, minimums et crédits doivent être vérifiés au regard du CGI et de la loi de finances applicables."};
 }
 export function calculateRegionalWithholding({countryCode,ruleCode,baseAmount,date}={}){
- const code=String(countryCode||"").toUpperCase(),rows=code==="BJ"?BENIN_WHT:code==="BF"?BURKINA_WHT:[];
+ const code=String(countryCode||"").toUpperCase(),rows=code==="BJ"?BENIN_WHT:code==="BF"?BURKINA_WHT:code==="NE"?NIGER_WHT:[];
  const row=rows.find(x=>x[0]===ruleCode),base=Number(baseAmount);
  if(!row||!validAmount(base)||!validDate(date)||!["2025","2026"].includes(String(date).slice(0,4)))return{ok:false,errors:["Catégorie de retenue, base ou date invalide."]};
  const tax=round2(base*row[2]/100);

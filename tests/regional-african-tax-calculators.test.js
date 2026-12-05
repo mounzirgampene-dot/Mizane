@@ -1,5 +1,5 @@
 import { strict as assert } from "node:assert";
-import { calculateRegionalIS, calculateRegionalWithholding, getRegionalWithholdingOptions, calculateGhanaPAYE, calculateNigeriaCIT, calculateNigeriaPIT, calculateGhanaCIT, calculateGhanaWithholding, getGhanaWithholdingOptions, calculateGambiaCIT, calculateGambiaWithholding, getGambiaWithholdingOptions, calculateMauritaniaCIT, calculateGuineaIS, calculateGuineaWithholding, calculateChadCIT, calculateTogoIS, calculateSierraLeoneCIT, calculateCapeVerdeCIT, calculateLiberiaGST, calculateLiberiaWithholding, getLiberiaWithholdingOptions, calculateGuineaPayrollTax, calculateMauritaniaITS, calculateGambiaPAYE, calculateRegionalPayrollTax, calculateMaliITS, calculateChadPIT, calculateChadWithholding, getChadWithholdingOptions, calculateTogoPIT, calculateTogoWithholding, getTogoWithholdingOptions, calculateSierraLeoneWithholding, getSierraLeoneWithholdingOptions, calculateNigeriaWithholding, getNigeriaWithholdingOptions, calculateLiberiaCIT, calculateLiberiaPIT, calculateMauritaniaWithholding, calculateCapeVerdeVAT } from "../js/regional-african-tax-calculators.js";
+import { calculateRegionalIS, calculateRegionalWithholding, getRegionalWithholdingOptions, calculateGhanaPAYE, calculateNigeriaCIT, calculateNigeriaPIT, calculateGhanaCIT, calculateGhanaWithholding, getGhanaWithholdingOptions, calculateGambiaCIT, calculateGambiaWithholding, getGambiaWithholdingOptions, calculateMauritaniaCIT, calculateGuineaIS, calculateGuineaWithholding, calculateChadCIT, calculateTogoIS, calculateSierraLeoneCIT, calculateCapeVerdeCIT, calculateLiberiaGST, calculateLiberiaWithholding, getLiberiaWithholdingOptions, calculateGuineaPayrollTax, calculateMauritaniaITS, calculateGambiaPAYE, calculateRegionalPayrollTax, calculateMaliITS, calculateChadPIT, calculateChadWithholding, getChadWithholdingOptions, calculateTogoPIT, calculateTogoWithholding, getTogoWithholdingOptions, calculateSierraLeoneWithholding, getSierraLeoneWithholdingOptions, calculateNigeriaWithholding, getNigeriaWithholdingOptions, calculateLiberiaCIT, calculateLiberiaPIT, calculateMauritaniaWithholding, calculateCapeVerdeVAT, calculateGuineaBissauCIT, calculateGuineaBissauPIT, calculateGuineaBissauWithholding, getGuineaBissauWithholdingOptions } from "../js/regional-african-tax-calculators.js";
 
 const bj=calculateRegionalIS({countryCode:"BJ",fiscalProfit:10000000,turnover:50000000,industry:"industrial"});
 assert.equal(bj.ok,true);
@@ -177,3 +177,18 @@ const cvExport=calculateCapeVerdeVAT({taxableAmount:100000,category:"export_zero
 assert.equal(cvExport.rate,0);assert.equal(cvExport.taxAmount,0);
 assert.equal(calculateCapeVerdeVAT({taxableAmount:-1}).ok,false);
 console.log("Clôture — Nigeria WHT, Liberia CIT/PIT, Mauritanie WHT et IVA Cap-Vert : OK");
+
+const gwCIT=calculateGuineaBissauCIT({fiscalProfit:10000000,turnover:100000000,priorYearTurnover:100000000});
+assert.equal(gwCIT.rate,25);assert.equal(gwCIT.corporateTax,2500000);assert.equal(gwCIT.specialAdvanceDue,false);
+const gwAdvance=calculateGuineaBissauCIT({fiscalProfit:100000,turnover:10000000,priorYearTurnover:100000000});
+assert.equal(gwAdvance.specialAdvanceDue,true);assert.equal(gwAdvance.specialAdvance,1000000);assert.equal(gwAdvance.advanceBalance,1000000);
+const gwFloor=calculateGuineaBissauCIT({fiscalProfit:0,turnover:1000000,priorYearTurnover:100000});
+assert.equal(gwFloor.specialAdvance,500000);
+const gwPIT=calculateGuineaBissauPIT({monthlyGrossIncome:100000,incomeType:"employee"});
+assert.equal(gwPIT.rate,8);assert.equal(gwPIT.deduction,3750);assert.equal(gwPIT.monthlyTax,4250);
+const gwSelf=calculateGuineaBissauPIT({monthlyGrossIncome:500000,incomeType:"self_employed"});
+assert.equal(gwSelf.rate,20);assert.equal(gwSelf.monthlyTax,81667);
+const gwAci=calculateGuineaBissauWithholding({ruleCode:"GW_LARGE_TAXPAYER",baseAmount:100000,date:"2026-12-05"});
+assert.equal(gwAci.rate,3);assert.equal(gwAci.taxAmount,3000);assert.equal(getGuineaBissauWithholdingOptions().length,6);
+assert.equal(calculateGuineaBissauWithholding({ruleCode:"bad",baseAmount:100000,date:"2026-12-05"}).ok,false);
+console.log("Guinée-Bissau — CI, Imposto Profissional et ACI : OK");

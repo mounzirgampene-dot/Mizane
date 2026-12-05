@@ -360,6 +360,17 @@ export function calculateLiberiaWithholding({ruleCode,baseAmount,date}={}){
 
 
 
+export function calculateSierraLeonePAYE({monthlyGrossIncome,nassitEarnings,otherExemptIncome=0,date="2026-12-05"}={}){
+ const gross=Number(monthlyGrossIncome),nassitBase=nassitEarnings===undefined?gross:Number(nassitEarnings),exempt=Number(otherExemptIncome);
+ if(!validAmount(gross)||!validAmount(nassitBase)||!validAmount(exempt)||!validDate(date)||date<"2020-01-01")return{ok:false,errors:["Salaire brut, base NASSIT, exonérations ou date invalide."]};
+ const employeeNassit=round2(nassitBase*.05),chargeable=Math.max(0,gross-employeeNassit-exempt);
+ const bands=[{from:0,to:600,rate:0},{from:600,to:1200,rate:15},{from:1200,to:1800,rate:20},{from:1800,to:2400,rate:25},{from:2400,to:Infinity,rate:30}];
+ let tax=0;
+ for(const band of bands){const slice=Math.max(0,Math.min(chargeable,band.to)-band.from);tax+=slice*band.rate/100;}
+ const monthlyTax=round2(tax);
+ return{ok:true,countryCode:"SL",currency:"SLE",taxType:"PAYROLL",date,monthlyGrossIncome:round2(gross),nassitEarnings:round2(nassitBase),employeeNassit,otherExemptIncome:round2(exempt),monthlyChargeableIncome:round2(chargeable),monthlyTax,annualizedTax:round2(monthlyTax*12),effectiveRate:gross?round2(monthlyTax/gross*100):0,rulesVersion:"Income Tax Act 2000, First Schedule Part I as amended by Finance Act 2020; currency redenomination 2024; Finance Act 2026",legalReference:"Finance Act 2020, replacement of Part I of First Schedule; NRA PAYE guidance; Finance Act 2026, redundancy/termination exclusion",sourceUrl:"https://mail.nra.gov.sl/businesses-and-organisations/pay-you-earn-paye",warnings:["Barème mensuel en nouveaux leones : 0 % jusqu’à NLe 600 ; 15 % sur les 600 suivants ; 20 % sur les 600 suivants ; 25 % sur les 600 suivants ; 30 % au-delà de NLe 2 400.","L’impôt est calculé après déduction de la cotisation salariale NASSIT de 5 % sur les rémunérations assujetties. Le taux employeur NASSIT de 10 % n’est pas une retenue sur le salarié.","La Finance Act 2026 exclut les indemnités de licenciement et de fin de service du revenu d’emploi ; saisir le salaire hors ces paiements. Les avantages en nature, allocations exonérées, congés, primes et résidents non-résidents demandent des règles supplémentaires."],disclaimer:"Simulation PAYE mensuelle après NASSIT salarié ; ne couvre pas la valorisation des avantages en nature ni toutes les exonérations de paie."};
+}
+
 const SIERRA_LEONE_WHT=[
  ["SL_RES_CONTRACT","Prestations de services à un contractant résident",5],
  ["SL_RES_DIVIDEND","Dividendes versés à un résident",10],

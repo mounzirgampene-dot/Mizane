@@ -1,5 +1,5 @@
 import { strict as assert } from "node:assert";
-import { calculateRegionalIS, calculateRegionalWithholding, getRegionalWithholdingOptions, calculateGhanaPAYE, calculateNigeriaCIT, calculateNigeriaPIT, calculateGhanaCIT, calculateGhanaWithholding, getGhanaWithholdingOptions, calculateGambiaCIT, calculateGambiaWithholding, getGambiaWithholdingOptions, calculateMauritaniaCIT, calculateGuineaIS, calculateGuineaWithholding, calculateChadCIT, calculateTogoIS, calculateSierraLeoneCIT, calculateCapeVerdeCIT, calculateLiberiaGST, calculateRegionalPayrollTax, calculateMaliITS, calculateChadPIT, calculateChadWithholding, getChadWithholdingOptions, calculateTogoPIT, calculateTogoWithholding, getTogoWithholdingOptions } from "../js/regional-african-tax-calculators.js";
+import { calculateRegionalIS, calculateRegionalWithholding, getRegionalWithholdingOptions, calculateGhanaPAYE, calculateNigeriaCIT, calculateNigeriaPIT, calculateGhanaCIT, calculateGhanaWithholding, getGhanaWithholdingOptions, calculateGambiaCIT, calculateGambiaWithholding, getGambiaWithholdingOptions, calculateMauritaniaCIT, calculateGuineaIS, calculateGuineaWithholding, calculateChadCIT, calculateTogoIS, calculateSierraLeoneCIT, calculateCapeVerdeCIT, calculateLiberiaGST, calculateLiberiaWithholding, getLiberiaWithholdingOptions, calculateRegionalPayrollTax, calculateMaliITS, calculateChadPIT, calculateChadWithholding, getChadWithholdingOptions, calculateTogoPIT, calculateTogoWithholding, getTogoWithholdingOptions } from "../js/regional-african-tax-calculators.js";
 
 const bj=calculateRegionalIS({countryCode:"BJ",fiscalProfit:10000000,turnover:50000000,industry:"industrial"});
 assert.equal(bj.ok,true);
@@ -93,6 +93,11 @@ const cv=calculateCapeVerdeCIT({fiscalProfit:100000,turnover:500000,regime:"simp
 assert.equal(cv.corporateTax,20000);
 const cvOrganized=calculateCapeVerdeCIT({fiscalProfit:100000,turnover:500000,regime:"organized"});
 assert.equal(cvOrganized.rate,21);assert.equal(cvOrganized.corporateTax,21000);assert.match(cvOrganized.warnings[1],/FAQ officielle DNRE affiche encore 25/);
+const lrWht=calculateLiberiaWithholding({ruleCode:"LR_RENT_NONRESIDENT",baseAmount:10000,date:"2026-12-05"});
+assert.equal(lrWht.ok,true);assert.equal(lrWht.rate,15);assert.equal(lrWht.taxAmount,1500);assert.equal(lrWht.netPayment,8500);
+assert.equal(getLiberiaWithholdingOptions().length,11);
+assert.equal(calculateLiberiaWithholding({ruleCode:"LR_SERVICES",baseAmount:-1,date:"2026-12-05"}).ok,false);
+assert.equal(calculateLiberiaWithholding({ruleCode:"LR_SERVICES",baseAmount:100,date:"2025-12-31"}).ok,false);
 const lrGoods=calculateLiberiaGST({taxableAmount:100000,category:"goods"});
 assert.equal(lrGoods.taxAmount,13000);assert.equal(lrGoods.rate,13);
 const lrExport=calculateLiberiaGST({taxableAmount:100000,category:"export_goods"});

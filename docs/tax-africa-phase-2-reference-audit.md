@@ -38,6 +38,12 @@ La documentation affirme à un endroit que la phase 1 n'est pas complète, alors
 - pays ou modules non couverts ;
 - interdiction d'utiliser un profil partiel comme certification déclarative.
 
+### A6 — IRPC organisé du Cap-Vert : taux contradictoire appliqué malgré l'avertissement
+
+Le calculateur `calculateCapeVerdeCIT()` appliquait 21 % en comptabilité organisée tout en retournant un avertissement indiquant que la FAQ officielle DNRE affiche 25 %. Le formulaire affichait même 25 %, alors que le résultat calculé utilisait 21 %. Un avertissement ne suffit pas à rendre acceptable l'application automatique d'un taux contradictoire.
+
+**Correction dans cette PR :** le calcul en comptabilité organisée est bloqué jusqu'à confirmation officielle ; le formulaire désactive cette option et affiche la divergence. Le régime simplifié reste proposé à 4 % avec un avertissement d'éligibilité. Le test vérifie le blocage du régime organisé et le comportement par défaut prudent.
+
 ### A5 — Types de règles et modules à aligner
 
 Dans `js/tax-core.js`, les profils peuvent exposer le module `PAYROLL`, mais `validateTaxRule()` n'accepte actuellement que `VAT`, `GST`, `IS`, `IR`, `WITHHOLDING` et `OTHER` comme types de règle. Il faut déterminer si `PAYROLL` doit être un type fiscal de règle dans le moteur générique ou rester un module de calcul distinct avant de modifier le validateur.

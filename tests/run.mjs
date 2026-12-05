@@ -5,6 +5,7 @@ import "./tax-compliance.test.js";
 import "./tax-documents.test.js";
 import "./document-storage-scope.test.js";
 import "./tax-jurisdictions.test.js";
+import "./tax-interface.test.js";
 import "./tax.test.js";
 import "./customer-followups.test.js";
 import "./fixed-assets.test.js";

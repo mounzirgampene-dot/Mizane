@@ -52,11 +52,9 @@ Le calculateur de phase 1 utilisait 21 % en comptabilité organisée, en s'appuy
 
 **Correction dans cette PR :** le calculateur, le profil fiscal et le formulaire appliquent 20 % au régime de comptabilité organisée à partir de 2026, avec référence à la loi 69/X/2025. Le régime simplifié reste à 4 %, sous réserve de l'éligibilité et des conditions applicables. Les tests vérifient le taux, le montant, le profil et la référence légale 2026.
 
-### A9 — Nigeria : confusion entre les deux exemptions WHT applicables aux petites sociétés en 2027
+### A7 — Exécution automatisée des tests fiscaux
 
-L'implémentation initiale utilisait un seul indicateur `supplierIsSmallCompany` pour appliquer le seuil mensuel de ₦8 millions. Or l'annonce officielle du ministère des Finances du 30 novembre 2026 distingue deux situations : premièrement, une petite société qui effectue le paiement n'est pas tenue de retenir sur les paiements à un fournisseur disposant d'un TIN valide lorsque le cumul mensuel auprès de ce fournisseur ne dépasse pas ₦8 millions ; deuxièmement, les paiements à un fournisseur lui-même déclaré comme petite société et disposant d'un TIN sont également exemptés. Ces règles ont effet au 1er janvier 2027.
-
-**Correction dans cette PR :** le calculateur distingue désormais `payerIsSmallCompany` et `supplierIsSmallCompany`. Le formulaire expose deux cases distinctes, et les tests couvrent séparément le seuil de l'entreprise payeuse, le dépassement du seuil, l'exemption du fournisseur petite société et le cumul mensuel incohérent. Les autres exemptions annoncées par le ministère ne sont pas activées automatiquement sans qualification transactionnelle complète ni texte réglementaire publié et vérifié.
+La suite `npm test` importe les tests de juridictions et d'interface via `tests/run.mjs`. Le workflow `.github/workflows/tax-phase-2-tests.yml` a exécuté `npm run lint` et `npm test` avec succès sur le commit `dd501f2410496d0a1750f0ab8af403c1cf78624c` de la branche de phase 2. Le journal du 5 décembre 2026 confirme 193 tests réussis et 0 échec ; les étapes d'installation, de lint et de tests sont toutes terminées avec succès. **Limite de validation :** les modifications ultérieures relatives à la séparation PAYROLL, aux prélèvements Ghana et aux exemptions WHT Nigeria ont ajouté ou modifié des tests ; une nouvelle exécution sur le dernier commit reste nécessaire. Le workflow accepte désormais un lancement manuel (`workflow_dispatch`).
 
 ### A8 — Ghana : prélèvements NHIL et GETFund absents du moteur générique
 
@@ -66,9 +64,11 @@ La GRA confirme que le VAT de 15 %, le NHIL de 2,5 % et le GETFund de 2,5 % sont
 
 **Correction dans cette PR :** le profil Ghana expose désormais les deux prélèvements en tant que règles distinctes de type `OTHER`, à 2,5 % chacune, à compter du 1er janvier 2026. Les tests contrôlent leur date d'effet, leur assiette commune et le total de 20 % sur une base de 100 GHS. Les calculs de récupération de TVA en amont, les exonérations et les cas particuliers restent hors du périmètre de cette simulation.
 
-### A7 — Exécution automatisée des tests fiscaux
+### A9 — Nigeria : confusion entre les deux exemptions WHT applicables aux petites sociétés en 2027
 
-La suite `npm test` importe les tests de juridictions et d'interface via `tests/run.mjs`. Le workflow `.github/workflows/tax-phase-2-tests.yml` a exécuté `npm run lint` et `npm test` avec succès sur le commit `dd501f2410496d0a1750f0ab8af403c1cf78624c` de la branche de phase 2. Le journal du 5 décembre 2026 confirme 193 tests réussis et 0 échec ; les étapes d'installation, de lint et de tests sont toutes terminées avec succès. **Limite de validation :** les modifications ultérieures relatives à la séparation PAYROLL, aux prélèvements Ghana et aux exemptions WHT Nigeria ont ajouté ou modifié des tests ; une nouvelle exécution sur le dernier commit reste nécessaire. Le workflow accepte désormais un lancement manuel (`workflow_dispatch`).
+L'implémentation initiale utilisait un seul indicateur `supplierIsSmallCompany` pour appliquer le seuil mensuel de ₦8 millions. Or l'annonce officielle du ministère des Finances du 30 novembre 2026 distingue deux situations : premièrement, une petite société qui effectue le paiement n'est pas tenue de retenir sur les paiements à un fournisseur disposant d'un TIN valide lorsque le cumul mensuel auprès de ce fournisseur ne dépasse pas ₦8 millions ; deuxièmement, les paiements à un fournisseur lui-même déclaré comme petite société et disposant d'un TIN sont également exemptés. Ces règles ont effet au 1er janvier 2027.
+
+**Correction dans cette PR :** le calculateur distingue désormais `payerIsSmallCompany` et `supplierIsSmallCompany`. Le formulaire expose deux cases distinctes, et les tests couvrent séparément le seuil de l'entreprise payeuse, le dépassement du seuil, l'exemption du fournisseur petite société et le cumul mensuel incohérent. Les autres exemptions annoncées par le ministère ne sont pas activées automatiquement sans qualification transactionnelle complète ni texte réglementaire publié et vérifié.
 
 ## Ordre de contrôle de la phase 2
 

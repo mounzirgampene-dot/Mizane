@@ -276,6 +276,54 @@ export function calculateCapeVerdeCIT({fiscalProfit,turnover,regime="organized"}
  return{ok:true,countryCode:"CV",currency:"CVE",taxType:"IRPC",regime,base,rate,corporateTax:tax,amountDue:tax,rulesVersion:"Lei n.º 35/X/2023, art. 84 — divergence DNRE à confirmer",legalReference:"Código do IRPC, Lei n.º 35/X/2023, art. 84 ; DNRE — FAQ IRPC",sourceUrl:"https://www.mf.gov.cv/documents/198414/3832853/Lei%2Bque%2Baprova%2Bo%2BOE%2B2024.pdf/b399a0a3-3df2-5dd0-d420-fbf1b1ebcd04?version=1.0",warnings:["Comptabilité organisée : 21 % du bénéfice imposable selon la loi budgétaire 2024 (Lei n.º 35/X/2023), article 84. Régime simplifié : 4 % du chiffre d'affaires selon la documentation DNRE.","La FAQ officielle DNRE affiche encore 25 % pour le régime organisé, en divergence avec le taux de 21 % de la loi budgétaire 2024. Profil en revue juridique jusqu’à confirmation formelle de la DNRE ; seuils, acomptes et exonérations à vérifier."],disclaimer:"Simulation IRPC limitée au taux légal 2024 et au taux de référence du régime simplifié ; elle ne détermine pas l’éligibilité au régime."};
 }
 
+
+export function calculateCapeVerdePAYE({monthlyGrossIncome,date="2026-12-05"}={}){
+ const income=Number(monthlyGrossIncome);
+ if(!validAmount(income)||!validDate(date)||date<"2018-01-01")return{ok:false,errors:["Rémunération mensuelle ou date invalide."]};
+ let rate=0,deduction=0;
+ if(income>150000){rate=25;deduction=16725;}
+ else if(income>80000){rate=21;deduction=10725;}
+ else if(income>36607){rate=14;deduction=5125;}
+ const monthlyTax=income<=36607?0:Math.max(100,round2(income*rate/100-deduction));
+ return{ok:true,countryCode:"CV",currency:"CVE",taxType:"PAYROLL",date,monthlyGrossIncome:round2(income),rate,deduction,monthlyTax,annualizedTax:round2(monthlyTax*12),effectiveRate:income?round2(monthlyTax/income*100):0,rulesVersion:"Código do IRPS, art. 71 — fórmula de retenção da categoria A",legalReference:"Código do IRPS, Lei n.º 78/VIII/2014, art. 71 ; DNRE — IRPS",sourceUrl:"https://www.mf.gov.cv/web/dnre/dgci-2",warnings:["La formule de retenue mensuelle pour salariés est : 14 % × Rm − 5 125 CVE jusqu’à 80 000 CVE ; 21 % × Rm − 10 725 CVE jusqu’à 150 000 CVE ; 25 % × Rm − 16 725 CVE au-delà.","La retenue commence à 36 607 CVE par mois ; un minimum de 100 CVE s’applique lorsque la retenue calculée est inférieure à ce montant.","Les primes de vacances, de Noël et de productivité sont soumises à une retenue autonome ; les pensions, résidents non habituels, exonérations et déductions ne sont pas calculés ici."],disclaimer:"Simulation mensuelle de retenue catégorie A pour salarié ; les revenus accessoires et situations personnelles exigent une analyse distincte."};
+}
+export function calculateCapeVerdeIRPS({annualTaxableIncome,incomeCategory="general"}={}){
+ const income=Number(annualTaxableIncome);
+ if(!validAmount(income)||!["general","C"].includes(incomeCategory))return{ok:false,errors:["Revenu annuel ou catégorie IRPS invalide."]};
+ const existence=220000,base=Math.max(0,income-existence);
+ let tax=0;
+ if(incomeCategory==="C")tax=round2(base*.20);
+ else tax=round2(Math.min(base,960000)*.165+Math.max(0,Math.min(base-960000,840000))*.231+Math.max(0,base-1800000)*.275);
+ return{ok:true,countryCode:"CV",currency:"CVE",taxType:"IRPS",incomeCategory,annualTaxableIncome:round2(income),minimumExistence:existence,taxableAfterMinimum:round2(base),annualTax:tax,effectiveRate:income?round2(tax/income*100):0,rulesVersion:"Código do IRPS — arts. 45–46, version consolidée publiée 2026",legalReference:"Código do IRPS, arts. 45 et 46 ; DNRE — IRPS",sourceUrl:"https://www.mf.gov.cv/web/dnre/dgci-2",warnings:["Le calcul applique le minimum d’existence de 220 000 CVE puis le barème général : 16,5 % jusqu’à 960 000 CVE ; 23,1 % jusqu’à 1 800 000 CVE ; 27,5 % au-delà.","Les revenus de catégorie C exclusivement peuvent relever d’un taux libératoire de 20 % ; l’éligibilité et les options d’englobement doivent être confirmées.","Les déductions spécifiques, crédits personnels et familiaux, revenus étrangers, résidents non habituels et règles de cumul ne sont pas calculés."],disclaimer:"Simulation annuelle IRPS simplifiée, distincte des retenues mensuelles de catégorie A."};
+}
+const CAPE_VERDE_WHT=[
+ ["CV_A_NONRESIDENT","A.4 — travailleur non-résident",20],
+ ["CV_A_EXEMPT","A.3 — travailleur exonéré",0],
+ ["CV_B_INDIV_SIMPLE","B.1 — personne physique sans comptabilité organisée",20],
+ ["CV_B_INDIV_ORGANIZED","B.2 — personne physique avec comptabilité organisée",20],
+ ["CV_B_TEU","B.3 — contribuable TEU",4],
+ ["CV_B_CORPORATE","B.4 — personne collective",0],
+ ["CV_B_NONRESIDENT","B.5 — non-résident",20],
+ ["CV_C_INDIV_SIMPLE","C.1 — personne physique sans comptabilité organizada",20],
+ ["CV_C_INDIV_ORGANIZED","C.2 — personne physique avec comptabilité organizada",20],
+ ["CV_C_TEU","C.3 — contribuable TEU",4],
+ ["CV_C_CORPORATE","C.4 — personne collective",0],
+ ["CV_C_NONRESIDENT","C.5 — non-résident",20],
+ ["CV_D_GENERAL","D.1 — catégorie D.1",20],
+ ["CV_D_REDUCED","D.2 — catégorie D.2",10],
+ ["CV_E_GENERAL","E.1 — catégorie E.1",20],
+ ["CV_E_REDUCED","E.2 — catégorie E.2",1]
+];
+export function getCapeVerdeWithholdingOptions(){return CAPE_VERDE_WHT.map(([code,label,rate])=>({code,label,rate}));}
+export function calculateCapeVerdeWithholding({ruleCode,baseAmount,date,specialRate}={}){
+ const row=CAPE_VERDE_WHT.find(x=>x[0]===ruleCode),base=Number(baseAmount),manual=Number(specialRate);
+ if(!row||!validAmount(base)||!validDate(date)||date<"2015-01-01")return{ok:false,errors:["Catégorie, base ou date invalide."]};
+ const isSpecial=["CV_A_SPECIAL","CV_B_SPECIAL","CV_C_SPECIAL","CV_D_SPECIAL","CV_E_SPECIAL"].includes(ruleCode);
+ if(isSpecial&&(!Number.isFinite(manual)||manual<0||manual>100))return{ok:false,errors:["Une retenue spéciale doit être comprise entre 0 % et 100 %."]};
+ const rate=isSpecial?manual:row[2],tax=round2(base*rate/100);
+ return{ok:true,countryCode:"CV",currency:"CVE",taxType:"WITHHOLDING",ruleCode,label:row?.[1]||"Retenção Especial",baseAmount:round2(base),rate,taxAmount:tax,netPayment:round2(base-tax),date,rulesVersion:"DNRE — matriz de categorias DPR consultée 2026",legalReference:"Código do IRPS, arts. 47–51 et 70 ; DNRE — matriz de categorias da DPR",sourceUrl:"https://www.mf.gov.cv/web/dnre/dga-2",warnings:["La matrice DNRE fixe les retenues selon la catégorie et la sous-catégorie : A non-résident 20 % ; B et C 20 %, 4 % pour TEU et 0 % pour personnes collectives ; D 20 % ou 10 % ; E 20 % ou 1 %.","Les retenues spéciales sont prévues entre 0 % et 100 % uniquement lorsqu’un accord spécial ou une disposition légale le justifie ; la valeur saisie doit être documentée.","Les retenues sont déclarées dans la DPR et remises au plus tard le 15 du mois suivant ; l’éligibilité à chaque catégorie doit être vérifiée."],disclaimer:"Calcul de retenue à la source selon la matrice DNRE ; le choix de la catégorie et les retenues spéciales exigent un justificatif."};
+}
+
 export function calculateLiberiaGST({taxableAmount,category="goods"}={}){
  const base=Number(taxableAmount),rates={goods:13,services:13,export_goods:0};
  if(!validAmount(base)||!Object.prototype.hasOwnProperty.call(rates,category))return{ok:false,errors:["Base taxable ou catégorie GST invalide."]};

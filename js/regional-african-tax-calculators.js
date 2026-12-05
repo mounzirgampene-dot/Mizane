@@ -139,6 +139,54 @@ export function calculateCapeVerdeVAT({taxableAmount,category="standard"}={}){
  return{ok:true,countryCode:"CV",currency:"CVE",taxType:"VAT",category,taxableAmount:round2(base),rate,taxAmount:tax,totalAmount:round2(base+tax),rulesVersion:"Código do IVA, Lei n.º 21/VI/2003 — taux normal 15 %, documentation DNRE consultée 2026",legalReference:"Código do IVA, Lei n.º 21/VI/2003 ; DNRE — Direção Geral das Contribuições e Impostos",sourceUrl:"https://www.mf.gov.cv/web/dnre/dire%C3%A7%C3%A3o-geral-das-contribui%C3%A7%C3%B5es-e-impostos",warnings:["Taux standard de 15 % ; le taux zéro est réservé aux exportations et autres opérations expressément qualifiées par le Code.","Ce calculateur estime la taxe sur une opération isolée ; seuil d’assujettissement, exonérations, droit à déduction, prorata, remboursements et régimes REMPE ne sont pas calculés."],disclaimer:"Calcul IVA sur opération taxable ; vérifier l’assujettissement et l’éligibilité au taux zéro."};
 }
 
+
+const GUINEA_BISSAU_EMPLOYEE_BANDS=[
+ {to:41667,rate:1,deduction:0},{to:83333,rate:6,deduction:2083},
+ {to:208333,rate:8,deduction:3750},{to:300000,rate:10,deduction:7917},
+ {to:400500,rate:12,deduction:13917},{to:750000,rate:18,deduction:27667},
+ {to:1100000,rate:20,deduction:55334},{to:1500000,rate:22,deduction:110668},
+ {to:Infinity,rate:24,deduction:221336}
+];
+export function calculateGuineaBissauPIT({monthlyGrossIncome,incomeType="employee"}={}){
+ const income=Number(monthlyGrossIncome);
+ if(!validAmount(income)||!["employee","self_employed"].includes(incomeType))return{ok:false,errors:["Revenu mensuel ou type de revenu invalide."]};
+ let rate=0,deduction=0;
+ if(incomeType==="employee"){
+  const band=GUINEA_BISSAU_EMPLOYEE_BANDS.find(x=>income<=x.to);
+  rate=band.rate;deduction=band.deduction;
+ }else{
+  const bands=[{to:183333,rate:10,deduction:0},{to:833333,rate:20,deduction:18333},{to:Infinity,rate:25,deduction:60000}];
+  const band=bands.find(x=>income<=x.to);rate=band.rate;deduction=band.deduction;
+ }
+ const monthlyTax=round2(Math.max(0,income*rate/100-deduction));
+ return{ok:true,countryCode:"GW",currency:"XOF",taxType:"PIT",incomeType,monthlyGrossIncome:round2(income),rate,deduction,monthlyTax,annualTax:round2(monthlyTax*12),effectiveRate:income?round2(monthlyTax/income*100):0,rulesVersion:"Lei n.º 8/2020, art. 17 — barème modifié du Código do Imposto Profissional",legalReference:"Lei n.º 8/2020, de 30 de setembro, artigo 17º, alterando o artigo 27º do Código do Imposto Profissional",sourceUrl:"https://alfandegas.mef.gw/legislacao/lei-8-2020-orcamento-geral-do-estado/",warnings:["Salariés : barème mensuel de 1 % à 24 % avec parcela a abater selon l’article 17 de la loi 8/2020.","Travailleurs indépendants : barème distinct de 10 %, 20 % et 25 % avec abattements légaux ; les revenus occasionnels des résidents sont traités à 10 %.","Le calcul ne couvre pas les cotisations sociales obligatoires, exonérations particulières, avantages en nature, règles de résidence ni éventuelles modifications ultérieures."],disclaimer:"Simulation mensuelle d’Imposto Profissional ; valider l’assiette et les exonérations avec la DGCI."};
+}
+export function calculateGuineaBissauCIT({fiscalProfit,turnover,priorYearTurnover=0,priorAdvancePayments=0,exempt=false}={}){
+ const profit=Number(fiscalProfit),sales=Number(turnover),prior=Number(priorYearTurnover),paid=Number(priorAdvancePayments);
+ if(![profit,sales,prior,paid].every(validAmount))return{ok:false,errors:["Bénéfice, chiffre d’affaires et acomptes antérieurs doivent être des montants positifs ou nuls."]};
+ const rate=25,corporateTax=round2(profit*rate/100),profitability=sales?profit/sales*100:0;
+ const specialAdvanceDue=!exempt&&sales>0&&profitability<1.5;
+ const rawAdvance=specialAdvanceDue?prior*.01:0;
+ const specialAdvance=round2(specialAdvanceDue?Math.max(500000,Math.min(300000000,rawAdvance)):0);
+ const advanceBalance=round2(Math.max(0,specialAdvance-paid));
+ return{ok:true,countryCode:"GW",currency:"XOF",taxType:"CIT",fiscalProfit:round2(profit),turnover:round2(sales),rate,corporateTax,profitability:round2(profitability),specialAdvanceDue,specialAdvance,priorAdvancePayments:round2(paid),advanceBalance,minimumAdvanceFloor:500000,maximumAdvanceCap:300000000,rulesVersion:"Lei n.º 8/2020, arts. 14–15 — CI 25 % et pagamento especial por conta",legalReference:"Lei n.º 8/2020, de 30 de setembro, arts. 14 e 15, alterando arts. 49 e 51-A do Código da Contribuição Industrial",sourceUrl:"https://alfandegas.mef.gw/legislacao/lei-8-2020-orcamento-geral-do-estado/",warnings:["Taux de Contribuição Industrial : 25 % ; dépenses non documentées et factures non normalisées peuvent subir une taxation autonome de 30 %.","Si le résultat déclaré est inférieur à 1,5 % du chiffre d’affaires, un paiement spécial par compte peut être dû : 1 % du chiffre d’affaires de l’exercice précédent, avec minimum 500 000 XOF et maximum 300 000 000 XOF ; les acomptes antérieurs sont imputables.","Le paiement spécial est distinct de l’impôt annuel calculé à 25 % et ne doit pas être additionné sans tenir compte des crédits, paiements et échéances applicables."],disclaimer:"Simulation de la contribution industrielle et du paiement spécial par compte ; exemptions et régimes particuliers non inclus."};
+}
+const GUINEA_BISSAU_ACI=[
+ ["GW_IMPORT_ORGANIZED","Importations pour mise à la consommation — comptabilité organisée",3],
+ ["GW_IMPORT_UNORGANIZED","Importations — comptabilité non organisée",7],
+ ["GW_EXPORT","Exportations",5],
+ ["GW_TREASURY_ORGANIZED","Achats de biens et services par le Trésor public — comptabilité organisée",7],
+ ["GW_TREASURY_UNORGANIZED","Achats de biens et services par le Trésor public — comptabilité non organisée",10],
+ ["GW_LARGE_TAXPAYER","Achats internes par grands contribuables sur facture normalisée",3]
+];
+export function getGuineaBissauWithholdingOptions(){return GUINEA_BISSAU_ACI.map(([code,label,rate])=>({code,label,rate}));}
+export function calculateGuineaBissauWithholding({ruleCode,baseAmount,date}={}){
+ const row=GUINEA_BISSAU_ACI.find(x=>x[0]===ruleCode),base=Number(baseAmount);
+ if(!row||!validAmount(base)||!validDate(date)||date<"2020-01-01")return{ok:false,errors:["Catégorie, base ou date invalide."]};
+ const tax=round2(base*row[2]/100);
+ return{ok:true,countryCode:"GW",currency:"XOF",taxType:"WITHHOLDING",ruleCode,label:row[1],baseAmount:round2(base),rate:row[2],taxAmount:tax,netPayment:round2(base-tax),date,rulesVersion:"Lei n.º 8/2020, art. 10 — Antecipação da Contribuição Industrial",legalReference:"Lei n.º 8/2020, de 30 de setembro, artigo 10º, alterando a Lei n.º 6-A/95 (ACI)",sourceUrl:"https://alfandegas.mef.gw/legislacao/lei-8-2020-orcamento-geral-do-estado/",warnings:["L’ACI est une anticipation de la Contribution Industrielle imputable sur l’impôt annuel du fournisseur ; elle n’est pas une retenue libératoire générale.","Les taux dépendent de la nature de l’opération, de la comptabilité du fournisseur, de son statut de grand contribuable et de l’identité du payeur.","Le taux de 3 % sur achats internes par grands contribuables s’applique exclusivement aux opérations des grands contribuables sur factures normalisées ; vérifier les conditions et le reversement au plus tard le 10 du mois suivant."],disclaimer:"Calcul de l’anticipation de la Contribution Industrielle selon les catégories expressément prévues par la loi 8/2020."};
+}
+
 export function calculateNigeriaCIT({fiscalProfit,turnover,fixedAssets,professionalServices=false}={}){
  const p=Number(fiscalProfit),t=Number(turnover),a=Number(fixedAssets);
  if(![p,t,a].every(Number.isFinite)||p<0||t<0||a<0)return{ok:false,errors:["Bénéfice fiscal, chiffre d'affaires et immobilisations doivent être des montants positifs ou nuls."]};

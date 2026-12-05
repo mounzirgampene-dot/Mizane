@@ -312,7 +312,12 @@ const CAPE_VERDE_WHT=[
  ["CV_D_GENERAL","D.1 — catégorie D.1",20],
  ["CV_D_REDUCED","D.2 — catégorie D.2",10],
  ["CV_E_GENERAL","E.1 — catégorie E.1",20],
- ["CV_E_REDUCED","E.2 — catégorie E.2",1]
+ ["CV_E_REDUCED","E.2 — catégorie E.2",1],
+ ["CV_A_SPECIAL","A.5 — retenue spéciale (taux à justifier)",0],
+ ["CV_B_SPECIAL","B.6 — retenue spéciale (taux à justifier)",0],
+ ["CV_C_SPECIAL","C.6 — retenue spéciale (taux à justifier)",0],
+ ["CV_D_SPECIAL","D.3 — retenue spéciale (taux à justifier)",0],
+ ["CV_E_SPECIAL","E.3 — retenue spéciale (taux à justifier)",0]
 ];
 export function getCapeVerdeWithholdingOptions(){return CAPE_VERDE_WHT.map(([code,label,rate])=>({code,label,rate}));}
 export function calculateCapeVerdeWithholding({ruleCode,baseAmount,date,specialRate}={}){

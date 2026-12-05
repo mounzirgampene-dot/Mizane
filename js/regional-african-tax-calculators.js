@@ -165,6 +165,28 @@ export function calculateLiberiaGST({taxableAmount,category="goods"}={}){
  return{ok:true,countryCode:"LR",currency:"LRD",taxType:"GST",category,taxableAmount:round2(base),rate,taxAmount:tax,totalAmount:round2(base+tax),rulesVersion:"Liberia Tax Amendment Act December 2025, approved March 24 and published April 1 2026",legalReference:"Liberia Tax Amendment Act of December 2025, §1000(b)(3) (goods) et §1021(b)(1) (services)",sourceUrl:"https://revenue.lra.gov.lr/wp-content/uploads/2026/04/LRC-Amendment-December-2025.pdf",warnings:["Goods tax : 13 % sur les fournitures taxables de biens ; exportations de biens : 0 %. Service tax : 13 % sur les services taxables fournis au Liberia par un prestataire enregistré.","Les services de télécommunications sont exclus de ce calculateur en raison de l'écart entre le texte amendé (§1021(b)(2), surtaxe 5 %) et l'avis LRA du 7 avril 2026 qui indique un taux de 15 %.","Le GST libérien ne doit pas être traité comme une TVA déductible en chaîne sans vérifier le droit à crédit et la nature de l'impôt."],disclaimer:"Calcul GST limité aux catégories documentées ; télécommunications, exemptions et mécanismes particuliers non inclus."};
 }
 
+
+const LIBERIA_WHT=[
+ ["LR_RENT_RESIDENT","Loyer — bénéficiaire résident",10],
+ ["LR_RENT_NONRESIDENT","Loyer — bénéficiaire non-résident",15],
+ ["LR_INTEREST_DIVIDEND","Intérêts et dividendes",15],
+ ["LR_MANAGEMENT_RESIDENT","Conseil d’administration et frais de gestion — résident",10],
+ ["LR_MANAGEMENT_NONRESIDENT","Conseil d’administration et frais de gestion — non-résident",15],
+ ["LR_SERVICES","Paiement de services",6],
+ ["LR_SERVICE_CONTRACTS","Contrats de services rendus",10],
+ ["LR_GAMBLING","Gains de jeux et paris",20],
+ ["LR_IRON_ORE","Redevances minières — minerai de fer",4.5],
+ ["LR_GOLD","Redevances minières — or",3],
+ ["LR_DIAMONDS","Redevances minières — diamants commerciaux",5]
+];
+export function getLiberiaWithholdingOptions(){return LIBERIA_WHT.map(([code,label,rate])=>({code,label,rate}));}
+export function calculateLiberiaWithholding({ruleCode,baseAmount,date}={}){
+ const row=LIBERIA_WHT.find(x=>x[0]===ruleCode),base=Number(baseAmount);
+ if(!row||!validAmount(base)||!validDate(date)||date<"2026-01-01")return{ok:false,errors:["Catégorie, base ou date invalide."]};
+ const amount=round2(base*row[2]/100);
+ return{ok:true,countryCode:"LR",currency:"LRD",taxType:"WITHHOLDING",ruleCode,label:row[1],baseAmount:round2(base),rate:row[2],taxAmount:amount,netPayment:round2(base-amount),date,rulesVersion:"LRA — Domestic Tax Education, barème des retenues consulté le 5 décembre 2026",legalReference:"Liberia Revenue Authority — Domestic Tax Education, Monthly Withholding Taxes et Royalties",sourceUrl:"https://www.lra.gov.lr/domestic-tax/tax-education/",warnings:["Les taux reproduisent le tableau institutionnel LRA : loyers 10 % résident/15 % non-résident ; intérêts et dividendes 15 % ; frais de gestion 10 %/15 % ; services 6 % ; contrats de services 10 % ; jeux 20 % ; redevances minières 4,5 % fer, 3 % or et 5 % diamants.","La LRA indique une échéance de versement au 10 du mois suivant pour les retenues mensuelles ; les redevances minières suivent les dates de l'accord ou contrat applicable.","Le barème en ligne doit être rapproché article par article du Liberia Tax Amendment Act approuvé en 2026 et des conventions fiscales avant utilisation déclarative. La résidence, la qualification du paiement et les exemptions doivent être vérifiées."],disclaimer:"Simulation de retenue sur la base du tableau d'information LRA ; revue juridique requise avant liquidation définitive."};
+}
+
 const PAYROLL_SCALES={
  BJ:[{from:0,to:60000,rate:0},{from:60000,to:150000,rate:10},{from:150000,to:250000,rate:15},{from:250000,to:500000,rate:19},{from:500000,to:Infinity,rate:30}],
  BF:[{from:0,to:30000,rate:0},{from:30000,to:50000,rate:12.1},{from:50000,to:80000,rate:13.9},{from:80000,to:120000,rate:15.7},{from:120000,to:170000,rate:18.4},{from:170000,to:250000,rate:21.7},{from:250000,to:Infinity,rate:25}]

@@ -105,7 +105,7 @@ assert.ok(getTaxCountryProfile("CI").taxFacts.length>=2);
 assert.equal(getTaxCountryProfile("BJ").status,"active");
 assert.equal(getTaxCountryProfile("BF").status,"active");
 assert.equal(getTaxCountryProfile("ML").status,"review_required");
-assert.equal(getTaxCountryProfile("ML").calculationModules.includes("VAT"),false);
+assert.equal(getTaxCountryProfile("ML").calculationModules.includes("VAT"),true);
 assert.equal(getTaxCountryProfile("ZZ").status,"not_configured");
 for(const code of ["CG","CF"]){const p=getTaxCountryProfile(code);assert.ok(["review_required","research_required"].includes(p.status),code+" : pays non activé sans validation juridique");assert.deepEqual(p.calculationModules,[],code+" : aucun calculateur activé");assert.deepEqual(p.rules,[],code+" : aucune règle exploitable sans consolidation");assert.ok(p.legalSources.length>=2,code+" : références documentaires");}
 assert.equal(getTaxCountryProfile("NE").taxFacts.find(x=>x.taxType==="VAT").value,"19 %");

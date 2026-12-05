@@ -146,6 +146,8 @@ assert.equal(getActiveTaxRules("LR","GST","2026-11-25").length,3);
 assert.match(getTaxCountryProfile("LR").taxFacts.find(x=>x.taxType==="WITHHOLDING").value,/6 % à 20 %/);
 assert.equal(calculateTaxLine({countryCode:"LR",taxType:"GST",taxCode:"LR_GST_GOODS_13",baseAmount:100,date:"2026-11-25"}).taxAmount,13);
 assert.equal(getTaxCountryProfile("MR").taxFacts.length,10);
+assert.equal(getTaxCountryProfile("CV").taxFacts.find(x=>x.label.includes("IRPC")).value,"20 % depuis le 1er janvier 2026");
+assert.match(getTaxCountryProfile("CV").taxFacts.find(x=>x.label.includes("IRPC")).legalReference,/Lei n.º 69\/X\/2025, art. 29/);
 assert.equal(getTaxCountryProfile("GM").taxFacts.length,4);
 assert.equal(calculateTaxLine({countryCode:"NE",taxCode:"NE_VAT_19",baseAmount:100,date:"2026-01-01"}).reviewRequired,true);
 assert.equal(calculateTaxLine({countryCode:"GW",taxCode:"GW_VAT_19",baseAmount:100,date:"2026-01-01"}).reviewRequired,true);

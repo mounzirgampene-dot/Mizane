@@ -66,3 +66,56 @@ export function calculateGhanaPAYE({monthlyChargeableIncome,date="2026-12-05"}={
  tax=round2(tax);
  return{ok:true,countryCode:"GH",currency:"GHS",taxType:"PAYE",date,monthlyChargeableIncome:round2(income),monthlyTax:tax,effectiveRate:income?round2(tax/income*100):0,annualizedTax:round2(tax*12),annualizedIncome:round2(income*12),rulesVersion:"Income Tax (Amendment) Act 2026 (Act 1178)",validFrom:"2026-09-01",legalReference:"Ghana Revenue Authority — Income Tax (Amendment) Act 2026 (Act 1178), barème mensuel applicable au 1er septembre 2026",sourceUrl:"https://gra.gov.gh/news/portfolio/amendments-income-tax-act-2026-act-1178/",warnings:["Base : revenu mensuel imposable après déductions autorisées, et non salaire brut automatiquement.","Ne calcule pas les cotisations SSNIT, contributions employeur, avantages en nature, reliefs personnels, bonus, non-résidents ni régimes particuliers.","Barème PAYE 2026 utilisé uniquement à compter du 1er septembre 2026 ; les mois antérieurs nécessitent l’ancien barème."],disclaimer:"Simulation PAYE sur barème GRA 2026 ; valider l’assiette et les déductions du salarié avant déclaration."};
 }
+
+
+// Calculateurs additionnels — Afrique de l'Ouest, règles explicites et limites affichées.
+export function calculateNigeriaCIT({fiscalProfit,turnover,fixedAssets,professionalServices=false}={}){
+ const p=Number(fiscalProfit),t=Number(turnover),a=Number(fixedAssets);
+ if(![p,t,a].every(Number.isFinite)||p<0||t<0||a<0)return{ok:false,errors:["Bénéfice fiscal, chiffre d'affaires et immobilisations doivent être des montants positifs ou nuls."]};
+ const small=t<=50000000&&a<=250000000&&!professionalServices,rate=small?0:30,tax=round2(p*rate/100);
+ return{ok:true,countryCode:"NG",currency:"NGN",taxType:"CIT",fiscalProfit:round2(p),turnover:round2(t),fixedAssets:round2(a),smallCompany:small,rate,corporateTax:tax,amountDue:tax,rulesVersion:"Nigeria Tax Act 2025 — applicable 2026-01-01",legalReference:"Nigeria Tax Act 2025, s.56 et définition de « small company »",sourceUrl:"https://irs.tr.gov.ng/wp-content/uploads/2026/09/Gazette-NIGERIA-TAX-ACT-2025_compressed.pdf",warnings:["Taux de 0 % réservé à une small company : chiffre d'affaires brut annuel ≤ ₦50 000 000, immobilisations totales ≤ ₦250 000 000 et exclusion des prestataires de services professionnels.","Les autres sociétés sont imposées au taux de 30 %. Les règles de taux effectif minimum de 15 % pour les groupes multinationaux et les sociétés à très grand chiffre d'affaires ne sont pas calculées ici.","Le bénéfice fiscal doit déjà intégrer les pertes, amortissements fiscaux, déductions et ajustements admissibles."],disclaimer:"Calculateur CIT simplifié selon le Nigeria Tax Act 2025. Ne couvre pas les activités pétrolières, incitations, crédits ni impôt minimum effectif."};
+}
+const NIGERIA_PIT=[{from:0,to:800000,rate:0},{from:800000,to:3000000,rate:15},{from:3000000,to:12000000,rate:18},{from:12000000,to:25000000,rate:21},{from:25000000,to:50000000,rate:23},{from:50000000,to:Infinity,rate:25}];
+export function calculateNigeriaPIT({annualChargeableIncome,date="2026-12-05"}={}){
+ const income=Number(annualChargeableIncome);
+ if(!validAmount(income)||!validDate(date)||date<"2026-01-01")return{ok:false,errors:["Revenu annuel imposable ou date invalide. Le barème est applicable depuis le 1er janvier 2026."]};
+ let tax=0;for(const b of NIGERIA_PIT)tax+=Math.max(0,Math.min(income,b.to)-b.from)*b.rate/100;
+ tax=round2(tax);
+ return{ok:true,countryCode:"NG",currency:"NGN",taxType:"PIT",date,annualChargeableIncome:round2(income),annualTax:tax,effectiveRate:income?round2(tax/income*100):0,rulesVersion:"Nigeria Tax Act 2025 — 2026",legalReference:"Nigeria Tax Act 2025, s.58 et Fourth Schedule",sourceUrl:"https://irs.tr.gov.ng/wp-content/uploads/2026/09/Gazette-NIGERIA-TAX-ACT-2025_compressed.pdf",warnings:["Le revenu saisi doit être le revenu imposable après relief allowance et exemptions accordés selon la section 30 ; ce calculateur ne détermine pas ces déductions.","Les salariés rémunérés au salaire minimum légal sont exclus du barème ordinaire selon la section 58.","Les retenues PAYE, prélèvements d'État, cotisations sociales et règles particulières de résidence ne sont pas calculés."],disclaimer:"Simulation annuelle progressive sur le revenu imposable déjà déterminé."};
+}
+export function calculateGhanaCIT({fiscalProfit,sector="general"}={}){
+ const p=Number(fiscalProfit),rates={general:25,hotel:22,nontraditional_export:8,agriculture_finance:20,leasing_finance:20};
+ if(!Number.isFinite(p)||p<0||!Object.prototype.hasOwnProperty.call(rates,sector))return{ok:false,errors:["Bénéfice fiscal ou catégorie d'activité invalide."]};
+ const rate=rates[sector],tax=round2(p*rate/100);
+ return{ok:true,countryCode:"GH",currency:"GHS",taxType:"CIT",fiscalProfit:round2(p),sector,rate,corporateTax:tax,amountDue:tax,rulesVersion:"Income Tax Act 2015 (Act 896), GRA — consulté 2026",legalReference:"Ghana Revenue Authority — Corporate Income Tax, taux général et taux sectoriels publiés",sourceUrl:"https://gra.gov.gh/domestic-tax/tax-types/corporate-income-tax/",warnings:["Le taux général est de 25 %. Les taux sectoriels ne s'appliquent que si l'activité et les conditions légales de l'entreprise correspondent exactement à la catégorie choisie.","Ne calcule pas les pertes reportables, amortissements fiscaux, crédits, incitations, Growth and Sustainability Levy ni les règles de prix de transfert."],disclaimer:"Simulation CIT simplifiée sur bénéfice imposable déterminé selon l'Income Tax Act."};
+}
+const GHANA_WHT=[
+ ["GH_RES_DIVIDEND","Dividendes — résident",8],["GH_RES_INTEREST","Intérêts — résident, hors exceptions",8],["GH_RES_RENT_RES","Loyer résidentiel — résident",8],["GH_RES_RENT_COMM","Loyer commercial — résident",15],["GH_RES_SERVICE_ENTITY","Prestations de services par une entité, seuil annuel dépassé",7.5],["GH_RES_SERVICE_INDIVIDUAL","Prestations générales par un individu",7.5],["GH_RES_GOODS","Fourniture de biens, seuil annuel dépassé",3],["GH_RES_WORKS","Travaux, seuil annuel dépassé",5],["GH_NONRES_SERVICE","Biens, travaux ou services — non-résident",20],["GH_NONRES_MANAGEMENT","Services de gestion et techniques — non-résident",20],["GH_NONRES_ROYALTY","Redevances, ressources naturelles et loyers — non-résident",15]
+];
+export function getGhanaWithholdingOptions(){return GHANA_WHT.map(([code,label,rate])=>({code,label,rate}));}
+export function calculateGhanaWithholding({ruleCode,baseAmount,date}={}){
+ const row=GHANA_WHT.find(x=>x[0]===ruleCode),base=Number(baseAmount);
+ if(!row||!validAmount(base)||!validDate(date)||date<"2026-01-01")return{ok:false,errors:["Catégorie de retenue, base ou date invalide."]};
+ const amount=round2(base*row[2]/100);
+ return{ok:true,countryCode:"GH",currency:"GHS",taxType:"WITHHOLDING",ruleCode,label:row[1],baseAmount:round2(base),rate:row[2],taxAmount:amount,netPayment:round2(base-amount),date,rulesVersion:"GRA — Domestic Withholding Tax rates, 2026",legalReference:"Ghana Revenue Authority — Withholding Tax, taux domestiques et non-résidents",sourceUrl:"https://gra.gov.gh/portfolio/withholding-tax/",warnings:["Vérifier les seuils annuels de GH¢2 000, le statut de résidence, les exemptions, le bénéficiaire effectif et la convention fiscale applicable.","Le taux conventionnel éventuel, les retenues sur salaires, les secteurs spéciaux et le crédit d'impôt du bénéficiaire ne sont pas calculés."],disclaimer:"Simulation de retenue selon la catégorie déclarée ; qualification juridique obligatoire."};
+}
+export function calculateGambiaCIT({fiscalProfit,turnover,auditedAccounts=true}={}){
+ const p=Number(fiscalProfit),t=Number(turnover);
+ if(!validAmount(p)||!validAmount(t))return{ok:false,errors:["Bénéfice net et chiffre d'affaires doivent être positifs ou nuls."]};
+ const minRate=auditedAccounts?1:2,profitTax=round2(p*.27),minimum=round2(t*minRate/100),tax=Math.max(profitTax,minimum);
+ return{ok:true,countryCode:"GM",currency:"GMD",taxType:"CIT",fiscalProfit:round2(p),turnover:round2(t),rate:27,profitTax,minimumTax:minimum,minimumRate:minRate,amountDue:tax,rulesVersion:"GRA — Domestic Taxes FAQs, consulté 2026",legalReference:"Gambia Revenue Authority — Corporation Tax",sourceUrl:"https://www.gra.gm/domestic-faqs",warnings:["La GRA retient le plus élevé entre 27 % du bénéfice net et 1 % du chiffre d'affaires si les comptes sont audités ou 2 % dans le cas contraire.","Les régimes sectoriels, exonérations, crédits, retenues imputables et règles de groupes ne sont pas intégrés."],disclaimer:"Simulation de l'impôt sur les sociétés selon le taux de référence publié par la GRA."};
+}
+const GM_WHT=[["GM_RES_CONTRACT","Contrat — résident gambien",10],["GM_NONRES_CONTRACT","Contrat — non-résident",15]];
+export function getGambiaWithholdingOptions(){return GM_WHT.map(([code,label,rate])=>({code,label,rate}));}
+export function calculateGambiaWithholding({ruleCode,baseAmount,date}={}){
+ const row=GM_WHT.find(x=>x[0]===ruleCode),base=Number(baseAmount);
+ if(!row||!validAmount(base)||!validDate(date)||date<"2026-01-01")return{ok:false,errors:["Catégorie, base ou date invalide."]};
+ const amount=round2(base*row[2]/100);
+ return{ok:true,countryCode:"GM",currency:"GMD",taxType:"WITHHOLDING",ruleCode,label:row[1],baseAmount:round2(base),rate:row[2],taxAmount:amount,netPayment:round2(base-amount),date,rulesVersion:"GRA — Domestic Taxes FAQs, consulté 2026",legalReference:"Gambia Revenue Authority — Withholding Tax on contracts",sourceUrl:"https://www.gra.gm/domestic-faqs",warnings:["Retenue sur contrats selon le statut de résidence publié par la GRA ; confirmer la nature du contrat, les exceptions et l'imputabilité de l'acompte."],disclaimer:"Simulation indicative de retenue contractuelle."};
+}
+export function calculateMauritaniaCIT({fiscalProfit,turnover,regime="normal"}={}){
+ const p=Number(fiscalProfit),t=Number(turnover);
+ if(!validAmount(p)||!validAmount(t)||!["normal","intermediate"].includes(regime))return{ok:false,errors:["Bénéfice, chiffre d'affaires ou régime invalide."]};
+ const minRate=regime==="normal"?2:2.5,profitTax=round2(p*.25),minimum=round2(t*minRate/100),floor=regime==="normal"?100000:0,tax=Math.max(profitTax,minimum,floor);
+ return{ok:true,countryCode:"MR",currency:"MRU",taxType:"IS",fiscalProfit:round2(p),turnover:round2(t),regime,rate:25,profitTax,minimumTax:minimum,minimumFloor:floor,amountDue:tax,rulesVersion:"CGI mauritanien — nouveau régime publié par la DGI",legalReference:"DGI Mauritanie — Régimes d'imposition, articles 7 et suivants et article 48 du CGI",sourceUrl:"https://impots.gov.mr/DGI/professionnels/regimes_imposition.html",warnings:["Régime normal : 25 % du bénéfice net ou 2 % du chiffre d'affaires, le plus élevé, avec minimum de perception de 100 000 MRU.","Régime intermédiaire : 25 % du bénéfice net ou 2,5 % du chiffre d'affaires, le plus élevé. L'éligibilité dépend notamment du chiffre d'affaires (entre 3 et 5 millions MRU).","Le choix du régime doit être déterminé par la situation réelle et les dispositions complètes du CGI ; les régimes sectoriels et crédits ne sont pas inclus."],disclaimer:"Simulation de l'IS sur le régime sélectionné, à valider avec la DGI."};
+}

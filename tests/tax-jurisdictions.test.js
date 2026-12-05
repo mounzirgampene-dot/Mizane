@@ -164,7 +164,9 @@ assert.match(getTaxCountryProfile("CV").taxFacts.find(x=>x.label.includes("IRPC"
 assert.equal(getTaxCountryProfile("GM").taxFacts.length,4);
 assert.equal(calculateTaxLine({countryCode:"NE",taxCode:"NE_VAT_19",baseAmount:100,date:"2026-01-01"}).reviewRequired,true);
 assert.equal(calculateTaxLine({countryCode:"GW",taxCode:"GW_VAT_19",baseAmount:100,date:"2026-01-01"}).reviewRequired,true);
-assert.equal(getTaxCountryProfile("GH").taxFacts.find(x=>x.label.includes("NHIL"))?.value,undefined);
+assert.equal(getTaxCountryProfile("GH").taxFacts.find(x=>x.label.includes("NHIL"))?.value,"2,5 % de la base taxable");
+assert.equal(getTaxCountryProfile("GH").taxFacts.find(x=>x.label.includes("GETFund"))?.value,"2,5 % de la base taxable");
+assert.equal(getTaxCountryProfile("GH").calculationModules.includes("OTHER"),true);
 assert.equal(getTaxCountryProfile("NG").taxFacts.find(x=>x.taxType==="IS").value,"0 % petite société éligible ; 30 % autres sociétés");
 assert.equal(getTaxCountryProfile("SL").taxFacts.find(x=>x.taxType==="IS").value,"30 %");
 assert.equal(calculateTaxLine({countryCode:"NG",taxCode:"NG_VAT_7_5",baseAmount:100,date:"2026-01-01"}).taxAmount,7.5);

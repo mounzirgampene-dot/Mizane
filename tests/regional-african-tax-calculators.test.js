@@ -1,5 +1,5 @@
 import { strict as assert } from "node:assert";
-import { calculateRegionalIS, calculateRegionalWithholding, getRegionalWithholdingOptions, calculateGhanaPAYE, calculateNigeriaCIT, calculateNigeriaPIT, calculateGhanaCIT, calculateGhanaWithholding, getGhanaWithholdingOptions, calculateGambiaCIT, calculateGambiaWithholding, getGambiaWithholdingOptions, calculateMauritaniaCIT, calculateGuineaIS, calculateGuineaWithholding, calculateChadCIT, calculateTogoIS, calculateSierraLeoneCIT, calculateCapeVerdeCIT, calculateLiberiaGST, calculateRegionalPayrollTax } from "../js/regional-african-tax-calculators.js";
+import { calculateRegionalIS, calculateRegionalWithholding, getRegionalWithholdingOptions, calculateGhanaPAYE, calculateNigeriaCIT, calculateNigeriaPIT, calculateGhanaCIT, calculateGhanaWithholding, getGhanaWithholdingOptions, calculateGambiaCIT, calculateGambiaWithholding, getGambiaWithholdingOptions, calculateMauritaniaCIT, calculateGuineaIS, calculateGuineaWithholding, calculateChadCIT, calculateTogoIS, calculateSierraLeoneCIT, calculateCapeVerdeCIT, calculateLiberiaGST, calculateRegionalPayrollTax, calculateMaliITS } from "../js/regional-african-tax-calculators.js";
 
 const bj=calculateRegionalIS({countryCode:"BJ",fiscalProfit:10000000,turnover:50000000,industry:"industrial"});
 assert.equal(bj.ok,true);
@@ -97,6 +97,10 @@ assert.equal(bjPayroll.ok,true);assert.equal(bjPayroll.monthlyTax,33500);
 const bfPayroll=calculateRegionalPayrollTax({countryCode:"BF",monthlyTaxableIncome:100000,date:"2026-12-05"});
 assert.equal(bfPayroll.ok,true);assert.equal(bfPayroll.monthlyTax,14710);
 assert.equal(calculateRegionalPayrollTax({countryCode:"ML",monthlyTaxableIncome:100000}).ok,false);
+const mlIts=calculateMaliITS({annualTaxableIncome:1000000,married:true,dependentChildren:1});
+assert.equal(mlIts.ok,true);assert.equal(mlIts.familyReductionRate,12.5);assert.equal(mlIts.annualTax,35135.5);
+assert.equal(mlIts.monthlyWithholding,2927.96);
+assert.equal(calculateMaliITS({annualTaxableIncome:1000000,dependentChildren:11}).ok,false);
 assert.equal(calculateNigeriaCIT({fiscalProfit:-1,turnover:1,fixedAssets:1}).ok,false);
 assert.equal(calculateMauritaniaCIT({fiscalProfit:1,turnover:1,regime:"bad"}).ok,false);
 

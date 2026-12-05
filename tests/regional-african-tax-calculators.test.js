@@ -91,6 +91,8 @@ const sl=calculateSierraLeoneCIT({fiscalProfit:100000});
 assert.equal(sl.corporateTax,30000);
 const cv=calculateCapeVerdeCIT({fiscalProfit:100000,turnover:500000,regime:"simplified"});
 assert.equal(cv.corporateTax,20000);
+const cvOrganized=calculateCapeVerdeCIT({fiscalProfit:100000,turnover:500000,regime:"organized"});
+assert.equal(cvOrganized.rate,21);assert.equal(cvOrganized.corporateTax,21000);assert.match(cvOrganized.warnings[1],/FAQ officielle DNRE affiche encore 25/);
 const lrGoods=calculateLiberiaGST({taxableAmount:100000,category:"goods"});
 assert.equal(lrGoods.taxAmount,13000);assert.equal(lrGoods.rate,13);
 const lrExport=calculateLiberiaGST({taxableAmount:100000,category:"export_goods"});

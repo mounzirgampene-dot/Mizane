@@ -24,7 +24,7 @@ export function getRegionalWithholdingOptions(code){
 }
 export function calculateRegionalIS({countryCode,fiscalProfit,additions=0,deductions=0,turnover=0,sector="standard",industry="general"}={}){
  const code=String(countryCode||"").toUpperCase();
- if(!["BJ","BF","ML"].includes(code)||!Number.isFinite(Number(fiscalProfit))||!validAmount(additions)||!validAmount(deductions)||!validAmount(turnover))return{ok:false,errors:["Données fiscales ou juridiction invalides."]};
+ if(!["BJ","BF","ML","NE"].includes(code)||!Number.isFinite(Number(fiscalProfit))||!validAmount(additions)||!validAmount(deductions)||!validAmount(turnover))return{ok:false,errors:["Données fiscales ou juridiction invalides."]};
  const profit=round2(Number(fiscalProfit)+Number(additions)-Number(deductions)),taxable=Math.max(0,profit);
  if(code==="NE"){
   const category=String(sector||"standard");

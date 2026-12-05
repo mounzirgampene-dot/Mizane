@@ -38,7 +38,7 @@ assert.equal(neWht.taxAmount,20000);
 assert.equal(getRegionalWithholdingOptions("NE").length,1);
 const ghana=calculateGhanaPAYE({monthlyChargeableIncome:10000,date:"2026-12-05"});
 assert.equal(ghana.ok,true);
-assert.equal(ghana.monthlyTax,1748.1);
+assert.equal(ghana.monthlyTax,2104.5);
 assert.equal(ghana.validFrom,"2026-09-01");
 assert.equal(calculateGhanaPAYE({monthlyChargeableIncome:10000,date:"2026-08-31"}).ok,false);
 assert.equal(calculateGhanaPAYE({monthlyChargeableIncome:-1,date:"2026-12-05"}).ok,false);

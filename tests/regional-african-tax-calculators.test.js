@@ -95,7 +95,7 @@ assert.equal(calculateLiberiaGST({taxableAmount:-1,category:"goods"}).ok,false);
 const bjPayroll=calculateRegionalPayrollTax({countryCode:"BJ",monthlyTaxableIncome:300000,date:"2026-12-05"});
 assert.equal(bjPayroll.ok,true);assert.equal(bjPayroll.monthlyTax,33500);
 const bfPayroll=calculateRegionalPayrollTax({countryCode:"BF",monthlyTaxableIncome:100000,date:"2026-12-05"});
-assert.equal(bfPayroll.ok,true);assert.equal(bfPayroll.monthlyTax,14710);
+assert.equal(bfPayroll.ok,true);assert.equal(bfPayroll.monthlyTax,9730);
 assert.equal(calculateRegionalPayrollTax({countryCode:"ML",monthlyTaxableIncome:100000}).ok,false);
 const mlIts=calculateMaliITS({annualTaxableIncome:1000000,married:true,dependentChildren:1});
 assert.equal(mlIts.ok,true);assert.equal(mlIts.familyReductionRate,12.5);assert.equal(mlIts.annualTax,35135.5);

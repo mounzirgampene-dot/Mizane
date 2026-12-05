@@ -40,6 +40,12 @@ La documentation affirme à un endroit que la phase 1 n'est pas complète, alors
 - pays ou modules non couverts ;
 - interdiction d'utiliser un profil partiel comme certification déclarative.
 
+### A5 — Types de règles et modules : séparation PAYROLL confirmée
+
+Les profils exposent `PAYROLL` dans les informations fiscales et les modules de paie, mais les objets `rules` du moteur générique n'utilisent pas ce type. La paie est calculée par des fonctions et barèmes dédiés ; `validateTaxRule()` valide uniquement les règles de TVA/GST, IS, IR, retenues et autres taxes génériques. Il ne faut donc pas ajouter `PAYROLL` à cette liste sans refonte du contrat de données.
+
+**État : décision confirmée, aucun changement du validateur nécessaire.** Les tests vérifient que les profils n'injectent pas de règle PAYROLL dans le moteur générique et que le validateur refuse ce type lorsqu'il est utilisé comme règle fiscale générique.
+
 ### A6 — IRPC du Cap-Vert : mise à jour légale 2026
 
 Le calculateur de phase 1 utilisait 21 % en comptabilité organisée, en s'appuyant sur la Lei n.º 35/X/2023, alors que la page d'information DNRE affichait 25 %. L'audit a identifié une disposition postérieure : la Lei n.º 69/X/2025, article 29, modifie l'article 84 du CIRPC et fixe le taux général à 20 %, avec entrée en vigueur le 1er janvier 2026. La page DNRE affichant 25 % n'a donc pas été actualisée sur ce point.

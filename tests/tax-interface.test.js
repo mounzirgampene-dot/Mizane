@@ -17,3 +17,11 @@ assert.match(source, /id="tax-section-ir"/);
 assert.match(source, /id="tax-section-wht"/);
 assert.match(source, /internationalNav\(profile\)\+internationalDashboard\(profile\)/);
 console.log("Interface fiscale internationale : navigation commune et modules conditionnels OK");
+
+assert.match(source, /import \{ COUNTRIES \} from "\.\/countries\.js"/);
+assert.match(source, /COUNTRIES\.filter\(country=>country\.code!=="OTHER"\)/);
+assert.match(source, /id="tax-country-search"/);
+assert.match(source, /id="tax-country-options"/);
+assert.match(source, /tax-country-search.*addEventListener\("change"/s);
+assert.match(source, /Choisissez un pays dans les suggestions/);
+console.log("Recherche de juridiction fiscale parmi les 246 pays et territoires : OK");

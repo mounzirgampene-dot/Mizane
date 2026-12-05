@@ -38,11 +38,11 @@ La documentation affirme à un endroit que la phase 1 n'est pas complète, alors
 - pays ou modules non couverts ;
 - interdiction d'utiliser un profil partiel comme certification déclarative.
 
-### A6 — IRPC du Cap-Vert : mise à jour légale 2026 manquante
+### A6 — IRPC du Cap-Vert : mise à jour légale 2026
 
-Le calculateur de phase 1 utilisait 21 % en comptabilité organisée, en s'appuyant sur la Lei n.º 35/X/2023, alors que la page d'information DNRE affichait 25 %. L'audit a identifié une disposition postérieure et supérieure dans la hiérarchie des sources : la Lei n.º 69/X/2025, article 29, modifie l'article 84 du CIRPC et fixe le taux général à 20 %, avec entrée en vigueur le 1er janvier 2026. La page DNRE affichant 25 % n'a donc pas été actualisée sur ce point.
+Le calculateur de phase 1 utilisait 21 % en comptabilité organisée, en s'appuyant sur la Lei n.º 35/X/2023, alors que la page d'information DNRE affichait 25 %. L'audit a identifié une disposition postérieure : la Lei n.º 69/X/2025, article 29, modifie l'article 84 du CIRPC et fixe le taux général à 20 %, avec entrée en vigueur le 1er janvier 2026. La page DNRE affichant 25 % n'a donc pas été actualisée sur ce point.
 
-**Correction dans cette PR :** le calculateur et le formulaire appliquent 20 % au régime de comptabilité organisée à partir de 2026, avec référence à la loi 69/X/2025. Le régime simplifié reste à 4 %, sous réserve de l'éligibilité et des conditions applicables. Le test vérifie le taux de 20 %, le montant calculé et la référence légale 2026.
+**Correction dans cette PR :** le calculateur, le profil fiscal et le formulaire appliquent 20 % au régime de comptabilité organisée à partir de 2026, avec référence à la loi 69/X/2025. Le régime simplifié reste à 4 %, sous réserve de l'éligibilité et des conditions applicables. Les tests vérifient le taux, le montant, le profil et la référence légale 2026.
 
 ### A5 — Types de règles et modules à aligner
 

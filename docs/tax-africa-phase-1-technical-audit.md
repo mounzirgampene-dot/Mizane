@@ -83,16 +83,18 @@ Le barème PAYE reste signalé comme fondé sur la publication GRA 2025 ; toute 
 - `tests/tax-jurisdictions.test.js` importe les tests des calculateurs africains régionaux, des calculateurs spécialisés et étrangers.
 - `tests/run.mjs` importe `tax-jurisdictions.test.js` et `tax-interface.test.js`, donc les tests de juridictions et d'interface sont inclus dans la suite principale.
 - `tests/tax-interface.test.js` couvre maintenant le formulaire PAYE gambien distinct.
-- Le présent audit n'annonce aucun résultat CI postérieur aux commits de correction ; un nouveau run doit être exécuté sur le SHA final consolidé.
+- Le commit `6faca0980086e0be0d87c9a977bb7d90aa92dc26` a passé les workflows GitHub Actions de test et de résilience : ESLint, suite `npm test`, tests fonctionnels et de résilience réussis ; le job de déploiement GitHub Pages a été ignoré.
 
 ## 6. Conditions de clôture encore ouvertes
 
-1. Construire un référentiel d'échéances fiscales par juridiction, avec source primaire, article, période, règle de report, date d'effet et niveau de confiance ; laisser les échéances inconnues non publiées.
-2. Développer ou formaliser le registre déclaratif international et les pièces justificatives attendues par obligation.
-3. Étendre le rapprochement comptable international aux comptes, périodes, bases, montants, devises et références légales, sans génération automatique d'écritures.
-4. Résoudre les réserves juridiques de chaque pays du plan de clôture, notamment les dossiers Cap-Vert, Gambie, Ghana, Guinée-Bissau, Liberia, Mali, Mauritanie, Niger, Nigeria, Sierra Leone et Togo.
-5. Compléter les sous-régimes et les tests aux frontières pour les 17 juridictions ; le Niger nécessite en particulier une décision explicite sur l'absence actuelle de calculateur IR/paie.
-6. Lancer lint, tests fonctionnels, interface, sécurité et résilience après les corrections, et attacher les résultats au même SHA.
+1. Étendre le calendrier au-delà du Ghana : vérifier les textes primaires et les calendriers officiels des 16 autres juridictions, puis documenter périodicités, échéances, reports, jours fériés, dates d'effet et catégories de contribuables. Aucun calendrier n'est activé sans ce contrôle.
+2. Compléter la couverture des obligations déclaratives et les listes de pièces justificatives pays par pays ; le registre et le coffre documentaire sont désormais opérationnels dans l'interface internationale.
+3. Compléter les rapprochements par des mappings de comptes documentés par juridiction et par impôt, et ajouter des tests avec des journaux comptables réels anonymisés ; le mécanisme générique est déjà raccordé.
+4. Résoudre les réserves juridiques de chaque pays du plan de clôture, notamment Cap-Vert, Gambie, Ghana, Guinée-Bissau, Liberia, Mali, Mauritanie, Niger, Nigeria, Sierra Leone et Togo.
+5. Décider et documenter la couverture IR/paie du Niger ; compléter les sous-régimes, seuils, exemptions, arrondis et tests aux frontières des 17 juridictions.
+6. Revalider la documentation légale à la date de chaque exercice et archiver les textes primaires avec leur article et leur période d'effet avant toute utilisation déclarative.
+
+La validation technique du lot actuel est réussie sur le SHA cité en section 5. Elle ne remplace pas la clôture des réserves juridiques.
 
 ## 7. Garde-fous
 

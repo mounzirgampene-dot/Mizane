@@ -9,11 +9,11 @@
 | Juridiction | Source institutionnelle repérée | État de recherche | Décision |
 |---|---|---|---|
 | Bénin (BJ) | [CGI 2026 — DGI](https://api.impots.bj/media/6984ebbbb7bc0_B%C3%A9nin-Code%20G%C3%A9n%C3%A9ral%20des%20Imp%C3%B4ts%202026.pdf) | Le CGI 2026 contient des échéances par impôt (notamment déclaration annuelle IS et reversement de certaines retenues). Il faut extraire chaque obligation et distinguer déclaration, paiement et régime. | Source primaire repérée ; extraction article par article requise. |
-| Burkina Faso (BF) | Portail DGI / service ESINTAX (adresse du portail fiscal à confirmer) | Aucun calendrier officiel 2026 exploitable n'a été confirmé dans le repérage initial. | research_required. |
+| Burkina Faso (BF) | [Direction générale des impôts](https://dgi.bf/) | Aucun calendrier officiel 2026 exploitable n'a été confirmé dans le repérage initial. | research_required. |
 | Cap-Vert (CV) | [DNRE — portail institutionnel](https://www.mf.gov.cv/web/dnre) | Calendrier annuel et périodicités par régime à confirmer dans les publications DNRE/Boletim Oficial. | research_required. |
 | Côte d’Ivoire (CI) | [Calendrier des obligations fiscales — DGI](https://www.dgi.gouv.ci/assets/documents/CALENDRIER.pdf) ; [BODGI 2026](https://www.dgi.gouv.ci/assets/documents/EBOOK/BODGI_2026/files/basic-html/page144.html) ; [Annexe fiscale 2026](https://www.dgi.gouv.ci/assets/documents/EBOOK/ANNEXE_FISCALE_2026/files/basic-html/page121.html) | Un calendrier DGI existe, mais le PDF général est ancien ; les publications 2026 modifient certaines échéances et doivent être rapprochées obligation par obligation. | Source partielle ; ne pas activer le calendrier historique tel quel. |
 | Gambie (GM) | Gambia Revenue Authority (adresse du portail à confirmer) | Calendrier fiscal 2026 détaillé non confirmé ; barèmes et fréquence PAYE/WHT doivent être rapprochés des textes en vigueur. | research_required. |
-| Ghana (GH) | [Tax Calendar — GRA](https://gra.gov.gh/online-tools/tax-calendar/) | Calendrier institutionnel dynamique repéré ; il présente des obligations récurrentes (PAYE/WHT, accises, VAT/NHIL) et des dates de fin de mois variables. Il reste à identifier les catégories de redevables et à archiver la version datée. | Source officielle disponible ; extraction datée et qualification requises. |
+| Ghana (GH) | [Tax Calendar — GRA](https://gra.gov.gh/online-tools/tax-calendar/) ; [PAYE — GRA](https://gra.gov.gh/domestic-tax/tax-types/paye/) ; [VAT — GRA](https://gra.gov.gh/domestic-tax/tax-types/vat-withholding/) ; [CIT — GRA](https://gra.gov.gh/domestic-tax/tax-types/corporate-income-tax/) ; [Income Tax FAQ — GRA](https://gra.gov.gh/income-tax-faq/) | Les pages officielles précisent PAYE/WHT au 15 du mois suivant, VAT/NHIL/GETFund au dernier jour ouvrable du mois suivant, acomptes CIT au dernier jour de chaque trimestre et déclaration annuelle dans les quatre mois après la fin de la période de base. Le moteur MIZANE les propose en brouillon ; jours fériés et reports exceptionnels restent à contrôler. | Source officielle intégrée en couverture partielle ; échéances `review_required`. |
 | Guinée (GN) | [Direction générale des impôts](https://dgi.gov.gn/) | Calendrier 2026 et échéances par catégorie non confirmés dans le repérage initial. | research_required. |
 | Guinée-Bissau (GW) | [Ministério das Finanças](https://www.mef.gw/) | Calendrier officiel IVA/Contribuição Industrial et échéances ACI à retrouver dans les textes et publications de la Direcção-Geral das Contribuições e Impostos. | research_required. |
 | Liberia (LR) | [Liberia Revenue Authority](https://lra.gov.lr/) | Calendrier GST/PAYE/WHT 2026 non confirmé. La distinction GST/VAT et les échéances propres aux régimes doivent être documentées. | research_required. |
@@ -50,3 +50,17 @@ Les échéances dépendant du chiffre d'affaires, du régime, du centre fiscal, 
 ## 4. Prochaine étape
 
 Transformer les sources officielles confirmées en fiches d'obligations atomiques, les vérifier pays par pays, puis les intégrer dans un registre de calendrier commun. Jusqu'à cette validation, l'interface internationale doit afficher clairement « calendrier officiel non paramétré / en revue » plutôt que fabriquer des échéances.
+
+
+## 5. Intégration effective dans le moteur MIZANE
+
+Le moteur `buildInternationalTaxCalendar()` est désormais relié au registre déclaratif international. À la date du 6 décembre 2026, le Ghana est le premier profil disposant d'échéances dynamiques reliées à des pages officielles GRA : PAYE, WHT, VAT/NHIL/GETFund, acomptes CIT et déclaration annuelle CIT. Les échéances générées restent au statut `review_required`, car les jours fériés et reports exceptionnels ne sont pas fournis par le moteur.
+
+Les 16 autres juridictions restent explicitement `research_required` dans le moteur : aucun jour de dépôt ou de paiement n'est extrapolé depuis un pays voisin, un calendrier secondaire ou une année antérieure. Le registre manuel des déclarations reste accessible pour enregistrer les échéances confirmées par l'entreprise.
+
+Sources GRA utilisées pour l'intégration :
+- PAYE : https://gra.gov.gh/domestic-tax/tax-types/paye/
+- VAT : https://gra.gov.gh/domestic-tax/tax-types/vat-withholding/
+- CIT : https://gra.gov.gh/domestic-tax/tax-types/corporate-income-tax/
+- Déclaration annuelle : https://gra.gov.gh/income-tax-faq/
+- Calendrier mensuel : https://gra.gov.gh/online-tools/tax-calendar/

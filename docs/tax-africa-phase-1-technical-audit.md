@@ -36,17 +36,31 @@ Le moteur générique `tax-core.js` expose notamment la résolution et le calcul
 
 ## 3. Écarts techniques transversaux
 
-### 3.1 Calendriers et déclarations
+### 3.1 Calendriers et déclarations — état après le lot d'intégration
 
-- Le calendrier fiscal pré-paramétré est actuellement fourni par `buildMoroccoTaxCalendar()` dans `js/tax-compliance-core.js`.
-- Les vues de calendrier et de registre des déclarations sont raccordées au parcours Maroc.
-- Pour les 17 juridictions de phase 1, l'interface internationale n'expose pas encore de calendrier légal pays par pays ni de registre déclaratif avec échéances pré-validées.
-- Les boutons « Déclarations » et « Rapprochement » sont désactivés pour les profils internationaux qui ne déclarent pas ces modules.
-- Les dates saisies manuellement ne doivent pas être présentées comme des échéances officielles.
+- Le moteur historique `buildMoroccoTaxCalendar()` reste dédié au Maroc.
+- Un moteur distinct `buildInternationalTaxCalendar()` est désormais disponible pour les 17 juridictions de phase 1.
+- Un calendrier partiel est paramétré pour le Ghana à partir des pages officielles GRA : PAYE et WHT au 15 du mois suivant, VAT/NHIL/GETFund au dernier jour ouvrable du mois suivant, acomptes CIT trimestriels et déclaration annuelle dans les quatre mois de la fin de l'exercice.
+- Les dates du Ghana restent en brouillon `review_required` ; les jours fériés et reports ne sont pas calculés automatiquement.
+- Pour les 16 autres juridictions, aucune date n'est activée tant que la source officielle et sa règle de report n'ont pas été vérifiées. Le moteur renvoie explicitement `research_required` et ne réutilise jamais le calendrier d'un autre pays.
+- Le registre des déclarations et le coffre de justificatifs sont désormais accessibles dans l'interface internationale, même lorsque le calendrier du pays n'est pas encore paramétré. Les déclarations manuelles sont enregistrées avec leur code pays.
+- Les échéances automatiques créent uniquement des brouillons ; aucune déclaration n'est transmise et aucun paiement n'est déclenché.
 
-### 3.2 Rapprochement comptable
+### 3.2 Justificatifs et coffre documentaire
 
-Le rapprochement fiscal détaillé existe dans le parcours Maroc. Les profils internationaux ont un tableau de bord commun, mais pas encore de ventilation pays/impôt reliée aux comptes comptables et aux périodes légales. Aucun journal fiscal automatique n'est généré, ce qui est cohérent avec la règle de non-comptabilisation implicite.
+- `tax-documents-core.js` valide les métadonnées, les formats, la taille et la complétude des justificatifs.
+- `tax-documents-store.js` conserve les fichiers locaux dans IndexedDB, avec cloisonnement par entreprise.
+- `tax-documents-cloud.js` utilise le coffre privé Supabase `company_tax_documents` et le bucket `tax-evidence`, avec contrôle de l'entreprise active et des rôles administrateur/comptable pour les opérations d'écriture.
+- Le passage à l'état « À valider » reste bloqué tant que les pièces obligatoires ne sont pas jointes et vérifiées.
+- Les transferts de fichiers locaux vers le coffre partagé ne sont pas automatiques ; l'utilisateur déclenche explicitement le transfert.
+
+### 3.3 Rapprochement comptable et fiscal international
+
+- Le formulaire de rapprochement est désormais accessible pour les 17 juridictions.
+- Les associations de comptes sont stockées séparément par pays dans `taxAccountMapByCountry` ; le paramétrage historique du Maroc est conservé.
+- Le rapprochement compare les soldes des comptes choisis aux montants déclarés, pour la période de l'exercice actif.
+- Il ne génère, ne modifie et ne contre-passe aucune écriture comptable.
+- Le plan de comptes, la devise, le sens du solde et les règlements doivent toujours être vérifiés par l'utilisateur.
 
 ### 3.3 Couverture légale à distinguer de la présence d'un calculateur
 

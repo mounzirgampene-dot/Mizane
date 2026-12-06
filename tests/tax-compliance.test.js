@@ -72,6 +72,8 @@ assert.equal(reconciliation.results[0].ledgerBalance, 400);
 assert.equal(reconciliation.results[0].status, "balanced");
 assert.equal(validateTaxDeclaration({ taxType: "IS", period: "2025", dueDate: "2026-03-31", amount: 1000, status: "paid" }).ok, false);
 assert.equal(validateTaxDeclaration({ taxType: "IS", period: "2025", dueDate: "2026-03-31", amount: 1000, status: "paid", paymentDate: "2026-03-20" }).ok, true);
+assert.equal(validateTaxDeclaration({ taxType: "VAT", period: "2026-01", dueDate: null, amount: 0, status: "draft" }).ok, true);
+assert.equal(validateTaxDeclaration({ taxType: "VAT", period: "2026-01", dueDate: null, amount: 0, status: "reviewed" }).ok, false);
 
 
 const ghCalendar=buildInternationalTaxCalendar({countryCode:"GH",year:2026,fiscalStart:"2026-01-01",fiscalEnd:"2026-12-31"});

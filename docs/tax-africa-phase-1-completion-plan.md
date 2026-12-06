@@ -170,7 +170,7 @@ La phase 1 ne sera considérée terminée que lorsque :
 
 ## 6. Résultats de l'audit technique consolidé
 
-Voir le rapport détaillé : [Audit technique des 17 juridictions](tax-africa-phase-1-technical-audit.md).
+Voir le rapport détaillé : [Audit technique des 17 juridictions](tax-africa-phase-1-technical-audit.md). Le repérage des sources de calendriers est suivi séparément dans [le registre des sources de calendriers fiscaux](tax-africa-phase-1-calendar-source-register.md) ; il ne vaut pas activation d'échéances.
 
 Constats confirmés dans le code :
 - Les 17 juridictions disposent de calculateurs spécialisés IS/CIT et retenues, mais les sous-modules IR/paie sont inégaux ; le Niger ne dispose pas encore de calculateur IR/paie raccordé.

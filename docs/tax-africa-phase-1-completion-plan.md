@@ -166,3 +166,16 @@ La phase 1 ne sera considérée terminée que lorsque :
 - [ ] la PR 190 est prête à revue ; la fusion et la production restent des décisions séparées.
 
 **Règle qualité :** une règle juridiquement incertaine ne doit jamais être activée pour accélérer la clôture. Elle reste en revue, avec avertissement et test de blocage. La vitesse vient de la mutualisation de l'audit et des corrections, non de la réduction du niveau de preuve.
+
+
+## 6. Résultats de l'audit technique consolidé
+
+Voir le rapport détaillé : [Audit technique des 17 juridictions](tax-africa-phase-1-technical-audit.md).
+
+Constats confirmés dans le code :
+- Les 17 juridictions disposent de calculateurs spécialisés IS/CIT et retenues, mais les sous-modules IR/paie sont inégaux ; le Niger ne dispose pas encore de calculateur IR/paie raccordé.
+- Les règles IS restent volontairement hors du moteur générique de lignes fiscales ; les calculateurs pays sont spécialisés et testés séparément.
+- Le calendrier légal pré-paramétré, le registre déclaratif détaillé et le rapprochement fiscal complet sont actuellement limités au parcours Maroc.
+- Une collision d'identifiants et un mauvais raccordement du formulaire PAYE gambien ont été corrigés ; un test d'interface dédié a été ajouté.
+
+Les critères de clôture de la section 5 restent ouverts. La correction de l'interface et l'ajout de l'inventaire ne valent pas validation juridique ni réussite d'une nouvelle CI. Le prochain lot doit couvrir les calendriers officiels, les déclarations internationales, le rapprochement comptable et les lacunes IR/paie, sans publier d'échéance non sourcée.

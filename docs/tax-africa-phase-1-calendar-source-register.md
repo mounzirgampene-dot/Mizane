@@ -102,3 +102,28 @@ Cette revue améliore le repérage des sources et la qualification des échéanc
 - Guinée — DGI, bibliothèque documentaire : https://dgi.gov.gn/document-library/
 
 **Règle maintenue :** une page de calendrier, même officielle, ne suffit pas si elle ne précise pas l'année d'effet, la catégorie de contribuable et la différence entre dépôt et paiement. Les dates restent « research_required » tant que la preuve juridique correspondante n'est pas archivée.
+
+
+## 7. Revue documentaire complémentaire — seconde tranche — 6 décembre 2026
+
+| Juridiction | Constat issu des sources institutionnelles ou du texte primaire | Décision de conformité |
+|---|---|---|
+| Bénin | Le CGI 2026 officiel est disponible. L'article 594 traite de l'exigibilité des impositions après notification du titre de perception ; des fiches institutionnelles citent, pour des retenues spécifiques, le 10 du mois suivant (par exemple AIB et retenues sur certaines prestations). Ces délais ne sont pas interchangeables et l'article 594 ne constitue pas une date générale de dépôt déclaratif. | Source primaire 2026 confirmée. Extraire les articles de déclaration et paiement impôt par impôt ; ne pas transformer la règle de recouvrement de l'article 594 en échéance mensuelle universelle. |
+| Cap-Vert | Le portail officiel DNRE expose les formulaires IVA, IRPS/IRPC et DPR, ainsi que les ressources REMPE. Les pages repérées ne donnent pas, dans les résultats consultés, un calendrier annuel 2026 complet et vérifiable. | Sources institutionnelles de formulaires confirmées, mais calendrier non établi. Rechercher les articles et portarias de délais avant toute activation. |
+| Guinée-Bissau | La Loi n° 4/2022 institue le Code IVA ; le Despacho MF n° 130/GMF/2024 fixe l'application nationale au 1er janvier 2025. Le Code prévoit le dépôt de déclarations périodiques (art. 31), mais les échéances détaillées et la fréquence applicable à chaque catégorie doivent être extraites du texte complet et des instructions DGCI. | Source primaire et date d'application confirmées. Ne pas activer de date de déclaration avant extraction complète de l'article 31 et des règles particulières. |
+| Nigeria | Le Nigeria Tax Administration Act 2025, art. 21, prévoit une déclaration TVA au plus tard le 21 du mois suivant ; les petites entreprises sont dispensées sous les conditions légales, avec possibilité d'option écrite. Le portail NRS référence les nouvelles lois fiscales 2025 et un calendrier fiscal. | Source primaire 2025 confirmée pour la TVA à compter de son entrée en vigueur. Implémenter seulement après validation de la date d'entrée en vigueur, du champ « small business » et des règles transitoires ; vérifier séparément les autres obligations. |
+| Niger | Le CGI 2025, la loi de finances 2026 et l'Ordonnance n° 2026-45 sont repérés sur les portails officiels, mais la version consolidée complète permettant de contrôler les changements 2026 n'est pas encore disponible dans un format exploitable dans cette revue. | Maintenir research_required. Aucun calculateur ITS/paie ni calendrier automatisé tant que la consolidation légale et les textes CNSS/ANPE ne sont pas rapprochés. |
+| Sierra Leone | Le portail NRA est la source institutionnelle de référence, mais aucun calendrier fiscal 2026 suffisamment détaillé et rattaché aux dispositions du Finance Act 2026 n'a été confirmé dans cette recherche. | Maintenir research_required. Ne pas reprendre des échéances historiques sans vérifier le Finance Act 2026, les règlements et les avis NRA. |
+| Togo | Le CGI et les documents OTR accessibles donnent des repères historiques (notamment déclaration TVA au 15 du mois suivant dans des documents anciens), tandis que les circulaires repérées datent principalement de 2019 à 2023. Ces éléments ne certifient pas les délais applicables en 2026. | Maintenir research_required pour le calendrier 2026. Extraire le CGI mis à jour, le cahier fiscal 2026 et la loi de finances 2026, puis vérifier les délais par régime. |
+
+### Sources complémentaires consultées
+
+- Bénin — CGI 2026 : https://api.impots.bj/media/6984ebbbb7bc0_B%C3%A9nin-Code%20G%C3%A9n%C3%A9ral%20des%20Imp%C3%B4ts%202026.pdf
+- Cap-Vert — DNRE, formulaires et ressources : https://www.mf.gov.cv/web/dnre/dgci-2 ; https://www.mf.gov.cv/web/dnre/dire%C3%A7%C3%A3o-geral-das-contribui%C3%A7%C3%B5es-e-impostos
+- Guinée-Bissau — Code IVA et législation : https://alfandegas.mef.gw/legislacao/ ; mise en application TVA, Despacho 130/24 : https://alfandegas.mef.gw/d/
+- Nigeria — Nigeria Tax Administration Act 2025 : https://www.nrs.gov.ng/uploads/NIGERIA_TAX_ADMINISTRATION_ACT_2025_8c945071a7.pdf ; portail NRS : https://www.nrs.gov.ng/page/nrs-act
+- Niger — DGI, CGI et loi de finances 2026 : https://www.dgi.gov.ne/index.php/component/phocadownload/category/165-loi-de-finances-2026
+- Sierra Leone — National Revenue Authority : https://nra.gov.sl/tax-laws
+- Togo — OTR, CGI et documentation : https://www.otr.tg/index.php/fr/documentation/sur-les-impots/code-general-des-impots.html ; circulaires : https://www.otr.tg/index.php/fr/documentation/sur-les-impots/circulaires/circulaires-externes-1.html
+
+**Conclusion de la seconde tranche :** le Nigeria et la Guinée-Bissau disposent désormais d'une base légale plus précisément identifiée pour poursuivre l'extraction des obligations ; le Bénin dispose du CGI 2026. Le Cap-Vert, le Niger, la Sierra Leone et le Togo restent bloqués pour l'activation automatique des calendriers tant que les échéances applicables en 2026 ne sont pas établies article par article.

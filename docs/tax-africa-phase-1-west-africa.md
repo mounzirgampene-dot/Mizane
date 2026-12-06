@@ -1,6 +1,6 @@
 # MIZANE — Phase 1 : couverture fiscale de l’Afrique de l’Ouest
 
-**Périmètre :** 16 juridictions : Bénin, Burkina Faso, Cap-Vert, Côte d’Ivoire, Gambie, Ghana, Guinée, Guinée-Bissau, Liberia, Mali, Mauritanie, Niger, Nigeria, Sénégal, Sierra Leone et Togo.
+**Périmètre :** 17 juridictions : les 15 pays initialement retenus dans le périmètre CEDEAO (Bénin, Burkina Faso, Cap-Vert, Côte d’Ivoire, Gambie, Ghana, Guinée, Guinée-Bissau, Liberia, Mali, Niger, Nigeria, Sénégal, Sierra Leone et Togo), plus la Mauritanie et le Tchad. Cette désignation décrit le périmètre historique du projet et non la composition actuelle de la CEDEAO.
 
 **Révision documentaire :** 5 décembre 2026.  
 **Principe :** aucun taux, seuil, échéance ou régime ne devient actif sur la seule base d’une source secondaire. La source primaire et la période d’effet doivent être enregistrées. Les textes de 2026 priment sur les éditions antérieures lorsqu’ils les modifient.
@@ -25,6 +25,7 @@
 | Sénégal | [DGID — CGI, lois et taux](https://www.dgid.sn/loi-reglement) ; [Centre de ressources DGID](https://www.dgid.sn/ressources) | CGI 2025 et barème IR publiés ; mesures 2026 et règles de paie/acomptes à vérifier |
 | Sierra Leone | [NRA — Tax Laws & Regulations](https://nra.gov.sl/tax-laws) ; [Finance Act 2026](https://nra.gov.sl/tax-laws) | Finance Act 2026 identifié ; taux, minimum alternate tax, GST, paie et retenues à extraire et tester |
 | Togo | [OTR — CGI et LPF mis à jour 2025](https://www.otr.tg/index.php/fr/documentation/sur-les-impots/code-general-des-impots.html) ; [Cahier fiscal 2026](https://www.otr.tg/index.php/fr/documentation/sur-les-impots/code-general-des-impots.html) ; [Loi de finances 2026](https://finances.gouv.tg/wp-content/uploads/2026/01/Loi-de-finances-de-lannee-exercice-2026.pdf) | Textes 2025 et cahier fiscal 2026 disponibles ; règles de calcul et échéances à consolider |
+| Tchad | [DGI — CGI 2026](https://dgi.td/wp-content/uploads/2026/04/CGI-TCHAD-2026-FINAL.pdf) ; [Loi n°008/AN/SENAT/2025 portant loi de finances 2026](https://ecofinances.gouv.td/wp-content/uploads/2026/06/Loi-n008-AN-SENAT-2025-Portant-loi-de-Finances-2026-LF-2026.pdf) ; [Ministère des Finances — circulaire d’application LF 2026](https://finances.gouv.td/index.php/component/k2/item/download/454_94f28246efd69cb6a80af5e0e49b36e9) | Référentiel 2026 et modules TVA, IS, IRPP et retenues raccordés ; minimums, contributions et échéances à contrôler |
 
 ## 2. État logiciel observé au démarrage
 
@@ -46,6 +47,7 @@
 | Sénégal | TVA, IS, IR, retenues |
 | Sierra Leone | TVA |
 | Togo | TVA |
+| Tchad | TVA, IS, IRPP, retenues |
 
 ## 3. Premier lot logiciel — Niger
 
@@ -97,6 +99,7 @@ La phase Ouest ne sera déclarée complète que lorsque les 15 pays de la CEDEAO
 | Sénégal | TVA, IS, IR, retenues | Calculs simplifiés ; contributions patronales et certains régimes spéciaux exclus |
 | Sierra Leone | GST, Corporation Tax, PAYE, retenues partielles | CIT à 30 % et minimum alternate tax selon Finance Act 2026 ; PAYE mensuel raccordé après NASSIT salarié 5 % ; retenues 2026 sur contrats résidents, dividendes, intérêts, loyers et certains paiements non-résidents. Barème WHT partiel, seuils et autres revenus personnels restent à vérifier |
 | Togo | TVA, IS, IRPP, retenues mobilières | IRPP annuel progressif avec déduction familiale ; retenues sur dividendes et revenus de placements selon CGI 2025, art. 72 à 80 ; revue LF 2026 nécessaire |
+| Tchad | TVA, IS, IRPP, retenues | CGI 2026 et LF 2026 raccordés ; taux légal TVA et centimes additionnels doivent rester distincts ; minimums, retenues, paie et calendrier à compléter |
 
 ### 5.1 Règles d’affichage
 

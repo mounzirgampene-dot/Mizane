@@ -172,10 +172,13 @@ La phase 1 ne sera considérée terminée que lorsque :
 
 Voir le rapport détaillé : [Audit technique des 17 juridictions](tax-africa-phase-1-technical-audit.md). Le repérage des sources de calendriers est suivi séparément dans [le registre des sources de calendriers fiscaux](tax-africa-phase-1-calendar-source-register.md) ; il ne vaut pas activation d'échéances.
 
-Constats confirmés dans le code :
-- Les 17 juridictions disposent de calculateurs spécialisés IS/CIT et retenues, mais les sous-modules IR/paie sont inégaux ; le Niger ne dispose pas encore de calculateur IR/paie raccordé.
+Constats confirmés et travaux réalisés :
+- Les 17 juridictions disposent de calculateurs spécialisés IS/CIT et retenues, mais les sous-modules IR/paie restent inégaux ; le Niger ne dispose pas encore de calculateur IR/paie raccordé.
 - Les règles IS restent volontairement hors du moteur générique de lignes fiscales ; les calculateurs pays sont spécialisés et testés séparément.
-- Le calendrier légal pré-paramétré, le registre déclaratif détaillé et le rapprochement fiscal complet sont actuellement limités au parcours Maroc.
-- Une collision d'identifiants et un mauvais raccordement du formulaire PAYE gambien ont été corrigés ; un test d'interface dédié a été ajouté.
+- Le moteur `buildInternationalTaxCalendar()` est créé et raccordé au registre déclaratif. Le Ghana dispose d'un premier calendrier partiel fondé sur des pages GRA ; les 16 autres juridictions restent `research_required`, sans échéance inventée.
+- Le registre déclaratif et le coffre documentaire sont accessibles pour les juridictions internationales ; les déclarations manuelles sont isolées par code pays.
+- Le rapprochement comptable et fiscal est accessible pour les 17 juridictions, avec des plans de comptes mémorisés séparément par pays et sans génération automatique d'écritures.
+- Le défaut du formulaire PAYE gambien est corrigé et protégé par un test de régression.
+- Les tests lint, fonctionnels, interface et résilience ont réussi sur le commit `6faca0980086e0be0d87c9a977bb7d90aa92dc26` ; le job de déploiement est resté ignoré.
 
-Les critères de clôture de la section 5 restent ouverts. La correction de l'interface et l'ajout de l'inventaire ne valent pas validation juridique ni réussite d'une nouvelle CI. Le prochain lot doit couvrir les calendriers officiels, les déclarations internationales, le rapprochement comptable et les lacunes IR/paie, sans publier d'échéance non sourcée.
+Les critères juridiques de clôture restent ouverts : les 16 calendriers non paramétrés, le calculateur IR/paie du Niger, les jours fériés et reports, ainsi que les réserves légales par pays doivent être résolus avant de déclarer les 17 juridictions prêtes à l'usage déclaratif.

@@ -91,7 +91,7 @@ Le barème PAYE reste signalé comme fondé sur la publication GRA 2025 ; toute 
 2. Compléter la couverture des obligations déclaratives et les listes de pièces justificatives pays par pays ; le registre et le coffre documentaire sont désormais opérationnels dans l'interface internationale.
 3. Compléter les rapprochements par des mappings de comptes documentés par juridiction et par impôt, et ajouter des tests avec des journaux comptables réels anonymisés ; le mécanisme générique est déjà raccordé.
 4. Résoudre les réserves juridiques de chaque pays du plan de clôture, notamment Cap-Vert, Gambie, Ghana, Guinée-Bissau, Liberia, Mali, Mauritanie, Niger, Nigeria, Sierra Leone et Togo.
-5. Décider et documenter la couverture IR/paie du Niger ; compléter les sous-régimes, seuils, exemptions, arrondis et tests aux frontières des 17 juridictions.
+5. Décider et documenter la couverture IR/paie du Niger ; le CGI 2025 expose les articles 50–66 et 1055, mais la LF 2026 et l'Ordonnance 2026-45 doivent être rapprochées dans leur texte intégral consolidé avant activation du calculateur. Compléter ensuite les sous-régimes, seuils, exemptions, arrondis et tests aux frontières des 17 juridictions.
 6. Revalider la documentation légale à la date de chaque exercice et archiver les textes primaires avec leur article et leur période d'effet avant toute utilisation déclarative.
 
 La validation technique du lot actuel est réussie sur le SHA cité en section 5. Elle ne remplace pas la clôture des réserves juridiques.

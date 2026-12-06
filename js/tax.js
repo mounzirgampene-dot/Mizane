@@ -6,7 +6,7 @@ import { buildVatReport, getTaxCountryProfile } from "./tax-core.js";
 import { calculateFranceIS, calculateFranceIR, calculateBelgiumIS, calculateBelgiumIR, calculateForeignWithholding } from "./foreign-tax-calculators.js";
 import { calculateSenegalIS, calculateSenegalIR, calculateSenegalWithholding, calculateCoteIvoireIS, calculateCoteIvoireITS, calculateCoteIvoireWithholding, getAfricanWithholdingOptions } from "./african-tax-calculators.js";
 import { calculateRegionalIS, calculateRegionalWithholding, getRegionalWithholdingOptions, calculateGhanaPAYE, calculateNigeriaCIT, calculateNigeriaPIT, calculateGhanaCIT, calculateGhanaWithholding, getGhanaWithholdingOptions, calculateGambiaCIT, calculateGambiaWithholding, getGambiaWithholdingOptions, calculateMauritaniaCIT, calculateGuineaIS, calculateGuineaWithholding, calculateChadCIT, calculateTogoIS, calculateSierraLeoneCIT, calculateCapeVerdeCIT, calculateLiberiaGST, calculateLiberiaWithholding, getLiberiaWithholdingOptions, calculateGuineaPayrollTax, calculateMauritaniaITS, calculateGambiaPAYE, calculateRegionalPayrollTax, calculateMaliITS, calculateChadPIT, calculateChadWithholding, getChadWithholdingOptions, calculateTogoPIT, calculateTogoWithholding, getTogoWithholdingOptions, calculateSierraLeoneWithholding, getSierraLeoneWithholdingOptions, calculateNigeriaWithholding, getNigeriaWithholdingOptions, calculateLiberiaCIT, calculateLiberiaPIT, calculateMauritaniaWithholding, calculateCapeVerdeVAT, calculateGuineaBissauCIT, calculateGuineaBissauPIT, calculateGuineaBissauWithholding, getGuineaBissauWithholdingOptions, calculateCapeVerdePAYE, calculateCapeVerdeIRPS, calculateCapeVerdeWithholding, getCapeVerdeWithholdingOptions, calculateSierraLeonePAYE, calculateMaliWithholding, getMaliWithholdingOptions, calculateMauritaniaIBAPP, calculateGambiaPIT } from "./regional-african-tax-calculators.js";
-import { calculateMoroccoIS, calculateMoroccoIR, calculateMoroccoIRProfessional, calculateMoroccoWithholding, buildMoroccoTaxCalendar, reconcileTaxLedger, validateTaxDeclaration, MOROCCO_WITHHOLDING_RULES } from "./tax-compliance-core.js";
+import { calculateMoroccoIS, calculateMoroccoIR, calculateMoroccoIRProfessional, calculateMoroccoWithholding, buildMoroccoTaxCalendar, buildInternationalTaxCalendar, reconcileTaxLedger, validateTaxDeclaration, MOROCCO_WITHHOLDING_RULES } from "./tax-compliance-core.js";
 import { createTaxEvidenceMetadata, canMoveTaxDeclarationToReview, getTaxEvidenceReadiness } from "./tax-documents-core.js";
 import { putTaxEvidenceFile, getTaxEvidenceFile, deleteTaxEvidenceFile } from "./tax-documents-store.js";
 
@@ -26,6 +26,11 @@ const year=()=>Number(today().slice(0,4));
 const start=()=>store.settings.exerciceStart||year()+"-01-01";
 const end=()=>store.settings.exerciceEnd||year()+"-12-31";
 const fmt=n=>new Intl.NumberFormat("fr-MA",{style:"currency",currency:"MAD"}).format(Number(n||0));
+const currentTaxCountry=()=>String(store.settings.taxCountry||"MA").toUpperCase();
+const declarationCountry=item=>String(item?.countryCode||"MA").toUpperCase();
+const declarationsForCountry=code=>ws().declarations.filter(item=>declarationCountry(item)===String(code||"MA").toUpperCase());
+const formatTaxCurrency=(currency,value)=>{try{return new Intl.NumberFormat("fr-FR",{style:"currency",currency:currency||"XOF"}).format(Number(value||0));}catch{return Number(value||0).toLocaleString("fr-FR")+" "+String(currency||"");}};
+const taxCalendarFor=(profile,w=ws())=>profile.countryCode==="MA"?buildMoroccoTaxCalendar({fiscalStart:start(),fiscalEnd:end(),year:year(),vatRegime:w.calendarVatRegime||"unconfirmed",withholdingMonths:[...new Set(w.withholdingRecords.filter(x=>declarationCountry(x)===profile.countryCode).map(x=>String(x.date||"").slice(0,7)))]}):buildInternationalTaxCalendar({countryCode:profile.countryCode,year:year(),fiscalStart:start(),fiscalEnd:end()});
 const ws=()=>{store.settings.taxWorkspace ||= {declarations:[],withholdingRecords:[],taxAccountMap:{},lastCalculations:{}};const w=store.settings.taxWorkspace;w.declarations||=[];w.withholdingRecords||=[];w.taxAccountMap||={};w.lastCalculations||={};w.documents||=[];return w;};
 const incomeType=t=>["income","revenue","product"].includes(String(t||"").toLowerCase());
 const expenseType=t=>["expense","charge"].includes(String(t||"").toLowerCase());
@@ -42,14 +47,14 @@ const tabs=[["overview","Vue générale"],["is","IS"],["ir","IR"],["wht","Retenu
 function nav(){return '<nav class="row wrap">'+tabs.map(([k,v])=>'<button type="button" data-tab="'+k+'" class="'+(tab===k?"":"secondary")+'">'+v+'</button>').join("")+'</nav>';}
 function internationalNav(profile){
  const modules=new Set(profile.calculationModules||[]);
- const supported=[["overview","Vue générale",true],["vat","TVA / GST",modules.has("VAT")],["is","IS",modules.has("IS")],["ir","IR / paie",modules.has("IR")],["wht","Retenues à la source",modules.has("WITHHOLDING")],["declarations","Déclarations",modules.has("DECLARATIONS")],["recon","Rapprochement",modules.has("RECONCILIATION")],["gst","GST",modules.has("GST")]];
- return '<nav class="row wrap tax-country-nav" aria-label="Rubriques fiscales">'+supported.map(([key,label,enabled])=>'<button type="button" data-tax-section="'+key+'" class="secondary" '+(enabled?'':'disabled aria-disabled="true" title="Module non activé pour cette juridiction"')+'>'+label+'</button>').join("")+'</nav>';
+ const supported=[["overview","Vue générale",true],["vat","TVA / GST",modules.has("VAT")],["is","IS",modules.has("IS")],["ir","IR / paie",modules.has("IR")],["wht","Retenues à la source",modules.has("WITHHOLDING")],["gst","GST",modules.has("GST")]];
+ return '<nav class="row wrap tax-country-nav" aria-label="Rubriques fiscales">'+supported.map(([key,label,enabled])=>'<button type="button" data-tax-section="'+key+'" class="secondary" '+(enabled?'':'disabled aria-disabled="true" title="Module non activé pour cette juridiction"')+'>'+label+'</button>').join("")+'<button type="button" data-tax-tab="declarations" class="secondary">Déclarations</button><button type="button" data-tax-tab="recon" class="secondary">Rapprochement</button></nav>';
 }
 function internationalDashboard(profile){
- const w=ws(),open=w.declarations.filter(x=>!["filed","paid"].includes(x.status)).length;
- const total=w.withholdingRecords.filter(x=>!x.countryCode||x.countryCode===profile.countryCode).reduce((sum,x)=>sum+Number(x.taxAmount||0),0);
- const amount=new Intl.NumberFormat("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2}).format(total)+(profile.currency?" "+profile.currency:"");
- return '<section id="tax-section-overview" class="grid cols-3 tax-country-kpis"><article class="card kpi"><div class="label">Déclarations à suivre</div><div class="value">'+open+'</div></article><article class="card kpi"><div class="label">Retenues calculées</div><div class="value">'+amount+'</div></article><article class="card kpi"><div class="label">Écritures comptables</div><div class="value">'+(store.entries||[]).length+'</div></article></section>';
+ const w=ws(),open=declarationsForCountry(profile.countryCode).filter(x=>!["filed","paid"].includes(x.status)).length;
+ const total=w.withholdingRecords.filter(x=>declarationCountry(x)===profile.countryCode).reduce((sum,x)=>sum+Number(x.taxAmount||0),0);
+ const amount=formatTaxCurrency(profile.currency,total);
+ return '<section id="tax-section-overview" class="grid cols-3 tax-country-kpis"><article class="card kpi"><div class="label">Déclarations à suivre — '+esc(profile.countryCode)+'</div><div class="value">'+open+'</div></article><article class="card kpi"><div class="label">Retenues calculées</div><div class="value">'+esc(amount)+'</div></article><article class="card kpi"><div class="label">Écritures comptables</div><div class="value">'+(store.entries||[]).length+'</div></article></section>';
 }
 function overview(profile,vat){
  const w=ws(),open=w.declarations.filter(x=>!["filed","paid"].includes(x.status)).length,total=w.withholdingRecords.reduce((s,x)=>s+Number(x.taxAmount||0),0);

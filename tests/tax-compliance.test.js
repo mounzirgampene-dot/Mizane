@@ -77,7 +77,7 @@ assert.equal(validateTaxDeclaration({ taxType: "IS", period: "2025", dueDate: "2
 const ghCalendar=buildInternationalTaxCalendar({countryCode:"GH",year:2026,fiscalStart:"2026-01-01",fiscalEnd:"2026-12-31"});
 assert.equal(ghCalendar.ok,true);
 assert.equal(ghCalendar.coverageStatus,"partial");
-assert.equal(ghCalendar.items.length,29);
+assert.equal(ghCalendar.items.length,41);
 assert.equal(ghCalendar.items.find(x=>x.id==="GH_PAYE_MONTHLY_2026-01").dueDate,"2026-02-15");
 assert.equal(ghCalendar.items.find(x=>x.id==="GH_WHT_MONTHLY_2026-12").dueDate,"2027-01-15");
 assert.equal(ghCalendar.items.find(x=>x.id==="GH_VAT_MONTHLY_2026-01").dueDate,"2026-02-27");

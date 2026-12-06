@@ -71,3 +71,34 @@ Sources GRA utilisées pour l'intégration :
 Le CGI officiel 2025 (DGI) donne le cadre ITS : rémunérations imposables aux articles 50–55, déductions de pension plafonnées à 6 % et frais professionnels de 13 % à l'article 60, arrondi mensuel au millier inférieur à l'article 61, charges de famille aux articles 64–65, barème progressif mensuel à l'article 66, retenue mensuelle par l'employeur à l'article 1055. La Loi de finances 2026 est publiée sur le portail DGI sous l'Ordonnance n°2025-44 ; la première rectification est publiée sous l'Ordonnance n°2026-45 du 14 septembre 2026. Les documents officiels sont repérés, mais leur texte intégral consolidé n'a pas encore été vérifié dans un format exploitable pour confirmer les nouvelles règles d'assiette et les abattements familiaux. La CNSS publie une assiette plafonnée à 6 000 000 FCFA par an et un taux global de 21,65 % (8,40 % prestations familiales, 1,75 % accidents du travail, 11,50 % pensions réparties entre 6,25 % employeur et 5,25 % salarié) ; la période de validité et les mesures complémentaires 2026 restent à contrôler.
 
 **Décision produit :** ne pas raccorder un calculateur ITS/paie nigérien ni publier une échéance tant que le CGI 2026 consolidé, l'Ordonnance 2026-45 et les textes CNSS/ANPE applicables n'ont pas été rapprochés article par article. Les sources secondaires ne remplacent pas cette vérification.
+
+
+## 6. Revue documentaire complémentaire — 6 décembre 2026
+
+Cette revue améliore le repérage des sources et la qualification des échéances. Elle ne vaut pas activation automatique dans le moteur : les dates ci-dessous doivent encore être rapprochées des articles applicables, des catégories de contribuables, des dates d'effet et des règles de report.
+
+| Juridiction | Constat issu des sources institutionnelles | Décision de conformité |
+|---|---|---|
+| Burkina Faso | Le CGI 2026 publié par la DGI prévoit notamment des déclarations annuelles de résultat au 30 avril pour certaines sociétés et des obligations mensuelles de déclaration/paiement au 10 pour certaines retenues (notamment art. 127). Les obligations varient selon la taxe et le régime. | Source primaire 2026 confirmée. Extraire chaque obligation avec son article et ses conditions ; ne pas créer une date mensuelle universelle. |
+| Gambie | La page officielle GRA « Domestic Taxes Department » indique le 31 mars pour les déclarations annuelles CIT/PIT et 15 jours après la fin du mois pour PAYE, VAT, FBT et WHT. La FAQ officielle confirme ces délais. | Source institutionnelle actuelle repérée. Vérifier les textes sous-jacents, les échéances de paiement distinctes du dépôt et les éventuels avis 2026 avant activation. |
+| Liberia | La page officielle LRA « Tax Education » indique le 10 du mois suivant pour les retenues salariales et plusieurs WHT, et le 21 pour GST. La page « Important Dates » distingue également des échéances mensuelles, mais son rendu ne permet pas de rattacher sans ambiguïté chaque date à chaque obligation. | Ne pas uniformiser. Construire une matrice par taxe à partir du Revenue Code et des avis LRA en vigueur ; conserver un point de contrôle documentaire sur les pages qui se recoupent imparfaitement. |
+| Mali | Le portail DGI affiche un rappel général invitant les contribuables à effectuer leurs déclarations mensuelles avant le 15. La page de procédure ITS indique aussi un reversement au plus tard le 15 du mois suivant. | Indice institutionnel utile, mais préciser les impôts, régimes et dates de paiement distinctes à partir du CGI et de la loi de finances 2026. |
+| Mauritanie | Le calendrier officiel détaillé annonce expressément qu'il vise les revenus perçus à compter du 1er janvier 2020. Il donne notamment le 15 du mois suivant pour ITS, TVA et plusieurs retenues, et le 31 mars N+1 pour certaines déclarations annuelles. | Source officielle mais historique. Aucune échéance ne doit être promue en active 2026 avant rapprochement avec les lois de finances et textes modificatifs postérieurs à 2020. |
+| Sénégal | Le portail DGID affiche un calendrier annuel (notamment 15 février, 30 avril et 15 juin pour certaines obligations IS/IR) et des obligations mensuelles au 15, notamment TVA et retenues. Le portail publie par ailleurs des actualités datées de 2026. | Source institutionnelle actuelle repérée. Archiver une version datée et relier chaque échéance à la catégorie, au type de taxe et à l'article du CGI/LF 2026 avant activation. |
+| Tchad | Le CGI 2026 officiel fixe, pour les entreprises clôturant au 31 décembre, les acomptes d'IS aux 15 mai, 15 août et 15 novembre ; pour les clôtures en cours d'année, les échéances sont calculées par rapport au mois de clôture (art. 843 dans l'extrait indexé). | Source primaire 2026 repérée. Extraire le chapitre complet et vérifier les dispositions de paiement, les acomptes déjà versés et les règles de report avant codage. |
+| Côte d’Ivoire | Le calendrier DGI disponible dans les résultats de recherche est un document ancien (publication indexée depuis environ dix ans), alors que le portail DGI met à disposition le CGI, la doctrine et l'annexe fiscale 2026. | Le calendrier historique ne doit pas être utilisé comme calendrier 2026. Reconstituer les échéances à partir du CGI 2026, de l'annexe fiscale et des avis/circulaires de l'année. |
+| Guinée | La bibliothèque documentaire DGI référence un « Précis fiscal 2026 » daté du 24 avril 2026. | Télécharger et contrôler le document primaire, puis vérifier les échéances par impôt et contribuable. Aucun calendrier automatique n'est activé à ce stade. |
+
+### Sources institutionnelles consultées
+
+- Burkina Faso — DGI, CGI 2026 et lois de finances : https://dgi.bf/lois/ ; CGI : https://dgi.bf/verification/CGI
+- Gambie — GRA, Domestic Taxes Department : https://www.gra.gm/dtd ; FAQ : https://www.gra.gm/domestic-faqs
+- Liberia — LRA, Tax Education : https://www.lra.gov.lr/domestic-tax/tax-education/ ; Important Dates : https://revenue.lra.gov.lr/important-dates/
+- Mali — DGI : https://www.dgi.gouv.ml/ ; déclarations et paiement : https://www.dgi.gouv.ml/faire-une-declaration-et-payer-ses-impots/
+- Mauritanie — DGI, calendrier des obligations : https://impots.gov.mr/DGI/particuliers/calendrier_obligations_paiement.html
+- Sénégal — DGID : https://www.dgid.sn/
+- Tchad — DGI, CGI 2026 : https://dgi.td/wp-content/uploads/2026/04/CGI-TCHAD-2026-FINAL.pdf
+- Côte d’Ivoire — DGI : https://www.dgi.gouv.ci/ ; calendrier historique : https://www.dgi.gouv.ci/assets/documents/formulaire_unique/Calendrier_des_obligations_fiscales_FUDP.pdf
+- Guinée — DGI, bibliothèque documentaire : https://dgi.gov.gn/document-library/
+
+**Règle maintenue :** une page de calendrier, même officielle, ne suffit pas si elle ne précise pas l'année d'effet, la catégorie de contribuable et la différence entre dépôt et paiement. Les dates restent « research_required » tant que la preuve juridique correspondante n'est pas archivée.

@@ -343,7 +343,8 @@ export function validateTaxDeclaration(item) {
   const errors = [];
   if (!String(item?.taxType || "").trim()) errors.push("Type de déclaration obligatoire.");
   if (!String(item?.period || "").trim()) errors.push("Période obligatoire.");
-  if (!validDate(item?.dueDate)) errors.push("Échéance invalide.");
+  if (item?.dueDate && !validDate(item.dueDate)) errors.push("Échéance invalide.");
+  if (!item?.dueDate && String(item?.status || "draft") !== "draft") errors.push("Une échéance vérifiée est requise avant validation ou dépôt.");
   if (!["draft", "reviewed", "filed", "paid"].includes(String(item?.status || "draft"))) errors.push("Statut de déclaration invalide.");
   if (item?.paymentDate && !validDate(item.paymentDate)) errors.push("Date de paiement invalide.");
   if (item?.amount !== "" && item?.amount != null && (!Number.isFinite(Number(item.amount)) || Number(item.amount) < 0)) errors.push("Montant déclaré invalide.");

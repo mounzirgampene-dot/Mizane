@@ -1,7 +1,7 @@
 # MIZANE — Phase 2 : audit de cohérence des référentiels fiscaux
 
 **Branche :** `feat/tax-reference-audit-phase-2`  
-**Base :** phase 1, commit `5772aa358eb75733a2113cc2ff468b3038eca712`  
+**Base :** phase 1, commit `19fa984369ad745c7af3e0aaf6b75e1431d886c9`  
 **État :** audit statique initial — aucune validation juridique globale prononcée.
 
 ## Objectif

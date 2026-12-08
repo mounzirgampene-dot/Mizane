@@ -103,6 +103,8 @@ assert.match(getTaxCountryProfile("BW").taxFacts.find(x=>x.taxType==="VAT").lega
 assert.match(getTaxCountryProfile("BW").taxFacts.find(x=>x.taxType==="VAT").detail,/S\.I\. No\. 95 of 2026/);
 assert.match(getTaxCountryProfile("BW").taxFacts.find(x=>x.taxType==="VAT").detail,/publication ancienne non alignée/);
 assert.match(getTaxCountryProfile("BW").taxFacts.find(x=>x.taxType==="VAT").value,/14 %/);
+assert.match(getTaxCountryProfile("BW").taxFacts.find(x=>x.label.includes("seuils d'immatriculation")).value,/P1 000 000.*P500 000/);
+assert.match(getTaxCountryProfile("BW").taxFacts.find(x=>x.label.includes("seuils d'immatriculation")).legalReference,/Schedule 5, paragraphs 2–4/);
 assert.match(getTaxCountryProfile("MZ").taxFacts.find(x=>x.taxType==="OTHER").value,/2 500 000 MZN/);
 assert.match(getTaxCountryProfile("MW").taxFacts.find(x=>x.taxType==="IS").value,/40 % au-delà/);
 assert.match(getTaxCountryProfile("MW").taxFacts.find(x=>x.label.includes("Minimum Alternative Tax")).value,/0,5 %/);

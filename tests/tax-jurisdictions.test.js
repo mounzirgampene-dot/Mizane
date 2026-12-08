@@ -345,6 +345,9 @@ for(const [code,rate] of [["TN_VAT_REDUCED_13",13],["TN_VAT_REDUCED_7",7]]){
 }
 const egStandard=calculateTaxLine({countryCode:"EG",taxCode:"EG_VAT_STANDARD",baseAmount:1000,date:"2026-12-08"});
 assert.equal(egStandard.ok,true);assert.equal(egStandard.taxAmount,140);assert.equal(egStandard.reviewRequired,true);
+assert.match(getTaxCountryProfile("TN").rules.find(rule=>rule.code==="TN_VAT_REDUCED_13").legalReference,/art\. 7/);
+assert.match(getTaxCountryProfile("TN").rules.find(rule=>rule.code==="TN_VAT_REDUCED_7").legalReference,/tableau B/);
+assert.match(getTaxCountryProfile("EG").legalSources.find(source=>source.label.includes("texte intégral PDF")).url,/media\.mof\.gov\.eg/);
 for(const code of ["EG_VAT_5_EQUIPMENT","EG_VAT_5_MEDICAL"]){
  const blocked=calculateTaxLine({countryCode:"EG",taxCode:code,baseAmount:1000,date:"2026-12-08"});
  assert.equal(blocked.ok,false,code+" : confirmation d'éligibilité requise");

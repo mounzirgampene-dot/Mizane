@@ -182,3 +182,28 @@ Constats confirmés et travaux réalisés :
 - Les tests lint, fonctionnels, interface et résilience ont réussi sur le commit `6faca0980086e0be0d87c9a977bb7d90aa92dc26` ; le job de déploiement est resté ignoré.
 
 Les critères juridiques de clôture restent ouverts : les 16 calendriers non paramétrés, le calculateur IR/paie du Niger, les jours fériés et reports, ainsi que les réserves légales par pays doivent être résolus avant de déclarer les 17 juridictions prêtes à l'usage déclaratif.
+
+
+## 7. État consolidé au 8 décembre 2026
+
+### 7.1 Fusions et intégrations
+- PR #190 — socle logiciel Afrique de l'Ouest : fusionnée dans `main`.
+- PR #191 — audit documentaire des référentiels de phase 1 : fusionnée dans `feat/africa-tax-coverage-phase-1`, branche d'intégration ; elle n'est pas intégrée à `main`.
+- PR #192 — cadrage et garde-fous Afrique centrale : fusionnée dans la branche d'intégration fiscale.
+- PR #195 — calculateur IS Congo 2026 spécialisé : fusionnée dans `main`, avec statut de profil `review_required` et seul module IS activé.
+- PR #196, #197 et #198 : fusionnées dans la branche d'intégration fiscale ; elles apportent l'audit documentaire, les tests de garde-fous et les faits fiscaux documentés du Congo.
+- PR #200 — TVA Gabon 3 % pour le fer à béton fabriqué au Gabon : fusionnée dans `main`, règle conditionnelle avec date d'effet au 17 juillet 2026.
+- PR #199 — synchronisation de `main` vers la branche d'intégration fiscale : reste ouverte en brouillon, non fusionnable à cause de la divergence d'historique et des conflits à résoudre.
+
+### 7.2 Ce qui est livré en phase 1
+Le socle logiciel de la phase 1 est présent dans `main` après la fusion de PR #190. Les profils et calculateurs des 17 juridictions sont documentés, mais la couverture fonctionnelle et juridique demeure inégale. La présence d'un module dans l'application ne constitue pas une certification déclarative.
+
+### 7.3 Bloquants de clôture encore ouverts
+1. **Calendriers fiscaux :** seul le Ghana dispose actuellement d'échéances dynamiques reliées à des sources officielles, en statut `review_required`. Les 16 autres juridictions restent `research_required` ; les échéances ne doivent pas être extrapolées.
+2. **Niger — IR/paie :** aucun calculateur ITS/paie n'est activé. Le CGI 2025, la LF 2026 et l'ordonnance rectificative n°2026-45 doivent être rapprochés article par article, avec les textes CNSS/ANPE applicables.
+3. **Réserves juridiques pays par pays :** les taux, assiettes, minimums, exonérations, retenues et dates d'effet doivent être revus à partir des textes 2026 applicables.
+4. **Tests intégrés :** la validation finale doit porter sur un même SHA et inclure lint, tests fonctionnels, interface, résilience et contrôles de sécurité.
+5. **Branche d'intégration :** résoudre la divergence de PR #199 sans force-push ni réécriture de l'historique, puis intégrer les évolutions validées de `main` dans la branche d'intégration ou créer une branche propre à partir de `main`.
+
+### 7.4 Décision de pilotage
+La phase 1 n'est **pas clôturée**. La PR #190 est fusionnée, mais les critères juridiques et opérationnels de sortie restent ouverts. La phase 2 Afrique centrale peut avancer en parallèle sur les modules déjà sourcés, notamment l'IS Congo et les taux TVA Gabon, sans déclarer les sept juridictions complètes. Aucun déploiement de production ni migration Supabase n'est inclus dans ces fusions.

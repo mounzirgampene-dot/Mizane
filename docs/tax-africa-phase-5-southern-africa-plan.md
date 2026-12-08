@@ -7,7 +7,7 @@ Afrique du Sud (ZA), Angola (AO), Botswana (BW), Eswatini (SZ), Lesotho (LS), Ma
 
 ## 2. Lots regroupés
 
-**Avancement au 8 décembre 2026 :** lot 5.1 terminé et fusionné (PR #212). Le premier pilote du lot 5.2 — TVA standard Botswana à 14 % depuis le 1er juillet 2026 — est fusionné (PR #213), avec tests complets et aperçu Cloudflare réussis. Le déploiement a révélé une course entre la finalisation de l'artefact et sa recherche immédiate dans le même job. Le workflow est restructuré en deux jobs séquentiels (build/téléversement puis déploiement), conserve `actions: read` et sérialise les publications sans annuler le déploiement en cours. Les neuf autres juridictions restent documentaires et bloquées.
+**Avancement au 8 décembre 2026 :** lot 5.1 terminé et fusionné (PR #212). Le premier pilote du lot 5.2 — TVA standard Botswana à 14 % depuis le 1er juillet 2026 — est fusionné (PR #213), avec tests complets et aperçu Cloudflare réussis. Le déploiement a révélé une course entre la finalisation de l'artefact et sa recherche immédiate dans le même job. Le workflow est restructuré en deux jobs séquentiels (build/téléversement puis déploiement), conserve `actions: read` et sérialise les publications sans annuler le déploiement en cours. Les seuils TVA et données connexes ont aussi été consolidés pour l'Afrique du Sud (PR #215), le Lesotho et l'Eswatini (PR #217). Le présent lot documente les seuils Zambie et Zimbabwe sans activer de calculateur. Les autres juridictions restent en recherche documentaire.
 ### Lot 5.1 — Audit juridique et harmonisation
 1. Inventorier les profils, devises, taux, statuts, règles et sources existants.
 2. Vérifier les lois de finances 2026/2027, dates d'effet et amendements promulgués.

@@ -1,18 +1,17 @@
 // MIZANE — Stockage cloud privé des données de paie par entreprise.
 import { getSupabaseClient } from "./cloud-sync.js";
 import { getCompanyStorageStatus } from "./company-storage.js";
-import { createPayrollState, normalizePayrollState } from "./payroll-core.js";
+import { normalizePayrollState } from "./payroll-core.js";
+import { store } from "./state.js";
+import { saveStore } from "./db.js";
 
 const ACTIVE_COMPANY_KEY = "mizane_active_company_v1";
 const ACTIVE_USER_KEY = "mizane_active_user_v1";
-const LOCAL_KEY = "mizane_payroll_local_v1";
 
 export async function loadPayrollState(countryCode = "SN") {
   const companyId = localStorage.getItem(ACTIVE_COMPANY_KEY);
   if (!companyId) {
-    let saved = null;
-    try { saved = JSON.parse(localStorage.getItem(LOCAL_KEY) || "null"); } catch {}
-    return { state: normalizePayrollState(saved, countryCode), context: { mode: "local", version: 0 } };
+    return { state: normalizePayrollState(store.payroll || null, countryCode), context: { mode: "local", version: 0 } };
   }
 
   const storage = getCompanyStorageStatus();
@@ -44,7 +43,8 @@ export async function loadPayrollState(countryCode = "SN") {
 
 export async function savePayrollState(state, context) {
   if (!context || context.mode === "local") {
-    localStorage.setItem(LOCAL_KEY, JSON.stringify(state));
+    store.payroll = state;
+    if (!saveStore(store)) throw new Error("Sauvegarde locale impossible : exportez une sauvegarde et libérez de l’espace.");
     return { version: 0 };
   }
   const { data, error } = await context.supabase.rpc("save_company_payroll_data", {

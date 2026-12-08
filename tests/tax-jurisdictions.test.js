@@ -99,7 +99,9 @@ assert.match(getTaxCountryProfile("UG").taxFacts.find(x=>x.label.includes("PAYE"
 assert.match(getTaxCountryProfile("RW").taxFacts.find(x=>x.label.includes("seuil d'immatriculation")).value,/20 000 000 RWF/);
 assert.match(getTaxCountryProfile("KE").taxFacts.find(x=>x.label.includes("seuil d'immatriculation")).value,/5 000 000 KES/);
 assert.match(getTaxCountryProfile("NA").taxFacts.find(x=>x.label.includes("seuil d'immatriculation")).value,/500 000 NAD/);
-assert.match(getTaxCountryProfile("BW").taxFacts.find(x=>x.taxType==="VAT").detail,/12 %/);
+assert.match(getTaxCountryProfile("BW").taxFacts.find(x=>x.taxType==="VAT").legalReference,/Act No\. 15 of 2026.*§7\(2\)/);
+assert.match(getTaxCountryProfile("BW").taxFacts.find(x=>x.taxType==="VAT").detail,/S\.I\. No\. 95 of 2026/);
+assert.match(getTaxCountryProfile("BW").taxFacts.find(x=>x.taxType==="VAT").detail,/publication ancienne non alignée/);
 assert.match(getTaxCountryProfile("BW").taxFacts.find(x=>x.taxType==="VAT").value,/14 %/);
 assert.match(getTaxCountryProfile("MZ").taxFacts.find(x=>x.taxType==="OTHER").value,/2 500 000 MZN/);
 assert.match(getTaxCountryProfile("MW").taxFacts.find(x=>x.taxType==="IS").value,/40 % au-delà/);

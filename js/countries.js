@@ -51,7 +51,7 @@ const existingProfiles = [
   { code: "NA", name: "Namibie", zone: "International", currency: "NAD", vatRates: [], locale: "en-NA" },
   { code: "ZM", name: "Zambie", zone: "International", currency: "ZMW", vatRates: [], locale: "en-ZM" },
   { code: "TZ", name: "Tanzanie", zone: "International", currency: "TZS", vatRates: [], locale: "sw-TZ" },
-  { code: "BW", name: "Botswana", zone: "International", currency: "BWP", vatRates: [], locale: "en-BW" },
+  { code: "BW", name: "Botswana", zone: "International", currency: "BWP", vatRates: [14], locale: "en-BW" },
   { code: "MZ", name: "Mozambique", zone: "International", currency: "MZN", vatRates: [], locale: "pt-MZ" },
   { code: "MW", name: "Malawi", zone: "International", currency: "MWK", vatRates: [], locale: "en-MW" },
   { code: "ZW", name: "Zimbabwe", zone: "International", currency: "ZWG", vatRates: [], locale: "en-ZW" },

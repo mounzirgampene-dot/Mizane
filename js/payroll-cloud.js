@@ -1,7 +1,7 @@
 // MIZANE — Stockage cloud privé des données de paie par entreprise.
 import { getSupabaseClient } from "./cloud-sync.js";
 import { getCompanyStorageStatus } from "./company-storage.js";
-import { normalizePayrollState } from "./payroll-core.js";
+import { createPayrollState, normalizePayrollState } from "./payroll-core.js";
 import { store } from "./state.js";
 import { saveStore } from "./db.js";
 

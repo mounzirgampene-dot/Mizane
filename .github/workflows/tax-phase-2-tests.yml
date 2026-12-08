@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - feat/tax-reference-audit-phase-2
+      - feat/tax-reference-audit-phase-2-main
   pull_request:
     branches:
       - main

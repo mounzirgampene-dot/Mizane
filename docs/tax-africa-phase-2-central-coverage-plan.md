@@ -14,7 +14,7 @@ La phase 2 couvre les sept juridictions suivantes, conformément à la feuille d
 | CM | Cameroun | Audit du profil existant et extension des modules |
 | GA | Gabon | Audit du profil existant et extension des modules |
 | TD | Tchad | Réutilisation et audit du profil déjà présent en phase 1 ; pas de duplication |
-| CG | République du Congo | Recherche juridique et construction contrôlée du profil |
+| CG | République du Congo | Profil IS spécialisé ajouté sur base des articles 86 A et 86 C ; autres impôts encore en recherche |
 | CF | République centrafricaine | Recherche juridique et construction contrôlée du profil |
 | GQ | Guinée équatoriale | Audit du profil existant et extension des modules |
 | CD | République démocratique du Congo | Audit du profil existant et extension des modules |

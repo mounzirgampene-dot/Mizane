@@ -40,28 +40,36 @@
 - Le profil existant contient déjà TVA, IS, IR et retenues. Ne pas créer un second profil TD. Les barèmes et retenues doivent être rapprochés de l'édition officielle 2026, article par article, avant certification.
 
 ### 2.4 République du Congo — CG
-- Ministère des Finances, annonce officielle de la campagne de vulgarisation de la loi n°42-2025 du 31 décembre 2025 portant loi de finances 2026 : https://finances.gouv.cg/fr/articles/lancement-de-la-campagne-de-vulgarisation-des-nouvelles-dispositions-fiscales-de-la-loi-de
-- Portail documentaire : https://www.finances.gouv.cg/fr/documentation
-- Les textes officiels confirment l'existence de nouvelles dispositions fiscales 2026, mais la consolidation article par article du CGI n'est pas encore intégrée. Le profil reste `research_required`, sans taux ni calculateur activé.
-
+- Ministère des Finances, loi n°42-2025 du 31 décembre 2025 portant loi de finances 2026, texte intégral officiel : https://www.finances.gouv.cg/sites/default/files/documents/LOI%20DE%20FINANCES_2026.pdf
+- Le texte officiel permet désormais d'établir des constats précis, sans encore justifier l'activation d'un calculateur complet :
+  - TVA : 18 % sur la base HT, plus des centimes additionnels égaux à 5 % du montant de TVA, soit un taux facturé de 18,9 % pour le régime réel (instructions de facturation, p. 217).
+  - IS : taux général 28 % ; taux particuliers 25 % (microfinance et enseignement privé en société), 30 % (mines/carrières et exploitation immobilière), 35 % (personnes morales étrangères), CGI art. 86 A.
+  - Minimum de perception IS : 1 % des produits d'exploitation, financiers et hors activité ordinaire, hors produits déjà soumis à retenue libératoire ; déclaration au plus tard le 15 mars et quatre acomptes annuels, CGI art. 86 C.
+  - Retenue IS sur prestations de services et redevances versées à des non-résidents : 20 %, sous réserve des conventions fiscales, CGI art. 86 D.
+  - IR sur revenus fonciers : 9 % sur loyers et 10 % sur plus-values ; retenue par certains locataires, CGI art. 113 et 113 A.
+- La loi 2026 contient aussi des modifications de TVA, notamment des annexes de produits exonérés et à taux réduit (annexes 3 et 5), ainsi que des régimes spéciaux et des centimes additionnels. Leur liste et leur articulation doivent être entièrement extraites avant d'activer la TVA.
+- Décision : maintenir le profil `research_required` et aucun module calculable tant que les annexes TVA, les règles de déduction, les assiettes et les dates d'effet n'ont pas été transposées et testées. Les valeurs ci-dessus sont des constats documentaires, pas encore des règles moteur.
 ### 2.5 République centrafricaine — CF
-- Ministère des Finances, portail documentaire : https://finances.gouv.cf/documentations
-- Le code consolidé repéré dans les ressources institutionnelles est une édition mise à jour en 2023 : https://www.finances.gouv.cf/sites/default/files/2023-05/CGI%20RCA%202017%20mise%20%C3%A0%20jour%202023.pdf
-- Le portail documentaire présente une édition 2026, mais le fichier n'a pas pu être obtenu et contrôlé dans cette revue. Aucun taux 2026 n'est donc activé. Le profil reste `research_required`.
-
+- Ministère des Finances et du Budget, page officielle des lois de finances : https://www.finances.gouv.cf/finances/les-lois-de-finances-ldf
+- La loi des finances 2026 est publiée dans le portail officiel depuis le 29 décembre 2025 (fichier annoncé à 130,85 Mo). Le document est bien référencé, mais son extraction et son contrôle article par article n'ont pas encore abouti dans cette revue.
+- Le CGI RCA 2017 mis à jour en 2023 reste une source de contexte, non suffisante pour certifier les taux et obligations 2026.
+- La DGID est l'autorité compétente pour la liquidation et le recouvrement selon les dispositions du CGI et du Livre des procédures fiscales.
+- Décision : conserver `research_required`, sans taux ni calculateur actif, jusqu'à obtention d'une version exploitable du CGI consolidé et de la LF 2026, puis comparaison article par article.
 ### 2.6 Guinée équatoriale — GQ
-- Ministère des Finances, loi fiscale 2024 : https://mhdm.gob.gq/es/docs/leyes/ley-tributaria-de-ge-2024
-- Gouvernement, présentation officielle de la nouvelle loi générale tributaria : https://www.guineaecuatorialpress.com/index.php/noticias/presentacion_oficial_de_la_nueva_ley_general_tributaria_de_guinea_ecuatorial
-- Ministère des Finances, loi de budget 2026 : https://minhacienda-gob.com/wp-content/uploads/2026/01/Libro_LPGE-2026.pdf
-- Le profil expose uniquement la TVA. Les faits IS et minimum fiscal restent informatifs. Les dispositions budgétaires 2026 visant des produits importés ne doivent pas être étendues aux ventes intérieures.
-
+- Ministère des Finances, Ley Tributaria n°1/2024 : https://mhdm.gob.gq/es/docs/leyes/ley-tributaria-de-ge-2024
+- Présidence du Gouvernement, Ley n°9/2025 du 9 décembre portant budgets généraux de l'État pour l'exercice 2026 (LPGE 2026) : https://minhacienda-gob.com/wp-content/uploads/2026/01/Libro_LPGE-2026.pdf
+- La LPGE 2026, titre II, chapitre I, prévoit une exonération ou une réduction de l'IVA à l'importation pour une liste limitative de produits de première nécessité : par exemple 0 % pour poisson, riz, farines, levure, aliments pour animaux et sardines en conserve ; 5 % pour d'autres produits énumérés. Cette mesure porte sur les importations visées et ne doit pas être étendue automatiquement aux ventes intérieures (LPGE 2026, tableau des produits essentiels).
+- L'article 14 de la LPGE 2026 actualise le Patente Tributario Único annuel du régime spécial des activités mineures, en renvoyant à l'article 94 de la Ley Tributaria n°1/2024 et à l'Ordre n°1/2025.
+- Les taux généraux de l'IVA et de l'impôt sur les sociétés doivent rester rattachés à la loi tributaria, tandis que les exonérations d'importation et la patente sont des règles budgétaires ciblées.
+- Décision : TVA générale seule activée actuellement ; les règles d'importation 0 % / 5 % et la patente annuelle doivent être ajoutées comme régimes spécifiques après extraction complète des catégories, codes tarifaires, dates d'application et justificatifs.
 ### 2.7 République démocratique du Congo — CD
-- DGI, présentation de la TVA et taux normal : https://dgi.gouv.cd/teledeclaration/
-- DGI, communiqué FACNO-TVA 2026 : https://dgi.gouv.cd/wp-content/uploads/2026/02/FACNO-TVA.pdf
-- Ministère du Budget, budget 2026 et loi de finances rectificative : https://budget.gouv.cd/budget-2026/
-- L'interface DGI confirme le taux normal de 16 %. Les taux réduits de 1 %, 5 % et 8 % dépendent de catégories et positions tarifaires précises. Leur éligibilité doit être prouvée avant calcul et avant toute transmission e-DEF.
-- IS/IBP et IRPP restent informatifs dans le profil actuel, sans calculateur activé.
-
+- Ministère du Budget, loi de finances n°25/060 du 29 décembre 2025 pour l'exercice 2026, volume 1 recettes : https://www.budget.gouv.cd/wp-content/uploads/budget2026/lf_2026_recettes.pdf
+- Ministère du Budget, loi de finances rectificative n°26/032 du 7 août 2026 : https://budget.gouv.cd/budget-2026/
+- DGI, taux normal TVA de 16 % : https://dgi.gouv.cd/teledeclaration/
+- DGI, groupes de taxation et prise en charge opérationnelle (document du 19 mai 2026) : https://dgi.gouv.cd/wp-content/uploads/2026/05/Doc-19-mai-26.pdf
+- La documentation DGI du 19 mai 2026 décrit les groupes d'e-facturation : exonéré/hors champ, taxable 16 %, taxable 5 %, 1 %, et régimes dérogatoires. La loi rectificative n°26/032 du 7 août 2026 doit être rapprochée de cette nomenclature avant toute transmission e-DEF.
+- Le profil moteur contient les règles conditionnelles 16 %, 5 %, 1 %, 8 % et 0 %. Le taux de 8 % ne doit jamais être choisi sur la seule base d'un taux informatif : la position tarifaire et la catégorie exacte prévue par l'article 13 de la LFR 2026 doivent être confirmées et le groupe de facturation DGI correspondant identifié.
+- IS/IBP et IRPP restent informatifs, sans calculateur actif ; le moteur doit également distinguer les règles générales, régimes sectoriels et obligations de facture normalisée.
 ## 3. Contrôles logiciels ajoutés
 
 La suite `tests/central-africa-tax-coverage.test.js` vérifie désormais :

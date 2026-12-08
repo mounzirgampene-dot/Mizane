@@ -191,6 +191,27 @@ function settingsView() {
     <section class="card"><h2>Protection et portée</h2><p>Mode de stockage : <strong>${payrollContext?.mode === "cloud" ? "Coffre privé de l'entreprise (Supabase)" : "Stockage local de cet appareil"}</strong>.</p><p class="muted">Les données cloud sont réservées aux membres actifs ayant le rôle Administrateur ou Comptable. Le rôle Lecteur ne peut ni ouvrir cette rubrique ni lire les données de paie.</p><p class="muted">Pays disponibles dans le référentiel : ${COUNTRIES.filter(country => country.code !== "OTHER").length}. Chaque pays démarre avec un dossier juridique à vérifier.</p></section>`;
 }
 
+function exportPayrollRun(run) {
+  if (!run) return;
+  const columns = ["periode","pays","matricule","salarie","brut","retenues","charges_patronales","net_a_payer","devise","statut"];
+  const rows = run.items.map(item => [
+    run.period, run.countryCode, item.employeeNo, item.employeeName,
+    item.grossEarnings, item.employeeDeductions, item.employerCharges,
+    item.netPay, run.currency, statusLabel(run.status),
+  ]);
+  const quote = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
+  const csv = [columns.map(quote).join(";"), ...rows.map(row => row.map(quote).join(";"))].join("\r\n");
+  const blob = new Blob(["\\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = "mizane-etat-paie-" + run.period + ".csv";
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
+
 function runDetails(run) {
   if (!run) return;
   const rows = run.items.map(item => '<tr><td>' + esc(item.employeeNo) + '</td><td>' + esc(item.employeeName) + '</td><td class="num">' + fmt(item.grossEarnings,run.currency) + '</td><td class="num">' + fmt(item.employeeDeductions,run.currency) + '</td><td class="num">' + fmt(item.employerCharges,run.currency) + '</td><td class="num"><strong>' + fmt(item.netPay,run.currency) + '</strong></td><td><button type="button" class="secondary small" data-payroll-slip="' + esc(run.id) + '" data-payroll-employee="' + esc(item.employeeId) + '">Bulletin</button></td></tr>').join("");
@@ -226,7 +247,7 @@ function employeeForm(employee = null) {
       <div class="row"><div><label>Matricule *</label><input name="employeeNo" required maxlength="40" value="${esc(item.employeeNo || "")}"></div><div><label>Prénom *</label><input name="firstName" required maxlength="100" value="${esc(item.firstName || "")}"></div><div><label>Nom *</label><input name="lastName" required maxlength="100" value="${esc(item.lastName || "")}"></div></div>
       <div class="row"><div><label>Fonction</label><input name="position" maxlength="120" value="${esc(item.position || "")}"></div><div><label>Service</label><input name="department" maxlength="120" value="${esc(item.department || "")}"></div><div><label>Date d'embauche *</label><input name="hireDate" type="date" required value="${esc(item.hireDate || "")}"></div></div>
       <div class="row"><div><label>E-mail</label><input name="email" type="email" maxlength="240" value="${esc(item.email || "")}"></div><div><label>Téléphone</label><input name="phone" maxlength="60" value="${esc(item.phone || "")}"></div><div><label>Type de contrat</label><select name="contractType"><option value="permanent" ${item.contractType === "permanent" || !item.contractType ? "selected" : ""}>CDI / Permanent</option><option value="fixed_term" ${item.contractType === "fixed_term" ? "selected" : ""}>CDD / Durée déterminée</option><option value="temporary" ${item.contractType === "temporary" ? "selected" : ""}>Temporaire</option><option value="intern" ${item.contractType === "intern" ? "selected" : ""}>Stage</option><option value="other" ${item.contractType === "other" ? "selected" : ""}>Autre</option></select></div></div>
-      <div class="row"><div><label>Salaire de base *</label><input name="baseSalary" type="number" min="0.01" step="0.01" required value="${esc(item.baseSalary ?? "")}"></div><div><label>Périodicité</label><select name="payFrequency"><option value="monthly" ${item.payFrequency !== "hourly" && item.payFrequency !== "daily" ? "selected" : ""}>Mensuelle</option><option value="hourly" ${item.payFrequency === "hourly" ? "selected" : ""}>Horaire</option><option value="daily" ${item.payFrequency === "daily" ? "selected" : ""}>Journalière</option></select></div><div><label>Devise</label><input name="currency" maxlength="3" value="${esc(item.currency || store.settings.currency)}"></div></div>
+      <div class="row"><div><label>Salaire de base *</label><input name="baseSalary" type="number" min="0.01" step="0.01" required value="${esc(item.baseSalary ?? "")}"></div><div><label>Périodicité</label><input value="Mensuelle" disabled></div><div><label>Devise de la société</label><input value="${esc(store.settings.currency)}" disabled></div></div>
       <h3>Éléments récurrents (montants fixes)</h3><p class="muted">Saisissez uniquement les éléments prévus au contrat ou validés par l'entreprise. Les montants légaux nationaux ne sont pas préremplis.</p>
       <div class="row"><div><label>Prime / avantage</label><input name="earningLabel" maxlength="100" value="${esc(first("earning").label || "")}" placeholder="Libellé"></div><div><label>Montant</label><input name="earningAmount" type="number" min="0" step="0.01" value="${esc(first("earning").amount ?? "")}"></div></div>
       <div class="row"><div><label>Retenue salariale</label><input name="deductionLabel" maxlength="100" value="${esc(first("deduction").label || "")}" placeholder="Libellé"></div><div><label>Montant</label><input name="deductionAmount" type="number" min="0" step="0.01" value="${esc(first("deduction").amount ?? "")}"></div></div>
@@ -264,6 +285,7 @@ async function handlePayrollClick(event) {
     return;
   }
   if (button.dataset.payrollRunDetails) { runDetails(payrollState.runs.find(run => run.id === button.dataset.payrollRunDetails)); return; }
+  if (button.dataset.payrollExport) { exportPayrollRun(payrollState.runs.find(run => run.id === button.dataset.payrollExport)); return; }
   if (button.dataset.payrollApprove) {
     const run = payrollState.runs.find(item => item.id === button.dataset.payrollApprove);
     const result = approvePayrollRun(run, localStorage.getItem("mizane_active_user_v1") || "local");
@@ -333,7 +355,8 @@ async function handlePayrollSubmit(event) {
     const data = Object.fromEntries(new FormData(form).entries());
     const employeeId = form.dataset.employeeId;
     const existing = payrollState.employees.find(item => item.id === employeeId);
-    const elements = [];
+    const representedIds = ["earning","deduction","employer_charge"].map(kind => existing?.elements?.find(item => item.kind === kind)?.id).filter(Boolean);
+    const elements = (existing?.elements || []).filter(item => !representedIds.includes(item.id));
     for (const [kind,labelKey,amountKey] of [["earning","earningLabel","earningAmount"],["deduction","deductionLabel","deductionAmount"],["employer_charge","employerLabel","employerAmount"]]) {
       const amount = Number(data[amountKey] || 0), label = String(data[labelKey] || "").trim();
       if (amount > 0 || label) elements.push({ id: globalThis.crypto?.randomUUID?.() || "el-" + Date.now() + "-" + kind, kind, label: label || (kind === "earning" ? "Prime" : kind === "deduction" ? "Retenue" : "Charge patronale"), amount, active: true });
@@ -345,7 +368,7 @@ async function handlePayrollSubmit(event) {
       department: String(data.department || "").trim(), hireDate: data.hireDate,
       email: String(data.email || "").trim(), phone: String(data.phone || "").trim(),
       contractType: data.contractType, baseSalary: Number(data.baseSalary),
-      payFrequency: data.payFrequency, currency: String(data.currency || store.settings.currency).toUpperCase(),
+      payFrequency: "monthly", currency: String(store.settings.currency || "XXX").toUpperCase(),
       elements, active: existing?.active !== false, updatedAt: new Date().toISOString(),
     };
     const validation = validateEmployee(employee);

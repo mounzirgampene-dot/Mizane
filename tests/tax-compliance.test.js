@@ -119,7 +119,8 @@ assert.equal(snCalendar.items.find(x=>x.id==="SN_IS_BALANCE_2026").dueDate,"2026
 const bfCalendar=buildInternationalTaxCalendar({countryCode:"BF",year:2026});
 assert.equal(bfCalendar.items.length,13);
 assert.equal(bfCalendar.items.find(x=>x.id==="BF_IRF_MONTHLY_2026-01").dueDate,"2026-02-10");
-assert.equal(bfCalendar.items.find(x=>x.id==="BF_CIT_ANNUAL_2026").dueDate,"2026-04-30");
+assert.equal(bfCalendar.items.find(x=>x.id==="BF_CIT_ANNUAL_2025").dueDate,"2026-04-30");
+assert.equal(bfCalendar.items.find(x=>x.id==="BF_CIT_ANNUAL_2025").period,"2025");
 
 const tdCalendar=buildInternationalTaxCalendar({countryCode:"TD",year:2026});
 assert.equal(tdCalendar.items.length,3);

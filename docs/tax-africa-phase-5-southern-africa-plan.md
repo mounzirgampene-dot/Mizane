@@ -7,7 +7,7 @@ Afrique du Sud (ZA), Angola (AO), Botswana (BW), Eswatini (SZ), Lesotho (LS), Ma
 
 ## 2. Lots regroupés
 
-**Avancement au 8 décembre 2026 :** lot 5.1 terminé et fusionné (PR #212). Le premier pilote du lot 5.2 — TVA standard Botswana à 14 % depuis le 1er juillet 2026 — est fusionné (PR #213), avec tests complets et aperçu Cloudflare réussis. Le déploiement a révélé une course entre la finalisation de l'artefact et sa recherche immédiate dans le même job. Le workflow est restructuré en deux jobs séquentiels (build/téléversement puis déploiement), conserve `actions: read` et sérialise les publications sans annuler le déploiement en cours. Les seuils TVA et données connexes ont aussi été consolidés pour l'Afrique du Sud (PR #215), le Lesotho et l'Eswatini (PR #217). Le présent lot documente les seuils Zambie et Zimbabwe sans activer de calculateur. Les autres juridictions restent en recherche documentaire.
+**Clôture technique au 8 décembre 2026 :** les lots 5.1, 5.2 et 5.3 sont exécutés et fusionnés. L'audit initial est livré (PR #212) ; les pilotes TVA standard du Botswana (14 % depuis le 1er juillet 2026, PR #213) et de l'Afrique du Sud (15 %, PR #224) sont actifs avec avertissement de revue juridique. Les seuils et faits fiscaux des huit autres juridictions sont documentés sans activation de calculateur : Afrique du Sud (seuils, PR #215), Lesotho et Eswatini (PR #217), Zambie et Zimbabwe (PR #221), Angola, Malawi, Mozambique et Namibie (PR #223). Le workflow GitHub Pages a été fiabilisé en deux jobs séquentiels dans la PR #218. Tous les contrôles de la dernière livraison sont verts et la version principale est publiée. La clôture technique ne constitue pas une certification fiscale exhaustive : les points juridiques non résolus sont consignés dans `docs/tax-africa-phase-5-closeout.md`.
 ### Lot 5.1 — Audit juridique et harmonisation
 1. Inventorier les profils, devises, taux, statuts, règles et sources existants.
 2. Vérifier les lois de finances 2026/2027, dates d'effet et amendements promulgués.
@@ -42,3 +42,20 @@ Afrique du Sud (ZA), Angola (AO), Botswana (BW), Eswatini (SZ), Lesotho (LS), Ma
 
 ## 5. Livrables
 Registre des sources primaires, tableau des divergences 2026/2027, profils corrigés, tests de garde-fous, modules limités et dossier de clôture par lot.
+
+
+## 6. Clôture technique et report des questions ouvertes
+
+La phase 5 est clôturée comme **audit régional et déploiement de deux calculateurs TVA standard limités**, et non comme certification intégrale des dix systèmes fiscaux. Les profils non activés restent bloqués par défaut. Voir le registre de clôture : [tax-africa-phase-5-closeout.md](tax-africa-phase-5-closeout.md).
+
+Livraisons finales :
+- PR #212 — audit initial du lot 5.1.
+- PR #213 — pilote TVA standard Botswana.
+- PR #215 — seuils TVA Afrique du Sud.
+- PR #217 — seuils Lesotho/Eswatini et taux CIT Eswatini.
+- PR #218 — fiabilisation du déploiement Pages.
+- PR #221 — seuils Zambie/Zimbabwe.
+- PR #223 — audit Angola/Malawi/Mozambique/Namibie.
+- PR #224 — pilote TVA standard Afrique du Sud.
+
+Le lot est clos après lint, tests de résilience, tests fiscaux et déploiement principal réussis. Les questions ouvertes ne sont pas converties en règles par défaut.

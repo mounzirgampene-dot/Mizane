@@ -199,7 +199,7 @@ Les critères juridiques de clôture restent ouverts : les 16 calendriers non pa
 Le socle logiciel de la phase 1 est présent dans `main` après la fusion de PR #190. Les profils et calculateurs des 17 juridictions sont documentés, mais la couverture fonctionnelle et juridique demeure inégale. La présence d'un module dans l'application ne constitue pas une certification déclarative.
 
 ### 7.3 Bloquants de clôture encore ouverts
-1. **Calendriers fiscaux :** seul le Ghana dispose actuellement d'échéances dynamiques reliées à des sources officielles, en statut `review_required`. Les 16 autres juridictions restent `research_required` ; les échéances ne doivent pas être extrapolées.
+1. **Calendriers fiscaux :** sept juridictions disposent d'échéances partielles (`GH`, `BF`, `GM`, `LR`, `NG`, `SN`, `TD`), toutes en `review_required`. Les dix autres restent `research_required` ; aucun calendrier complet des obligations prises en charge n'est encore démontré.
 2. **Niger — IR/paie :** aucun calculateur ITS/paie n'est activé. Le CGI 2025, la LF 2026 et l'ordonnance rectificative n°2026-45 doivent être rapprochés article par article, avec les textes CNSS/ANPE applicables.
 3. **Réserves juridiques pays par pays :** les taux, assiettes, minimums, exonérations, retenues et dates d'effet doivent être revus à partir des textes 2026 applicables.
 4. **Tests intégrés :** la validation finale doit porter sur un même SHA et inclure lint, tests fonctionnels, interface, résilience et contrôles de sécurité.
@@ -215,4 +215,4 @@ Le moteur international est passé de la version `2026.12.1` à `2026.12.2`. En 
 
 Ces dates sont issues des sources institutionnelles et textes primaires identifiés dans le registre de calendriers. Elles restent des échéances de préparation : les jours fériés, reports, catégories de contribuables, éventuels délais distincts de paiement et modifications légales doivent encore être validés avant tout dépôt. Le Liberia conserve une réserve particulière, car la page LRA consultée est ancienne.
 
-**État actualisé :** 7 juridictions sur 17 ont un calendrier partiel ; 10 restent sans échéance automatique. La phase 1 demeure non clôturée tant que le calendrier complet des impôts couverts et le calculateur IR/paie du Niger ne sont pas achevés.
+**État actualisé au 8 décembre 2026 :** 7 juridictions sur 17 ont un calendrier partiel ; 10 restent sans échéance automatique. La phase 1 demeure non clôturée tant que les calendriers des impôts pris en charge, le calculateur IR/paie du Niger et les validations juridiques/techniques ne sont pas achevés.

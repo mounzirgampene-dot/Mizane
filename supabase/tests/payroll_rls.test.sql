@@ -39,7 +39,7 @@ select is(
 );
 
 select throws_ok(
-  $$$select public.save_company_payroll_data('42000000-0000-4000-8000-000000000001', 1, '{"employees":[]}'::jsonb)$$,
+  $$$q$select public.save_company_payroll_data('42000000-0000-4000-8000-000000000001', 1, '{"employees":[]}'::jsonb)$q$,
   '42501',
   'Accès au coffre de paie refusé.',
   'Le rôle lecteur ne peut pas modifier les données salariales'

@@ -68,7 +68,7 @@ MIZANE n'automatise pas ces seuils, retenues ni listes. Il expose uniquement 18 
 Le ministère éthiopien de la Justice a publié la réglementation 596/2026 modifiant la réglementation TVA fédérale 570/2025, ainsi que la réglementation 597/2026 modifiant la réglementation de l'impôt sur le revenu. La modification TVA introduit notamment des règles sur les paiements en espèces au-delà de la limite autorisée, la déduction de taxe en amont, des biens exonérés et la numérotation des articles. Les profils ET restent donc bloqués jusqu'à l'analyse de ces textes.
 
 Sources :
-- Ministry of Justice — Regulation 596/2026 : https://justice.gov.et/en/law/596-2026-council-of-ministers-regulation-to-amend-the-federal-value-added-tax-regulation/
+- Ministry of Justice — Regulation 596/2026 : https://justice.gov.et/en/sector/finance-tax/
 - Ministry of Justice — ressources fiscales : https://justice.gov.et/en/sector/finance-tax/
 
 ## 6. Tests ajoutés

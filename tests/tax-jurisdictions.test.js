@@ -526,3 +526,35 @@ assert.equal(getTaxCountryProfile("ER").taxFacts.find(x=>x.taxType==="SALES_TAX"
 assert.match(getTaxCountryProfile("ER").taxFacts.find(x=>x.taxType==="SALES_TAX").legalReference,/64\/1994.*117\/2001/);
 assert.equal(getTaxCountryProfile("SO").taxFacts.find(x=>x.taxType==="SALES_TAX").taxType,"SALES_TAX");
 assert.match(getTaxCountryProfile("SO").taxFacts.find(x=>x.taxType==="SALES_TAX").detail,/non d’une TVA générale/);
+
+
+// Phase 5 — lot 5.2 : seuils TVA Lesotho/Eswatini et résolution CIT Eswatini.
+const lsProfile=getTaxCountryProfile("LS");
+const lsThreshold=lsProfile.taxFacts.find(x=>x.label==="VAT — seuil d'immatriculation obligatoire");
+assert.ok(lsThreshold);
+assert.match(lsThreshold.value,/M 2 000 000/);
+assert.match(lsThreshold.legalReference,/Legal Notice No\. 69 of 2025/);
+assert.match(lsThreshold.detail,/M850 000.*pas alignées/);
+assert.equal(lsProfile.status,"research_required");
+assert.deepEqual(lsProfile.calculationModules,[]);
+assert.deepEqual(lsProfile.rules,[]);
+assert.deepEqual(getActiveTaxRules("LS","VAT","2026-12-08"),[]);
+assert.equal(calculateTaxLine({countryCode:"LS",taxCode:"LS_VAT_STANDARD",baseAmount:100,date:"2026-12-08"}).ok,false);
+assert.deepEqual(getCountry("LS").vatRates,[]);
+
+const szProfile=getTaxCountryProfile("SZ");
+const szThreshold=szProfile.taxFacts.find(x=>x.label==="VAT — seuil d'immatriculation");
+assert.ok(szThreshold);
+assert.match(szThreshold.value,/E 900 000/);
+assert.match(szThreshold.legalReference,/ERS — Registration/);
+const szCIT=szProfile.taxFacts.find(x=>x.taxType==="IS");
+assert.match(szCIT.value,/25 %/);
+assert.match(szCIT.legalReference,/Act No\. 20 of 2023.*§39/);
+assert.match(szCIT.detail,/27,5 %.*publication ancienne/);
+assert.equal(szProfile.status,"research_required");
+assert.deepEqual(szProfile.calculationModules,[]);
+assert.deepEqual(szProfile.rules,[]);
+assert.deepEqual(getActiveTaxRules("SZ","VAT","2026-12-08"),[]);
+assert.deepEqual(getActiveTaxRules("SZ","IS","2026-12-08"),[]);
+assert.equal(calculateTaxLine({countryCode:"SZ",taxCode:"SZ_VAT_STANDARD",baseAmount:100,date:"2026-12-08"}).ok,false);
+assert.deepEqual(getCountry("SZ").vatRates,[]);

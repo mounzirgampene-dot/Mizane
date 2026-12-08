@@ -26,6 +26,7 @@ assert.equal(result.run.totals.deductions, 350);
 assert.equal(result.run.totals.net, 10150);
 assert.equal(result.run.totals.employerCharges, 300);
 assert.equal(result.run.totals.employerCost, 10800);
+state.runs.push(result.run);
 assert.equal(summarizePayrollItems(result.run.items).headcount, 1);
 assert.equal(approvePayrollRun(result.run, "admin").ok, true);
 assert.equal(markPayrollRunPaid(result.run, "VIR-001").ok, true);

@@ -280,19 +280,19 @@ for(const [code,spec] of Object.entries(lot50Profiles)){
  const p=getTaxCountryProfile(code);
  assert.equal(p.countryName,spec.name,code);
  assert.equal(p.currency,spec.currency,code);
- assert.equal(p.status,"research_required",code);
- assert.deepEqual(p.calculationModules,[],code+" : aucun module fiscal activé");
- assert.deepEqual(p.rules,[],code+" : aucune règle fiscale activée");
+ assert.equal(p.status,code==="DZ"?"review_required":"research_required",code);
+ assert.deepEqual(p.calculationModules,code==="DZ"?["VAT"]:[],code+" : modules fiscaux activés");
+ assert.deepEqual(p.rules.map(rule=>rule.rate),code==="DZ"?[19,9]:[],code+" : règles fiscales activées");
  assert.ok(p.legalSources.length>=3,code+" : références documentaires");
  assert.equal(p.taxFacts.find(x=>x.taxType==="VAT").value,spec.facts[0],code);
  assert.equal(p.taxFacts.find(x=>x.taxType==="IS"||x.taxType==="IR").value,spec.facts[1],code);
- assert.deepEqual(getActiveTaxRules(code,"VAT","2026-11-25"),[],code+" : aucune règle TVA active");
+ assert.deepEqual(getActiveTaxRules(code,"VAT","2026-11-25").map(rule=>rule.rate),code==="DZ"?[19,9]:[],code+" : règles TVA actives");
  assert.deepEqual(getActiveTaxRules(code,"IS","2026-11-25"),[],code+" : aucune règle IS active");
- assert.equal(calculateTaxLine({countryCode:code,taxCode:code+"_VAT_STANDARD",baseAmount:100,date:"2026-11-25"}).ok,false,code+" : calcul fiscal bloqué");
+ assert.equal(calculateTaxLine({countryCode:code,taxCode:code+"_VAT_STANDARD",baseAmount:100,date:"2026-11-25"}).ok,code==="DZ",code+" : calcul TVA limité");
  const selector=getCountry(code);
  assert.equal(selector.name,spec.name,code+" : pays présent dans le sélecteur");
  assert.equal(selector.currency,spec.currency,code+" : devise du sélecteur");
- assert.deepEqual(selector.vatRates,[],code+" : aucun taux TVA par défaut");
+ if(code!=="DZ") assert.deepEqual(selector.vatRates,[],code+" : aucun taux TVA par défaut");
 }
 assert.match(getTaxCountryProfile("ZA").taxFacts.find(x=>x.taxType==="IS").detail,/27 %/);
 assert.match(getTaxCountryProfile("SD").taxFacts.find(x=>x.taxType==="VAT").detail,/15 %.*17 %/);

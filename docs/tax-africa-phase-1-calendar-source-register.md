@@ -54,9 +54,9 @@ Transformer les sources officielles confirmées en fiches d'obligations atomique
 
 ## 5. Intégration effective dans le moteur MIZANE
 
-Le moteur `buildInternationalTaxCalendar()` est désormais relié au registre déclaratif international. À la date du 6 décembre 2026, le Ghana est le premier profil disposant d'échéances dynamiques reliées à des pages officielles GRA : PAYE, WHT, VAT/NHIL/GETFund, acomptes CIT et déclaration annuelle CIT. Les échéances générées restent au statut `review_required`, car les jours fériés et reports exceptionnels ne sont pas fournis par le moteur.
+Le moteur `buildInternationalTaxCalendar()` est désormais relié au registre déclaratif international. Au 8 décembre 2026, sept profils disposent d'échéances dynamiques partielles : GH, BF, GM, LR, NG, SN et TD. Toutes sont générées en `review_required`. Les sources, périodes, champs et limites figurent dans le registre ci-dessus et dans le code.
 
-Les 16 autres juridictions restent explicitement `research_required` dans le moteur : aucun jour de dépôt ou de paiement n'est extrapolé depuis un pays voisin, un calendrier secondaire ou une année antérieure. Le registre manuel des déclarations reste accessible pour enregistrer les échéances confirmées par l'entreprise.
+Les dix autres juridictions restent explicitement `research_required` : BJ, CV, CI, GN, GW, ML, MR, NE, SL et TG. Aucun jour de dépôt ou de paiement n'est extrapolé depuis un pays voisin, un calendrier secondaire ou une année antérieure. Le Liberia conserve une réserve particulière : la page LRA utilisée est ancienne et exige une confirmation 2026. Le registre manuel des déclarations reste accessible pour enregistrer les échéances confirmées par l'entreprise.
 
 Sources GRA utilisées pour l'intégration :
 - PAYE : https://gra.gov.gh/domestic-tax/tax-types/paye/

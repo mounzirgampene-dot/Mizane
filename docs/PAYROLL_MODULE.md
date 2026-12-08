@@ -2,7 +2,7 @@
 
 ## Périmètre livré
 
-Le module couvre le référentiel des salariés, les éléments récurrents de rémunération, les absences avec retenue explicitement saisie, la préparation mensuelle, les états de paie, la validation, le suivi du paiement, les bulletins imprimables et la préparation d'une écriture comptable équilibrée.
+Le module couvre le référentiel des salariés, les éléments récurrents de rémunération, les absences avec retenue explicitement saisie, la préparation mensuelle, les états de paie exportables en CSV, la validation, le suivi du paiement, les bulletins imprimables et la préparation d'une écriture comptable équilibrée.
 
 Le référentiel pays provient de `js/countries.js`. Chaque profil national est initialisé en `research_required` : l'existence d'un pays dans le sélecteur MIZANE ne prouve pas la disponibilité d'un barème social ou fiscal fiable.
 
@@ -11,6 +11,8 @@ Le référentiel pays provient de `js/countries.js`. Chaque profil national est 
 - Aucun taux d'impôt sur les salaires, plafond, seuil, cotisation, exonération ou formule de prorata n'est inventé.
 - Les montants de retenues et de charges sont des éléments explicitement saisis par un utilisateur habilité.
 - Les absences n'entraînent pas de déduction automatique calculée à partir d'un calendrier national ; le montant de retenue est indiqué et validé manuellement.
+- La périodicité prise en charge par ce premier lot est mensuelle ; les paies horaires/journalières restent bloquées pour éviter tout calcul sans relevé d'heures ou de jours.
+- Un état CSV générique est exportable pour le rapprochement et la préparation des déclarations ; il ne constitue pas une déclaration officielle propre à une administration.
 - Les règles nationales ne peuvent être considérées comme validées en interne que si un statut, une date d'effet et une référence de source sont documentés.
 - Les bulletins affichent un avertissement tant que les règles nationales applicables ne sont pas vérifiées.
 - Une paie doit être validée avant d'être marquée payée ou comptabilisée.

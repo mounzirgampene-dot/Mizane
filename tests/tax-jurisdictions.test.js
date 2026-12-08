@@ -312,19 +312,19 @@ for(const [code,spec] of Object.entries(lot51Profiles)){
  const p=getTaxCountryProfile(code);
  assert.equal(p.countryName,spec.name,code);
  assert.equal(p.currency,spec.currency,code);
- assert.equal(p.status,"research_required",code);
- assert.deepEqual(p.calculationModules,[],code+" : aucun module fiscal activé");
- assert.deepEqual(p.rules,[],code+" : aucune règle fiscale activée");
+ assert.equal(p.status,["EG","TN"].includes(code)?"review_required":"research_required",code);
+ assert.deepEqual(p.calculationModules,["EG","TN"].includes(code)?["VAT"]:[],code+" : modules fiscaux activés");
+ assert.deepEqual(p.rules.map(rule=>rule.rate),code==="EG"?[14,5,5]:code==="TN"?[19,13,7]:[],code+" : règles fiscales activées");
  assert.ok(p.legalSources.length>=3,code+" : références documentaires");
  assert.equal(p.taxFacts.find(x=>["VAT","SALES_TAX"].includes(x.taxType)).value,spec.indirect,code);
  assert.equal(p.taxFacts.find(x=>["IS","IR"].includes(x.taxType)).value,spec.direct,code);
- assert.deepEqual(getActiveTaxRules(code,"VAT","2026-11-25"),[],code+" : aucune règle TVA active");
+ assert.deepEqual(getActiveTaxRules(code,"VAT","2026-11-25").map(rule=>rule.rate),code==="EG"?[14,5,5]:code==="TN"?[19,13,7]:[],code+" : règles TVA actives");
  assert.deepEqual(getActiveTaxRules(code,"IS","2026-11-25"),[],code+" : aucune règle IS active");
- assert.equal(calculateTaxLine({countryCode:code,taxCode:code+"_VAT_STANDARD",baseAmount:100,date:"2026-11-25"}).ok,false,code+" : calcul fiscal bloqué");
+ assert.equal(calculateTaxLine({countryCode:code,taxCode:code+"_VAT_STANDARD",baseAmount:100,date:"2026-11-25"}).ok,["EG","TN"].includes(code),code+" : calcul TVA limité");
  const selector=getCountry(code);
  assert.equal(selector.name,spec.name,code+" : pays présent dans le sélecteur");
  assert.equal(selector.currency,spec.currency,code+" : devise du sélecteur");
- assert.deepEqual(selector.vatRates,[],code+" : aucun taux TVA par défaut");
+ if(!["EG","TN"].includes(code)) assert.deepEqual(selector.vatRates,[],code+" : aucun taux TVA par défaut");
 }
 assert.match(getTaxCountryProfile("EG").taxFacts.find(x=>x.taxType==="VAT").legalReference,/149 of 2026/);
 assert.match(getTaxCountryProfile("LY").taxFacts.find(x=>x.taxType==="IS").detail,/4 %/);
@@ -333,6 +333,31 @@ assert.equal(getTaxCountryProfile("JO").taxFacts.find(x=>x.taxType==="SALES_TAX"
 assert.match(getTaxCountryProfile("SA").taxFacts.find(x=>x.taxType==="IS").detail,/Zakat/);
 
 
+
+// Phase 3 — calculateurs TVA limités, avec éligibilité obligatoire pour les taux ciblés.
+const tnStandard=calculateTaxLine({countryCode:"TN",taxCode:"TN_VAT_STANDARD",baseAmount:1000,date:"2026-12-08"});
+assert.equal(tnStandard.ok,true);assert.equal(tnStandard.taxAmount,190);assert.equal(tnStandard.reviewRequired,true);
+for(const [code,rate] of [["TN_VAT_REDUCED_13",13],["TN_VAT_REDUCED_7",7]]){
+ const blocked=calculateTaxLine({countryCode:"TN",taxCode:code,baseAmount:1000,date:"2026-12-08"});
+ assert.equal(blocked.ok,false,code+" : confirmation d'éligibilité requise");
+ const allowed=calculateTaxLine({countryCode:"TN",taxCode:code,baseAmount:1000,date:"2026-12-08",eligibilityConfirmed:true});
+ assert.equal(allowed.ok,true);assert.equal(allowed.taxAmount,rate*10);assert.equal(allowed.reviewRequired,true);
+}
+const egStandard=calculateTaxLine({countryCode:"EG",taxCode:"EG_VAT_STANDARD",baseAmount:1000,date:"2026-12-08"});
+assert.equal(egStandard.ok,true);assert.equal(egStandard.taxAmount,140);assert.equal(egStandard.reviewRequired,true);
+assert.match(getTaxCountryProfile("TN").rules.find(rule=>rule.code==="TN_VAT_REDUCED_13").legalReference,/art\. 7/);
+assert.match(getTaxCountryProfile("TN").rules.find(rule=>rule.code==="TN_VAT_REDUCED_7").legalReference,/tableau B/);
+assert.match(getTaxCountryProfile("EG").legalSources.find(source=>source.label.includes("texte intégral PDF")).url,/media\.mof\.gov\.eg/);
+for(const code of ["EG_VAT_5_EQUIPMENT","EG_VAT_5_MEDICAL"]){
+ const blocked=calculateTaxLine({countryCode:"EG",taxCode:code,baseAmount:1000,date:"2026-12-08"});
+ assert.equal(blocked.ok,false,code+" : confirmation d'éligibilité requise");
+ const allowed=calculateTaxLine({countryCode:"EG",taxCode:code,baseAmount:1000,date:"2026-12-08",eligibilityConfirmed:true});
+ assert.equal(allowed.ok,true);assert.equal(allowed.taxAmount,50);assert.equal(allowed.reviewRequired,true);
+}
+assert.equal(calculateTaxLine({countryCode:"EG",taxCode:"EG_VAT_5_MEDICAL",baseAmount:1000,date:"2026-07-28",eligibilityConfirmed:true}).ok,false);
+assert.equal(calculateTaxLine({countryCode:"EG",taxCode:"EG_VAT_5_MEDICAL",baseAmount:1000,date:"2026-07-29",eligibilityConfirmed:true}).ok,true);
+assert.deepEqual(getActiveTaxRules("LY","VAT","2026-12-08"),[]);
+assert.deepEqual(getActiveTaxRules("LY","IS","2026-12-08"),[]);
 const lot52Profiles={
  AE:{currency:"AED",name:"Émirats arabes unis",indirect:"5 % taux normal ; taux zéro et exonérations selon les opérations",direct:"0 % jusqu'à AED 375 000 ; 9 % au-delà ; régime distinct pour les grandes multinationales"},
  QA:{currency:"QAR",name:"Qatar",indirect:"TVA non appliquée au Qatar à la date de la revue 2026",direct:"10 % sur le revenu imposable concerné ; au moins 35 % pour les opérations pétrolières et gazières ; DMTT 15 % pour les groupes éligibles"},
@@ -376,14 +401,14 @@ for(const [code,spec] of Object.entries(northAfricaProfiles)){
  const p=getTaxCountryProfile(code);
  assert.equal(p.countryName,spec.name,code);
  assert.equal(p.currency,spec.currency,code);
- assert.equal(p.status,"research_required",code+" : profil documentaire, non activé");
- assert.deepEqual(p.calculationModules,[],code+" : aucun module de calcul activé");
- assert.deepEqual(p.rules,[],code+" : aucune règle exécutable non validée");
+ assert.equal(p.status,code==="LY"?"research_required":"review_required",code+" : statut de revue");
+ assert.deepEqual(p.calculationModules,code==="LY"?[]:["VAT"],code+" : modules limités");
+ assert.deepEqual(p.rules.map(rule=>rule.rate),code==="TN"?[19,13,7]:code==="EG"?[14,5,5]:[],code+" : règles documentées");
  assert.ok(p.legalSources.length>=3,code+" : sources de référence");
  assert.ok(p.taxFacts.length>=2,code+" : faits fiscaux informatifs");
- assert.deepEqual(getActiveTaxRules(code,"VAT","2026-12-08"),[],code+" : aucune règle TVA active");
+ assert.deepEqual(getActiveTaxRules(code,"VAT","2026-12-08").map(rule=>rule.rate),code==="TN"?[19,13,7]:code==="EG"?[14,5,5]:[],code+" : règles TVA");
  assert.deepEqual(getActiveTaxRules(code,"IS","2026-12-08"),[],code+" : aucune règle IS active");
- assert.equal(calculateTaxLine({countryCode:code,taxCode:code+"_VAT_STANDARD",baseAmount:100,date:"2026-12-08"}).ok,false,code+" : calcul bloqué tant que le module est non validé");
+ assert.equal(calculateTaxLine({countryCode:code,taxCode:code+"_VAT_STANDARD",baseAmount:100,date:"2026-12-08"}).ok,code!=="LY",code+" : calcul limité ou bloqué");
  const selector=getCountry(code);
  assert.equal(selector.name,spec.name,code+" : pays présent dans le sélecteur");
  assert.equal(selector.currency,spec.currency,code+" : devise du sélecteur");

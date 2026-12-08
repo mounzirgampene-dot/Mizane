@@ -166,9 +166,6 @@ function absencesView() {
 function settingsView() {
   const rule = countryRule();
   const mapping = payrollState.accounting;
-  const countryOptions = COUNTRIES.filter(country => country.code !== "OTHER").map(country =>
-    '<option value="' + esc(country.code) + '"' + (country.code === rule.countryCode ? " selected" : "") + '>' + esc(country.name + " (" + country.code + ")") + '</option>'
-  ).join("");
   return `
     <section class="card"><p class="eyebrow">Profil national</p><h2>Règles sociales et fiscales</h2>
       <p class="muted">Le profil sélectionné suit le pays de la société. Les barèmes sont désactivés par défaut et doivent être documentés pour chaque période d'application.</p>
@@ -215,7 +212,7 @@ function printPayslip(run, item) {
       <p class="warn">Document établi à partir des éléments saisis dans MIZANE. Les barèmes légaux non vérifiés n'ont pas été appliqués automatiquement. Vérifiez les obligations applicables dans ${esc(countryName(run.countryCode))}.</p>
       <p class="print-foot">Statut de la paie : ${statusLabel(run.status)} · Généré le ${new Date().toLocaleDateString("fr-FR")}</p>
     </div>`;
-  printHTML(html);
+  printHTML("Bulletin de paie", html);
 }
 
 function employeeForm(employee = null) {

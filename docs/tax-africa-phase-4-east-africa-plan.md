@@ -90,3 +90,13 @@ Les trois profils sont en `review_required` et les calculs portent un avertissem
 Les tests complets de la PR 208 ont réussi. Le premier déploiement de la fusion sur GitHub Pages a rencontré un conflit de métadonnées d'artefacts lors de la tentative de reprise ; les règles ne doivent être considérées comme publiées qu'après succès d'un nouveau déploiement principal.
 
 **Lot suivant :** audit consolidé Tanzanie continentale/Zanzibar et Burundi 2026/2027, sans activation automatique tant que les textes et les catégories ne sont pas rapprochés.
+
+
+## 7. Lot 4.2 — Tanzanie et Burundi (8 décembre 2026)
+
+Le lot 4.2 enrichit les faits documentaires de la Tanzanie et du Burundi, sans ouvrir de calculateur :
+
+- Tanzanie : séparation explicite Mainland/Zanzibar ; faits ZRA de 15 %, 18 % pour catégories particulières, 0 % exportations et seuil publié de 100 millions TZS ; rappel que le 16 % continental dépend d'une désignation officielle et que les retenues 3 %/6 % ne sont pas des taux réduits.
+- Burundi : ajout des seuils de l'article 271 de la loi budgétaire 2026/2027 : 25 millions BIF pour l'assujettissement d'office, 5 millions BIF sur option, et 50 millions BIF pour achats/importations ou stock dans les conditions légales.
+- Tests : les deux profils restent `research_required`, sans règles actives, sans module de calcul et sans taux par défaut.
+- Dossier détaillé : `docs/tax-africa-phase-4-tanzania-burundi-audit.md`.

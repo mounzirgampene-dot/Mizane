@@ -452,3 +452,29 @@ const tunisiaContribution=getTaxCountryProfile("TN").taxFacts.find(x=>x.label===
 assert.ok(tunisiaContribution);
 assert.match(tunisiaContribution.value,/4 %.*10 000 TND/);
 assert.match(tunisiaContribution.legalReference,/art\. 20/);
+
+
+// Phase 4 — lot 4.2 : Tanzanie Mainland/Zanzibar et seuils TVA Burundi 2026/2027.
+// Les faits documentaires sont visibles, mais aucun calcul n'est autorisé avant
+// la séparation géographique ou la consolidation des catégories légales.
+const tzProfile=getTaxCountryProfile("TZ");
+assert.equal(tzProfile.status,"research_required");
+assert.deepEqual(tzProfile.calculationModules,[]);
+assert.deepEqual(tzProfile.rules,[]);
+assert.match(tzProfile.taxFacts.find(x=>x.label==="TVA — régime distinct de Zanzibar").value,/15 %.*18 %.*0 %/);
+assert.match(tzProfile.taxFacts.find(x=>x.label==="TVA — régime distinct de Zanzibar").detail,/Mainland ou Zanzibar/);
+assert.deepEqual(getActiveTaxRules("TZ","VAT","2026-12-08"),[]);
+assert.equal(calculateTaxLine({countryCode:"TZ",taxCode:"TZ_VAT_STANDARD",baseAmount:100,date:"2026-12-08"}).ok,false);
+assert.deepEqual(getCountry("TZ").vatRates,[]);
+
+const biProfile=getTaxCountryProfile("BI");
+assert.equal(biProfile.status,"research_required");
+assert.deepEqual(biProfile.calculationModules,[]);
+assert.deepEqual(biProfile.rules,[]);
+const biThreshold=biProfile.taxFacts.find(x=>x.label==="Seuils d'assujettissement TVA — exercice 2026/2027");
+assert.ok(biThreshold);
+assert.match(biThreshold.value,/25 000 000 BIF.*5 000 000 BIF.*50 000 000 BIF/);
+assert.match(biThreshold.legalReference,/art\. 271/);
+assert.deepEqual(getActiveTaxRules("BI","VAT","2026-12-08"),[]);
+assert.equal(calculateTaxLine({countryCode:"BI",taxCode:"BI_VAT_STANDARD",baseAmount:100,date:"2026-12-08"}).ok,false);
+assert.deepEqual(getCountry("BI").vatRates,[]);

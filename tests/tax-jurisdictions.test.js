@@ -250,12 +250,12 @@ for(const [code,spec] of Object.entries(lot48Profiles)){
  assert.equal(p.countryName,spec.name,code);
  assert.equal(p.currency,spec.currency,code);
  assert.equal(p.status,"research_required",code);
- assert.deepEqual(p.calculationModules,["DZ","ZA"].includes(code)?["VAT"]:[],code+" : modules fiscaux activés");
- assert.deepEqual(p.rules.map(rule=>rule.rate),code==="DZ"?[19,9]:code==="ZA"?[15]:[],code+" : règles fiscales activées");
+ assert.deepEqual(p.calculationModules,[],code+" : modules fiscaux activés");
+ assert.deepEqual(p.rules.map(rule=>rule.rate),[],code+" : règles fiscales activées");
  assert.ok(p.legalSources.length>=3,code+" : références documentaires");
  assert.equal(p.taxFacts.find(x=>x.taxType==="VAT").value,spec.vat,code);
  assert.equal(p.taxFacts.find(x=>x.taxType==="IS").value,spec.is,code);
- assert.deepEqual(getActiveTaxRules(code,"VAT","2026-11-25").map(rule=>rule.rate),code==="DZ"?[19,9]:code==="ZA"?[15]:[],code+" : règles TVA actives");
+ assert.deepEqual(getActiveTaxRules(code,"VAT","2026-11-25").map(rule=>rule.rate),[],code+" : règles TVA actives");
  assert.deepEqual(getActiveTaxRules(code,"IS","2026-11-25"),[],code+" : aucune règle IS active");
  assert.equal(calculateTaxLine({countryCode:code,taxCode:code+"_VAT_STANDARD",baseAmount:100,date:"2026-11-25"}).ok,false,code+" : calcul TVA bloqué");
  const selector=getCountry(code);

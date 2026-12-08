@@ -35,10 +35,12 @@ La fiche technique `BW` a été corrigée pour citer le texte et son instrument 
 
 ### 4.1 Afrique du Sud
 
-SARS indique un taux TVA normal de 15 %. L'administration explique que les hausses annoncées à 15,5 % puis 16 % ont été retirées. Le seuil d'immatriculation obligatoire est passé à 2,3 millions ZAR à compter du 1er avril 2026 ; le seuil volontaire publié est de 120 000 ZAR, sous conditions. Ces seuils restent documentaires et ne déclenchent pas une règle automatique dans MIZANE. Le guide fiscal 2026/27 et les pages de taux SARS sont retenus pour les autres données ; aucune règle IS ou PAYE n'est créée dans ce lot.
+SARS indique un taux TVA normal de 15 %. L'article 9 de la Rates and Monetary Amounts and Amendment of Revenue Laws Act 21 of 2018 a fixé ce taux à compter du 1er avril 2018 ; l'article 13 de la Rates and Monetary Amounts and Amendment of Revenue Laws Act 3 of 2026 empêche l'entrée en vigueur de l'augmentation annoncée et est réputé applicable au 1er mai 2025. Le seuil d'immatriculation obligatoire est passé à 2,3 millions ZAR à compter du 1er avril 2026 ; le seuil volontaire publié est de 120 000 ZAR, sous conditions. MIZANE active désormais uniquement le calcul du taux standard de 15 %, à titre pilote et avec avertissement de revue juridique. Les fournitures à taux zéro, exonérations, importations, autoliquidations, déductions d'impôt en amont et règles de fait générateur restent exclues du calcul automatique. Aucun calcul IS ou PAYE n'est activé.
 
 Sources :
 - SARS — Value-Added Tax : https://www.sars.gov.za/types-of-tax/value-added-tax/
+- Government Gazette — Act 21 of 2018, section 9, VAT 15 % from 1 April 2018 : https://www.sars.gov.za/wp-content/uploads/Legal/AmendActs/LAPD-LPrim-AA-2018-01-Rates-and-Monetary-Amounts-and-Amendment-of-Revenue-Laws-Act-21-of-2018-GG-42171.pdf
+- Government Gazette — Act 3 of 2026, section 13, withdrawal of announced VAT increase : https://www.sars.gov.za/wp-content/uploads/Legal/AmendActs/Legal-LPrim-AA-2026-01-Rates-and-Monetary-Amounts-and-Amendment-of-Revenue-Laws-Act-3-of-2026-GG-54446-1-April-2026.pdf
 - SARS — VAT registration threshold, updated 16 April 2026: https://www.sars.gov.za/faq/what-is-the-new-threshold-for-vat-registration/
 - SARS — Other Taxes, taux TVA et seuils publiés en 2026 : https://www.sars.gov.za/tax-rates/other-taxes/
 - SARS — Budget Tax Guide 2026 : https://www.sars.gov.za/wp-content/uploads/Docs/Budget/Budget2026/Budget-tax-guide-2026-web-version.pdf

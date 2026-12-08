@@ -73,6 +73,9 @@ for (const [countryCode, taxCode] of [
   assert.equal(calculateTaxLine({ countryCode, taxCode, baseAmount: 1000, date: "2026-12-08", eligibilityConfirmed: true }).ok, true, countryCode + " : éligibilité confirmée");
 }
 
+const gabonProfile = getTaxCountryProfile("GA");
+assert.ok(gabonProfile.rules.some(rule => rule.code === "GA_VAT_3_IRON" && rule.validFrom === "2026-07-17" && rule.eligibilityRequired), "GA : taux 3 % documenté, conditionnel et daté");
+assert.ok(gabonProfile.legalSources.some(source => source.url.includes("22595-002-2026")), "GA : loi rectificative officielle référencée");
 const gabonBeforeEffectiveDate = calculateTaxLine({ countryCode: "GA", taxCode: "GA_VAT_3_IRON", baseAmount: 1000, date: "2026-07-16", eligibilityConfirmed: true });
 assert.equal(gabonBeforeEffectiveDate.ok, false, "GA : le taux 3 % ne s'applique pas avant le 17 juillet 2026");
 const gabonAfterEffectiveDate = calculateTaxLine({ countryCode: "GA", taxCode: "GA_VAT_3_IRON", baseAmount: 1000, date: "2026-07-17", eligibilityConfirmed: true });

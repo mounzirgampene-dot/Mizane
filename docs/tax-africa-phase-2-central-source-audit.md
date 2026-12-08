@@ -93,3 +93,31 @@ La suite `tests/central-africa-tax-coverage.test.js` vérifie désormais :
 ## 5. Décision de qualité
 
 La couverture logicielle de la phase 2 est en cours et non achevée. Les profils CG et CF demeurent désactivés. Les profils partiels ne doivent pas être présentés comme une solution fiscale complète. Aucun pays ne reçoit le statut « juridiquement certifié » sur la seule base de ce document.
+
+
+## 6. Audit approfondi — décisions de modélisation
+
+### 6.1 Gabon : taux TVA 3 % strictement ciblé
+La loi n°002/2026 du 17 juillet 2026 modifie l'article 221 du CGI. Le taux réduit de 3 % est réservé au fer à béton fabriqué au Gabon. La règle moteur `GA_VAT_3_IRON` est donc conditionnelle, à effet du 17 juillet 2026, et ne s'applique ni au fer importé ni à un autre produit. Le test de frontière vérifie le rejet au 16 juillet et l'acceptation à partir du 17 juillet lorsque l'éligibilité est confirmée.
+
+### 6.2 Congo : le texte 2026 est exploitable, mais les annexes TVA restent bloquantes
+La loi n°42-2025 du 31 décembre 2025 donne les constats suivants :
+- TVA : 18 % sur la base HT, plus 5 % du montant de TVA au titre des centimes additionnels ; taux facturé observé de 18,9 % pour le régime réel.
+- IS : 28 % au taux général ; 25 %, 30 % et 35 % pour les catégories particulières prévues à l'article 86 A.
+- Minimum de perception IS : 1 % de la base de produits définie à l'article 86 C.
+- Retenue IS sur prestations et redevances versées à des non-résidents : 20 %, sous réserve des conventions, article 86 D.
+- IR revenus fonciers : 9 % sur les loyers et 10 % sur les plus-values, articles 113 et 113 A.
+- Les annexes 3 et 5 listent respectivement des biens exonérés et des biens à taux réduit ; elles doivent être intégralement transcrites avant toute activation du module TVA.
+Le profil Congo reste `research_required` tant que les annexes, les seuils d'assujettissement, les règles de déduction et les périodes d'effet n'ont pas été testés.
+
+### 6.3 RDC : distinguer règle légale et nomenclature opérationnelle e-DEF
+La loi de finances rectificative n°26/032 du 7 août 2026 et les publications de la DGI doivent être lues ensemble. Le moteur ne doit jamais inférer une catégorie e-DEF à partir du seul taux. Les taux conditionnels restent soumis à la confirmation de l'éligibilité, à la position tarifaire et au groupe opérationnel reconnu par la DGI.
+
+### 6.4 Guinée équatoriale : mesures importation 2026 non généralisables
+La LPGE 2026 est la Ley n°9/2025 du 9 décembre 2025. Ses mesures d'IVA à 0 % ou 5 % visent des produits importés limitativement énumérés. Elles ne créent pas un taux général applicable aux ventes intérieures. L'article 14 actualise séparément le Patente Tributario Único du régime spécial des activités mineures.
+
+### 6.5 Centrafrique : disponibilité de la loi 2026 confirmée, extraction à faire
+Le portail officiel du Ministère des Finances référence la Loi des finances 2026 publiée le 29 décembre 2025. Le document volumineux doit être extrait et contrôlé ; le profil reste désactivé en attendant le CGI consolidé et les mesures fiscales de la loi.
+
+## 7. Tests et statut
+Le test central couvre les taux standards déjà actifs, les taux réduits conditionnels et le nouveau taux gabonais de 3 % avec sa date d'effet. La suite générale doit être exécutée sur le commit de cette branche avant fusion. Aucune certification juridique complète n'est attribuée à un pays sur la base de ce seul audit.

@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import {
   calculateMoroccoIS, calculateMoroccoIR, calculateMoroccoIRProfessional, calculateMoroccoWithholding,
-  buildMoroccoTaxCalendar, reconcileTaxLedger, validateTaxDeclaration,
+  buildMoroccoTaxCalendar, buildInternationalTaxCalendar, reconcileTaxLedger, validateTaxDeclaration,
 } from "../js/tax-compliance-core.js";
 
 const is = calculateMoroccoIS({ accountingResult: 500000, additions: 20000, deductions: 10000, rateCategory: "standard", cmGeneralBase: 2000000, cmReducedBase: 100000, advancePayments: 20000 });
@@ -72,5 +72,27 @@ assert.equal(reconciliation.results[0].ledgerBalance, 400);
 assert.equal(reconciliation.results[0].status, "balanced");
 assert.equal(validateTaxDeclaration({ taxType: "IS", period: "2025", dueDate: "2026-03-31", amount: 1000, status: "paid" }).ok, false);
 assert.equal(validateTaxDeclaration({ taxType: "IS", period: "2025", dueDate: "2026-03-31", amount: 1000, status: "paid", paymentDate: "2026-03-20" }).ok, true);
+assert.equal(validateTaxDeclaration({ taxType: "VAT", period: "2026-01", dueDate: null, amount: 0, status: "draft" }).ok, true);
+assert.equal(validateTaxDeclaration({ taxType: "VAT", period: "2026-01", dueDate: null, amount: 0, status: "reviewed" }).ok, false);
+
+
+const ghCalendar=buildInternationalTaxCalendar({countryCode:"GH",year:2026,fiscalStart:"2026-01-01",fiscalEnd:"2026-12-31"});
+assert.equal(ghCalendar.ok,true);
+assert.equal(ghCalendar.coverageStatus,"partial");
+assert.equal(ghCalendar.items.length,41);
+assert.equal(ghCalendar.items.find(x=>x.id==="GH_PAYE_MONTHLY_2026-01").dueDate,"2026-02-15");
+assert.equal(ghCalendar.items.find(x=>x.id==="GH_WHT_MONTHLY_2026-12").dueDate,"2027-01-15");
+assert.equal(ghCalendar.items.find(x=>x.id==="GH_VAT_MONTHLY_2026-01").dueDate,"2026-02-27");
+assert.equal(ghCalendar.items.find(x=>x.id==="GH_CIT_INSTALMENT_2026-Q1").dueDate,"2026-03-31");
+assert.equal(ghCalendar.items.find(x=>x.id==="GH_CIT_ANNUAL_2026").dueDate,"2027-04-30");
+assert.ok(ghCalendar.items.every(x=>x.status==="review_required"&&x.sourceUrl&&x.requiredDocuments.length));
+assert.ok(ghCalendar.items.find(x=>x.id==="GH_VAT_MONTHLY_2026-01").needsHolidayCheck);
+const unsupportedCalendar=buildInternationalTaxCalendar({countryCode:"SN",year:2026});
+assert.equal(unsupportedCalendar.ok,true);
+assert.equal(unsupportedCalendar.coverageStatus,"research_required");
+assert.equal(unsupportedCalendar.items.length,0);
+assert.match(unsupportedCalendar.disclaimer,/absence d'obligation/);
+assert.equal(buildInternationalTaxCalendar({countryCode:"XX",year:2026}).ok,false);
+assert.equal(buildInternationalTaxCalendar({countryCode:"GH",year:1999}).ok,false);
 
 console.log("Lot 22 — conformité fiscale Maroc : OK");

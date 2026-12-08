@@ -237,6 +237,81 @@ export function buildMoroccoTaxCalendar({
   };
 }
 
+
+export const INTERNATIONAL_TAX_CALENDAR_VERSION = "2026.12.1";
+export const INTERNATIONAL_TAX_CALENDAR_RULES = Object.freeze({
+  GH: Object.freeze([
+    { id:"GH_PAYE_MONTHLY", taxType:"PAYE", title:"Déclaration et paiement mensuels PAYE", frequency:"monthly", dueRule:"day_15_following_month", legalReference:"GRA — PAYE, déclaration mensuelle au plus tard le 15 du mois suivant", sourceUrl:"https://gra.gov.gh/domestic-tax/tax-types/paye/", requiredDocuments:["État nominatif des salariés","Récapitulatif des rémunérations imposables","Calcul PAYE et déductions autorisées","Preuve de versement"] },
+    { id:"GH_WHT_MONTHLY", taxType:"WITHHOLDING", title:"Versement des retenues à la source", frequency:"monthly", dueRule:"day_15_following_month", legalReference:"GRA — Tax Calendar, paiement PAYE et Withholding Taxes le 15", sourceUrl:"https://gra.gov.gh/online-tools/tax-calendar/", requiredDocuments:["État des paiements et bénéficiaires","Calcul des retenues par catégorie","Certificats et justificatifs applicables","Preuve de versement"] },
+    { id:"GH_VAT_MONTHLY", taxType:"VAT", title:"Déclaration et paiement VAT / NHIL / GETFund", frequency:"monthly", dueRule:"last_working_day_following_month", legalReference:"GRA — VAT Withholding / VAT returns : dernier jour ouvrable du mois suivant", sourceUrl:"https://gra.gov.gh/domestic-tax/tax-types/vat-withholding/", requiredDocuments:["Journal des ventes","Journal des achats et taxes déductibles","Crédits de taxe reportés","Factures et notes de crédit"] },
+    { id:"GH_CIT_INSTALMENT", taxType:"CIT", title:"Acompte trimestriel d'impôt sur les sociétés", frequency:"quarterly", dueRule:"quarter_end", legalReference:"GRA — Corporate Income Tax : quatre acomptes au dernier jour de chaque trimestre", sourceUrl:"https://gra.gov.gh/domestic-tax/tax-types/corporate-income-tax/", requiredDocuments:["Estimation fiscale de l'exercice","Calcul du bénéfice imposable","Historique des acomptes et crédits"] },
+    { id:"GH_CIT_ANNUAL", taxType:"CIT", title:"Déclaration annuelle d'impôt sur les sociétés", frequency:"annual", dueRule:"four_months_after_fiscal_end", legalReference:"GRA — Domestic Tax FAQ : déclaration au plus tard quatre mois après la fin de l'exercice", sourceUrl:"https://gra.gov.gh/income-tax-faq/", requiredDocuments:["États financiers définitifs","Déclaration annuelle de revenus","Calcul du revenu imposable","Certificats de retenues et acomptes versés"] },
+  ]),
+});
+
+const INTERNATIONAL_CALENDAR_JURISDICTIONS = Object.freeze(["BJ","BF","CV","CI","GM","GH","GN","GW","LR","ML","MR","NE","NG","SN","SL","TG","TD"]);
+function calendarDate(year, month, day) {
+  return String(year).padStart(4,"0")+"-"+String(month).padStart(2,"0")+"-"+String(day).padStart(2,"0");
+}
+function calendarLastDay(year, month) {
+  return new Date(Date.UTC(year,month,0)).getUTCDate();
+}
+function calendarAddMonths(value, count) {
+  const [year,month,day]=String(value).split("-").map(Number);
+  const first=new Date(Date.UTC(year,month-1+count,1));
+  return calendarDate(first.getUTCFullYear(),first.getUTCMonth()+1,Math.min(day,calendarLastDay(first.getUTCFullYear(),first.getUTCMonth()+1)));
+}
+function calendarLastWeekday(year, month) {
+  let day=calendarLastDay(year,month);
+  while([0,6].includes(new Date(Date.UTC(year,month-1,day)).getUTCDay())) day--;
+  return calendarDate(year,month,day);
+}
+export function buildInternationalTaxCalendar({countryCode,year,fiscalStart,fiscalEnd}={}) {
+  const code=String(countryCode||"").trim().toUpperCase(),validYear=Number(year);
+  const errors=[];
+  if(!INTERNATIONAL_CALENDAR_JURISDICTIONS.includes(code)) errors.push("Juridiction non comprise dans le périmètre fiscal international de la phase 1.");
+  if(!Number.isInteger(validYear)||validYear<2000||validYear>2200) errors.push("Année fiscale invalide.");
+  if(fiscalStart&&!validDate(fiscalStart)) errors.push("Date de début d'exercice invalide.");
+  if(fiscalEnd&&!validDate(fiscalEnd)) errors.push("Date de clôture d'exercice invalide.");
+  if(errors.length)return {ok:false,countryCode:code,items:[],errors};
+  const rules=INTERNATIONAL_TAX_CALENDAR_RULES[code]||[];
+  if(!rules.length)return {
+    ok:true,countryCode:code,year:validYear,version:INTERNATIONAL_TAX_CALENDAR_VERSION,
+    coverageStatus:"research_required",items:[],
+    message:"Aucune échéance automatique n'est activée pour cette juridiction. Le registre déclaratif reste utilisable manuellement ; les dates officielles doivent être vérifiées à partir des textes et publications de l'administration fiscale.",
+    disclaimer:"Aucune date, périodicité ou règle de report n'est déduite d'un autre pays. Ne pas considérer l'absence d'échéance pré-paramétrée comme une absence d'obligation.",
+  };
+  const items=[];
+  const end=fiscalEnd||calendarDate(validYear,12,31);
+  const start=fiscalStart||calendarDate(validYear,1,1);
+  for(const rule of rules){
+    if(rule.frequency==="monthly"){
+      for(let month=1;month<=12;month++){
+        const period=calendarDate(validYear,month,1).slice(0,7);
+        const following=calendarAddMonths(period+"-01",1);
+        const [fy,fm]=following.slice(0,7).split("-").map(Number);
+        const dueDate=rule.dueRule==="day_15_following_month"?calendarDate(fy,fm,15):calendarLastWeekday(fy,fm);
+        const weekend=[0,6].includes(new Date(dueDate+"T00:00:00Z").getUTCDay());
+        items.push({id:rule.id+"_"+period,countryCode:code,taxType:rule.taxType,title:rule.title,period,dueDate,legalReference:rule.legalReference,sourceUrl:rule.sourceUrl,sourceCheckedAt:"2026-12-06",confidence:"official_source",status:"review_required",needsHolidayCheck:weekend||rule.dueRule==="last_working_day_following_month",dateRule:rule.dueRule,requiredDocuments:rule.requiredDocuments});
+      }
+    } else if(rule.frequency==="quarterly"){
+      for(let quarter=1;quarter<=4;quarter++){
+        const month=quarter*3,period=validYear+"-Q"+quarter,dueDate=calendarDate(validYear,month,calendarLastDay(validYear,month));
+        items.push({id:rule.id+"_"+period,countryCode:code,taxType:rule.taxType,title:rule.title,period,dueDate,legalReference:rule.legalReference,sourceUrl:rule.sourceUrl,sourceCheckedAt:"2026-12-06",confidence:"official_source",status:"review_required",needsHolidayCheck:[0,6].includes(new Date(dueDate+"T00:00:00Z").getUTCDay()),dateRule:rule.dueRule,requiredDocuments:rule.requiredDocuments});
+      }
+    } else if(rule.frequency==="annual"){
+      const dueDate=calendarAddMonths(end,4);
+      items.push({id:rule.id+"_"+end.slice(0,4),countryCode:code,taxType:rule.taxType,title:rule.title,period:start+" → "+end,dueDate,legalReference:rule.legalReference,sourceUrl:rule.sourceUrl,sourceCheckedAt:"2026-12-06",confidence:"official_source",status:"review_required",needsHolidayCheck:[0,6].includes(new Date(dueDate+"T00:00:00Z").getUTCDay()),dateRule:rule.dueRule,requiredDocuments:rule.requiredDocuments});
+    }
+  }
+  return {
+    ok:true,countryCode:code,year:validYear,version:INTERNATIONAL_TAX_CALENDAR_VERSION,coverageStatus:"partial",
+    items:items.sort((a,b)=>a.dueDate.localeCompare(b.dueDate)||a.id.localeCompare(b.id)),
+    message:"Référentiel partiel : seules les obligations reliées à une source institutionnelle vérifiée sont proposées. Toutes les échéances sont créées en brouillon à examiner.",
+    disclaimer:"Les dates du Ghana proviennent des pages institutionnelles GRA. Les jours fériés et reports exceptionnels ne sont pas intégrés ; les échéances marquées needsHolidayCheck doivent être confirmées dans le calendrier officiel avant dépôt ou paiement. Aucun dépôt ni paiement n'est exécuté.",
+  };
+}
+
 export function reconcileTaxLedger({ entries = [], accounts = {}, declared = {}, startDate, endDate } = {}) {
   const results = [];
   for (const [taxType, accountCodes] of Object.entries(accounts || {})) {
@@ -268,7 +343,8 @@ export function validateTaxDeclaration(item) {
   const errors = [];
   if (!String(item?.taxType || "").trim()) errors.push("Type de déclaration obligatoire.");
   if (!String(item?.period || "").trim()) errors.push("Période obligatoire.");
-  if (!validDate(item?.dueDate)) errors.push("Échéance invalide.");
+  if (item?.dueDate && !validDate(item.dueDate)) errors.push("Échéance invalide.");
+  if (!item?.dueDate && String(item?.status || "draft") !== "draft") errors.push("Une échéance vérifiée est requise avant validation ou dépôt.");
   if (!["draft", "reviewed", "filed", "paid"].includes(String(item?.status || "draft"))) errors.push("Statut de déclaration invalide.");
   if (item?.paymentDate && !validDate(item.paymentDate)) errors.push("Date de paiement invalide.");
   if (item?.amount !== "" && item?.amount != null && (!Number.isFinite(Number(item.amount)) || Number(item.amount) < 0)) errors.push("Montant déclaré invalide.");

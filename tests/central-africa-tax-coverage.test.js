@@ -23,7 +23,8 @@ for (const [code, spec] of Object.entries(expected)) {
   assert.ok(Array.isArray(profile.rules), code + " : règles sous forme de liste");
 
   const selector = getCountry(code);
-  const selectorName = code === "CG" ? "Congo" : code === "CF" ? "République Centrafricaine" : spec.name;
+  const selectorNames = { CG: "Congo", CF: "République Centrafricaine", GQ: "Guinée Équatoriale", CD: "Rép. Dém. du Congo" };
+  const selectorName = selectorNames[code] || spec.name;
   assert.equal(selector.name, selectorName, code + " : pays présent dans le sélecteur");
   assert.equal(selector.currency, spec.currency, code + " : devise du sélecteur");
 }

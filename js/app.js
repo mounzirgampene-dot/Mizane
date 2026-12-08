@@ -223,7 +223,8 @@ async function start() {
   setRoute(NAV.some(([id]) => id === initialRoute) ? initialRoute : "dashboard");
   initStore(loadStore(allAccounts("syscohada")));
   if (!isReader()) await initPayroll();
-  setRoute(NAV.some(([id]) => id === hash) ? hash : "dashboard");
+  const safeHash = isReader() && readerRestrictedRoutes.includes(hash) ? "dashboard" : hash;
+  setRoute(NAV.some(([id]) => id === safeHash) ? safeHash : "dashboard");
   renderNav();
   render();
   initBoussole();

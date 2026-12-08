@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap;
 
-select plan(5);
+select plan(6);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data)
 values
@@ -57,6 +57,14 @@ select is(
   public.save_company_payroll_data('42000000-0000-4000-8000-000000000001', 1, '{"employees":[{"employeeNo":"TEST-1"}]}'::jsonb),
   2,
   'La sauvegarde comptable incrémente la version de manière atomique'
+);
+
+select set_config('request.jwt.claim.sub', '41000000-0000-4000-8000-000000000001', true);
+
+select is(
+  public.save_company_payroll_data('42000000-0000-4000-8000-000000000001', 2, '{"employees":[{"employeeNo":"ADMIN-TEST"}]}'::jsonb),
+  3,
+  'L’administrateur actif peut enregistrer la paie'
 );
 
 select throws_ok(

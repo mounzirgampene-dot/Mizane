@@ -411,6 +411,18 @@ assert.match(getTaxCountryProfile("KW").taxFacts.find(x=>x.taxType==="IS").detai
 assert.match(getTaxCountryProfile("BH").taxFacts.find(x=>x.taxType==="IS").detail,/Decree-Law No. 11 of 2024/);
 assert.match(getTaxCountryProfile("OM").taxFacts.find(x=>x.taxType==="IS").detail,/55 %/);
 
+const zaProfile=getTaxCountryProfile("ZA");
+const zaVatThreshold=zaProfile.taxFacts.find(x=>x.label==="VAT — seuils d'immatriculation");
+assert.ok(zaVatThreshold);
+assert.match(zaVatThreshold.value,/2 300 000 ZAR.*120 000 ZAR/);
+assert.match(zaVatThreshold.detail,/1er avril 2026/);
+assert.deepEqual(zaProfile.calculationModules,[]);
+assert.deepEqual(zaProfile.rules,[]);
+assert.deepEqual(getActiveTaxRules("ZA","VAT","2026-12-08"),[]);
+assert.equal(calculateTaxLine({countryCode:"ZA",taxCode:"ZA_VAT_STANDARD",baseAmount:100,date:"2026-12-08"}).ok,false);
+assert.deepEqual(getCountry("ZA").vatRates,[]);
+
+
 console.log("Lot 23/33/34/35 — juridictions fiscales internationales et Afrique centrale : OK");
 
 

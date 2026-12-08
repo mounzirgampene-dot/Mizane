@@ -175,7 +175,7 @@ Voir le rapport détaillé : [Audit technique des 17 juridictions](tax-africa-ph
 Constats confirmés et travaux réalisés :
 - Les 17 juridictions disposent de calculateurs spécialisés IS/CIT et retenues, mais les sous-modules IR/paie restent inégaux ; le Niger ne dispose pas encore de calculateur IR/paie raccordé.
 - Les règles IS restent volontairement hors du moteur générique de lignes fiscales ; les calculateurs pays sont spécialisés et testés séparément.
-- Le moteur `buildInternationalTaxCalendar()` est créé et raccordé au registre déclaratif. Le Ghana dispose d'un premier calendrier partiel fondé sur des pages GRA ; les 16 autres juridictions restent `research_required`, sans échéance inventée.
+- Le moteur `buildInternationalTaxCalendar()` est créé et raccordé au registre déclaratif. Le Ghana, le Burkina Faso, la Gambie, le Liberia, le Nigeria, le Sénégal et le Tchad disposent désormais de calendriers partiels en `review_required`, chacun limité aux obligations sourcées ; les dix autres juridictions restent `research_required`, sans échéance inventée.
 - Le registre déclaratif et le coffre documentaire sont accessibles pour les juridictions internationales ; les déclarations manuelles sont isolées par code pays.
 - Le rapprochement comptable et fiscal est accessible pour les 17 juridictions, avec des plans de comptes mémorisés séparément par pays et sans génération automatique d'écritures.
 - Le défaut du formulaire PAYE gambien est corrigé et protégé par un test de régression.
@@ -207,3 +207,12 @@ Le socle logiciel de la phase 1 est présent dans `main` après la fusion de PR 
 
 ### 7.4 Décision de pilotage
 La phase 1 n'est **pas clôturée**. La PR #190 est fusionnée, mais les critères juridiques et opérationnels de sortie restent ouverts. La phase 2 Afrique centrale peut avancer en parallèle sur les modules déjà sourcés, notamment l'IS Congo et les taux TVA Gabon, sans déclarer les sept juridictions complètes. Aucun déploiement de production ni migration Supabase n'est inclus dans ces fusions.
+
+
+## 8. Extension des calendriers — 8 décembre 2026
+
+Le moteur international est passé de la version `2026.12.1` à `2026.12.2`. En plus du Ghana, six juridictions disposent maintenant d'échéances partielles générées en statut `review_required` : Burkina Faso (CIT annuel, IRF), Gambie (CIT/PIT annuel, PAYE, VAT, FBT, WHT et déclaration trimestrielle), Liberia (CIT/PIT annuel, retenues, GST et accises), Nigeria (TVA et reversement WHT au 21 du mois suivant), Sénégal (TVA, retenues et échéances IS/IR) et Tchad (acomptes IS du 15 mai, 15 août et 15 novembre pour clôture au 31 décembre).
+
+Ces dates sont issues des sources institutionnelles et textes primaires identifiés dans le registre de calendriers. Elles restent des échéances de préparation : les jours fériés, reports, catégories de contribuables, éventuels délais distincts de paiement et modifications légales doivent encore être validés avant tout dépôt. Le Liberia conserve une réserve particulière, car la page LRA consultée est ancienne.
+
+**État actualisé :** 7 juridictions sur 17 ont un calendrier partiel ; 10 restent sans échéance automatique. La phase 1 demeure non clôturée tant que le calendrier complet des impôts couverts et le calculateur IR/paie du Niger ne sont pas achevés.

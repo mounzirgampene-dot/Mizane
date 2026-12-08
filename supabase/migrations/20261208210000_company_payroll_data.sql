@@ -66,6 +66,11 @@ begin
   if p_expected_version is null or p_expected_version < 0 then
     raise exception 'Version de paie invalide.' using errcode = '22023';
   end if;
+  if p_expected_version > 0 and not exists (
+    select 1 from public.company_payroll_data d where d.company_id = p_company_id
+  ) then
+    raise exception 'Conflit de version : rechargez les données de paie.' using errcode = '40001';
+  end if;
   if p_payload is null or jsonb_typeof(p_payload) <> 'object'
      or octet_length(p_payload::text) > 2097152 then
     raise exception 'Contenu de paie invalide ou trop volumineux.' using errcode = '22023';

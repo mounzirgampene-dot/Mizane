@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap;
 
-select plan(4);
+select plan(5);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data)
 values
@@ -57,6 +57,13 @@ select is(
   public.save_company_payroll_data('42000000-0000-4000-8000-000000000001', 1, '{"employees":[{"employeeNo":"TEST-1"}]}'::jsonb),
   2,
   'La sauvegarde comptable incrémente la version de manière atomique'
+);
+
+select throws_ok(
+  $select public.save_company_payroll_data('42000000-0000-4000-8000-000000000001', 1, '{"employees":[]}'::jsonb)$,
+  '40001',
+  'Conflit de version : rechargez les données de paie.',
+  'Une version périmée est refusée'
 );
 
 select * from finish();

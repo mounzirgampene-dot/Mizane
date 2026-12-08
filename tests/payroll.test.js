@@ -18,7 +18,7 @@ const employee = {
 assert.equal(validateEmployee(employee).ok, true);
 assert.equal(validateEmployee({ ...employee, baseSalary: -1 }).ok, false);
 state.employees.push(employee);
-state.absences.push({ id: "a1", employeeId: "emp-1", startDate: "2026-12-05", status: "approved", deductionAmount: 100 });
+state.absences.push({ id: "a1", employeeId: "emp-1", startDate: "2026-12-05", period: "2026-12", status: "approved", deductionAmount: 100 });
 const result = buildPayrollRun(state, "2026-12", { countryCode: "MA", currency: "MAD" });
 assert.equal(result.ok, true);
 assert.equal(result.run.totals.gross, 10500);

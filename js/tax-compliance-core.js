@@ -238,7 +238,7 @@ export function buildMoroccoTaxCalendar({
 }
 
 
-export const INTERNATIONAL_TAX_CALENDAR_VERSION = "2026.12.1";
+export const INTERNATIONAL_TAX_CALENDAR_VERSION = "2026.12.2";
 export const INTERNATIONAL_TAX_CALENDAR_RULES = Object.freeze({
   GH: Object.freeze([
     { id:"GH_PAYE_MONTHLY", taxType:"PAYE", title:"Déclaration et paiement mensuels PAYE", frequency:"monthly", dueRule:"day_15_following_month", legalReference:"GRA — PAYE, déclaration mensuelle au plus tard le 15 du mois suivant", sourceUrl:"https://gra.gov.gh/domestic-tax/tax-types/paye/", requiredDocuments:["État nominatif des salariés","Récapitulatif des rémunérations imposables","Calcul PAYE et déductions autorisées","Preuve de versement"] },
@@ -246,6 +246,42 @@ export const INTERNATIONAL_TAX_CALENDAR_RULES = Object.freeze({
     { id:"GH_VAT_MONTHLY", taxType:"VAT", title:"Déclaration et paiement VAT / NHIL / GETFund", frequency:"monthly", dueRule:"last_working_day_following_month", legalReference:"GRA — VAT Withholding / VAT returns : dernier jour ouvrable du mois suivant", sourceUrl:"https://gra.gov.gh/domestic-tax/tax-types/vat-withholding/", requiredDocuments:["Journal des ventes","Journal des achats et taxes déductibles","Crédits de taxe reportés","Factures et notes de crédit"] },
     { id:"GH_CIT_INSTALMENT", taxType:"CIT", title:"Acompte trimestriel d'impôt sur les sociétés", frequency:"quarterly", dueRule:"quarter_end", legalReference:"GRA — Corporate Income Tax : quatre acomptes au dernier jour de chaque trimestre", sourceUrl:"https://gra.gov.gh/domestic-tax/tax-types/corporate-income-tax/", requiredDocuments:["Estimation fiscale de l'exercice","Calcul du bénéfice imposable","Historique des acomptes et crédits"] },
     { id:"GH_CIT_ANNUAL", taxType:"CIT", title:"Déclaration annuelle d'impôt sur les sociétés", frequency:"annual", dueRule:"four_months_after_fiscal_end", legalReference:"GRA — Domestic Tax FAQ : déclaration au plus tard quatre mois après la fin de l'exercice", sourceUrl:"https://gra.gov.gh/income-tax-faq/", requiredDocuments:["États financiers définitifs","Déclaration annuelle de revenus","Calcul du revenu imposable","Certificats de retenues et acomptes versés"] },
+  ]),
+
+  GM: Object.freeze([
+    { id:"GM_CIT_ANNUAL", taxType:"CIT", title:"Déclaration annuelle d'impôt sur les sociétés", frequency:"annual", dueRule:"fixed_month_day", dueMonth:3, dueDay:31, scopeNote:"Déclaration relative à l’exercice précédent ; vérifier la date de clôture et toute dérogation.", legalReference:"GRA — Domestic Taxes Department : CIT annuel au 31 mars", sourceUrl:"https://www.gra.gm/dtd", requiredDocuments:["États financiers annuels","Déclaration annuelle CIT","Calcul du bénéfice imposable"] },
+    { id:"GM_PIT_ANNUAL", taxType:"PIT", title:"Déclaration annuelle d'impôt sur le revenu", frequency:"annual", dueRule:"fixed_month_day", dueMonth:3, dueDay:31, scopeNote:"Déclaration relative à l’exercice précédent ; vérifier la situation du contribuable.", legalReference:"GRA — Domestic Taxes Department : PIT annuel au 31 mars", sourceUrl:"https://www.gra.gm/dtd", requiredDocuments:["Revenus annuels","Déductions et justificatifs","Déclaration annuelle PIT"] },
+    { id:"GM_PAYE_MONTHLY", taxType:"PAYE", title:"Déclaration mensuelle PAYE", frequency:"monthly", dueRule:"day_15_following_month", legalReference:"GRA — Domestic Taxes Department : PAYE, 15 jours après la fin du mois", sourceUrl:"https://www.gra.gm/dtd", requiredDocuments:["État nominatif des salariés","Récapitulatif des rémunérations","Calcul PAYE","Preuve de versement"] },
+    { id:"GM_VAT_MONTHLY", taxType:"VAT", title:"Déclaration mensuelle VAT", frequency:"monthly", dueRule:"day_15_following_month", legalReference:"GRA — Domestic Taxes Department : VAT, 15 jours après la fin du mois", sourceUrl:"https://www.gra.gm/dtd", requiredDocuments:["Journal des ventes","Journal des achats","Calcul VAT","Factures et notes de crédit"] },
+    { id:"GM_FBT_MONTHLY", taxType:"FBT", title:"Déclaration mensuelle Fringe Benefit Tax", frequency:"monthly", dueRule:"day_15_following_month", legalReference:"GRA — Domestic Taxes Department : FBT, 15 jours après la fin du mois", sourceUrl:"https://www.gra.gm/dtd", requiredDocuments:["Registre des avantages en nature","Évaluation des avantages","Calcul FBT"] },
+    { id:"GM_WHT_MONTHLY", taxType:"WITHHOLDING", title:"Déclaration mensuelle des retenues à la source", frequency:"monthly", dueRule:"day_15_following_month", legalReference:"GRA — Domestic Taxes Department : Withholding Tax, 15 jours après la fin du mois", sourceUrl:"https://www.gra.gm/dtd", requiredDocuments:["État des paiements et bénéficiaires","Calcul des retenues par catégorie","Certificats de retenue","Preuve de versement"] },
+    { id:"GM_QUARTERLY_TAX", taxType:"QUARTERLY", title:"Déclaration fiscale trimestrielle — obligations concernées", frequency:"quarterly", dueRule:"day_15_after_quarter_end", legalReference:"GRA — Domestic Taxes Department : Quarterly Tax Declaration Form, 15 jours après la fin du trimestre", sourceUrl:"https://www.gra.gm/dtd", requiredDocuments:["État des revenus du trimestre","Calcul de l'impôt dû","Justificatifs des acomptes"] },
+  ]),
+  LR: Object.freeze([
+    { id:"LR_WHT_MONTHLY", taxType:"WITHHOLDING", title:"Reversement mensuel des retenues — salaires et paiements visés", frequency:"monthly", dueRule:"day_10_following_month", legalReference:"LRA — Tax Education : retenues visées au 10 du mois suivant", sourceUrl:"https://www.lra.gov.lr/domestic-tax/tax-education/", requiredDocuments:["État des paiements et bénéficiaires","Calcul des retenues par nature","TIN et attestations applicables","Preuve de reversement"] },
+    { id:"LR_GST_MONTHLY", taxType:"GST", title:"Déclaration et paiement mensuels Goods and Services Tax", frequency:"monthly", dueRule:"day_21_following_month", legalReference:"LRA — Tax Education : GST au 21e jour après la fin du mois", sourceUrl:"https://www.lra.gov.lr/domestic-tax/tax-education/", requiredDocuments:["Journal des ventes","Journal des achats","Calcul GST","Factures et pièces justificatives"] },
+    { id:"LR_EXCISE_MONTHLY", taxType:"EXCISE", title:"Déclaration et paiement mensuels des droits d'accise", frequency:"monthly", dueRule:"day_21_following_month", legalReference:"LRA — Tax Education : Excise Tax au 21e jour après la fin du mois", sourceUrl:"https://www.lra.gov.lr/domestic-tax/tax-education/", requiredDocuments:["Registre des produits soumis à accise","Volumes et valeurs","Calcul des droits","Preuve de paiement"] },
+    { id:"LR_CIT_ANNUAL", taxType:"CIT", title:"Déclaration annuelle Corporate Income Tax", frequency:"annual", dueRule:"fixed_month_day", dueMonth:3, dueDay:31, scopeNote:"La page LRA consultée est ancienne ; confirmer l’année d’imposition et le délai applicable dans les avis 2026.", legalReference:"LRA — Business Tax Kinds : CIT annuel au 31 mars", sourceUrl:"https://revenue.lra.gov.lr/domestic-tax-profile/businesstaxkinds/", requiredDocuments:["États financiers annuels","Déclaration CIT","Calcul du revenu imposable","Acomptes et crédits"] },
+    { id:"LR_PIT_ANNUAL", taxType:"PIT", title:"Déclaration annuelle Personal Income Tax", frequency:"annual", dueRule:"fixed_month_day", dueMonth:3, dueDay:31, scopeNote:"La page LRA consultée est ancienne ; confirmer l’année d’imposition et le délai applicable dans les avis 2026.", legalReference:"LRA — Business Tax Kinds : PIT annuel au 31 mars", sourceUrl:"https://revenue.lra.gov.lr/domestic-tax-profile/businesstaxkinds/", requiredDocuments:["Revenus annuels","Déductions et justificatifs","Déclaration PIT"] },
+  ]),
+  NG: Object.freeze([
+    { id:"NG_VAT_MONTHLY", taxType:"VAT", title:"Déclaration mensuelle de TVA", frequency:"monthly", dueRule:"day_21_following_month", legalReference:"Nigeria Tax Administration Act 2025, section 21(1)", sourceUrl:"https://www.nrs.gov.ng/uploads/NIGERIA_TAX_ADMINISTRATION_ACT_2025_8c945071a7.pdf", scopeNote:"Exemption des petites entreprises selon la section 21(4)-(9), sauf option écrite ou activité exclue.", requiredDocuments:["Registre des ventes taxables","TVA collectée et taxe déductible","Factures fiscales","Preuve de paiement"] },
+    { id:"NG_WHT_REMITTANCE_MONTHLY", taxType:"WITHHOLDING", title:"Reversement mensuel des retenues à la source", frequency:"monthly", dueRule:"day_21_following_month", legalReference:"Nigeria Tax Administration Act 2025, section 107(1)", sourceUrl:"https://www.nrs.gov.ng/uploads/NIGERIA_TAX_ADMINISTRATION_ACT_2025_8c945071a7.pdf", requiredDocuments:["État des retenues opérées","Identité/TIN des bénéficiaires","Certificats de retenue","Preuve de reversement"] },
+  ]),
+  SN: Object.freeze([
+    { id:"SN_VAT_MONTHLY", taxType:"VAT", title:"Déclaration et paiement mensuels de TVA", frequency:"monthly", dueRule:"day_15_following_month", legalReference:"DGID Sénégal — Échéances fiscales : TVA au 15 du mois", sourceUrl:"https://www.dgid.sn/", requiredDocuments:["Journal des ventes","Journal des achats et TVA déductible","Factures et avoirs","Preuve de paiement"] },
+    { id:"SN_WHT_MONTHLY", taxType:"WITHHOLDING", title:"Déclaration mensuelle VRS/BRS et retenues sur loyers", frequency:"monthly", dueRule:"day_15_following_month", legalReference:"DGID Sénégal — Échéances fiscales : VRS, BRS et retenues sur loyers au 15 du mois", sourceUrl:"https://www.dgid.sn/", requiredDocuments:["État des paiements et bénéficiaires","Calcul des retenues","Attestations et certificats","Preuve de reversement"] },
+    { id:"SN_IS_ANNUAL_DECLARATION", taxType:"CIT", title:"Déclaration annuelle de résultat IS/IR", frequency:"annual", dueRule:"fixed_month_day", dueMonth:4, dueDay:30, scopeNote:"Échéance publiée pour la déclaration annuelle ; vérifier la date de clôture et les régimes particuliers.", legalReference:"DGID Sénégal — déclaration résultat IR/IS au 30 avril", sourceUrl:"https://www.dgid.sn/", requiredDocuments:["États financiers","Liasse fiscale","Calcul du résultat imposable","Justificatifs des crédits et acomptes"] },
+    { id:"SN_IS_ADVANCE_1", taxType:"CIT_ADVANCE", title:"Premier acompte IS/IR", frequency:"annual", dueRule:"fixed_month_day", dueMonth:2, dueDay:15, legalReference:"DGID Sénégal — premier acompte IS/IR au 15 février", sourceUrl:"https://www.dgid.sn/", requiredDocuments:["Base de calcul de l'acompte","Déclaration ou avis de paiement","Preuve de paiement"] },
+    { id:"SN_IS_ADVANCE_2", taxType:"CIT_ADVANCE", title:"Deuxième acompte IS/IR", frequency:"annual", dueRule:"fixed_month_day", dueMonth:4, dueDay:30, legalReference:"DGID Sénégal — deuxième acompte au 30 avril", sourceUrl:"https://www.dgid.sn/", requiredDocuments:["Base de calcul de l'acompte","Déclaration de résultat","Preuve de paiement"] },
+    { id:"SN_IS_BALANCE", taxType:"CIT_BALANCE", title:"Solde IS/IR", frequency:"annual", dueRule:"fixed_month_day", dueMonth:6, dueDay:15, legalReference:"DGID Sénégal — solde IS/IR au 15 juin", sourceUrl:"https://www.dgid.sn/", requiredDocuments:["Liquidation définitive IS/IR","Acomptes imputés","Preuve de paiement"] },
+  ]),
+  BF: Object.freeze([
+    { id:"BF_CIT_ANNUAL", taxType:"CIT", title:"Déclaration annuelle du résultat imposable", frequency:"annual", dueRule:"fixed_month_day", dueMonth:4, dueDay:30, scopeNote:"Pour les sociétés clôturant au 31 décembre de l’exercice précédent.", legalReference:"CGI Burkina Faso 2026, art. 95 : déclaration au 30 avril pour les sociétés clôturant au 31 décembre", sourceUrl:"https://dgi.bf/verification/CGI", requiredDocuments:["États financiers annuels","Déclaration de résultat","Calcul du résultat imposable"] },
+    { id:"BF_IRF_MONTHLY", taxType:"RENTAL_WITHHOLDING", title:"Déclaration et paiement mensuels de l'impôt sur les revenus fonciers", frequency:"monthly", dueRule:"day_10_following_month", legalReference:"CGI Burkina Faso, art. 127 et 215 à 219 : déclaration et paiement au 10 du mois suivant", sourceUrl:"https://dgi.bf/verification/CGI", requiredDocuments:["Contrats de bail","État des loyers échus","Calcul IRF et retenues locatives","Preuve de reversement"] },
+  ]),
+  TD: Object.freeze([
+    { id:"TD_IS_ADVANCES", taxType:"CIT_ADVANCE", title:"Acomptes IS — entreprises clôturant au 31 décembre", frequency:"fixed_dates", dueRule:"fixed_month_days", dates:[{month:5,day:15},{month:8,day:15},{month:11,day:15}], legalReference:"CGI Tchad 2026, art. 843 ; extraction complète et règles de report à vérifier", sourceUrl:"https://dgi.td/wp-content/uploads/2026/04/CGI-TCHAD-2026-FINAL.pdf", requiredDocuments:["Calcul IS prévisionnel","Base de l'exercice précédent","Historique des acomptes","Preuve de paiement"] },
   ]),
 });
 
@@ -290,25 +326,33 @@ export function buildInternationalTaxCalendar({countryCode,year,fiscalStart,fisc
         const period=calendarDate(validYear,month,1).slice(0,7);
         const following=calendarAddMonths(period+"-01",1);
         const [fy,fm]=following.slice(0,7).split("-").map(Number);
-        const dueDate=rule.dueRule==="day_15_following_month"?calendarDate(fy,fm,15):calendarLastWeekday(fy,fm);
+        const dueDay=({day_10_following_month:10,day_15_following_month:15,day_21_following_month:21})[rule.dueRule];
+        const dueDate=dueDay?calendarDate(fy,fm,dueDay):calendarLastWeekday(fy,fm);
         const weekend=[0,6].includes(new Date(dueDate+"T00:00:00Z").getUTCDay());
-        items.push({id:rule.id+"_"+period,countryCode:code,taxType:rule.taxType,title:rule.title,period,dueDate,legalReference:rule.legalReference,sourceUrl:rule.sourceUrl,sourceCheckedAt:"2026-12-06",confidence:"official_source",status:"review_required",needsHolidayCheck:weekend||rule.dueRule==="last_working_day_following_month",dateRule:rule.dueRule,requiredDocuments:rule.requiredDocuments});
+        items.push({id:rule.id+"_"+period,countryCode:code,taxType:rule.taxType,title:rule.title,period,dueDate,legalReference:rule.legalReference,sourceUrl:rule.sourceUrl,sourceCheckedAt:"2026-12-08",confidence:"official_source",status:"review_required",needsHolidayCheck:weekend||rule.dueRule==="last_working_day_following_month",dateRule:rule.dueRule,scopeNote:rule.scopeNote||null,requiredDocuments:rule.requiredDocuments});
       }
     } else if(rule.frequency==="quarterly"){
       for(let quarter=1;quarter<=4;quarter++){
-        const month=quarter*3,period=validYear+"-Q"+quarter,dueDate=calendarDate(validYear,month,calendarLastDay(validYear,month));
-        items.push({id:rule.id+"_"+period,countryCode:code,taxType:rule.taxType,title:rule.title,period,dueDate,legalReference:rule.legalReference,sourceUrl:rule.sourceUrl,sourceCheckedAt:"2026-12-06",confidence:"official_source",status:"review_required",needsHolidayCheck:[0,6].includes(new Date(dueDate+"T00:00:00Z").getUTCDay()),dateRule:rule.dueRule,requiredDocuments:rule.requiredDocuments});
+        const month=quarter*3,period=validYear+"-Q"+quarter,quarterEnd=calendarDate(validYear,month,calendarLastDay(validYear,month)),nextMonth=calendarAddMonths(calendarDate(validYear,month,1),1),[nextYear,nextMonthNumber]=nextMonth.slice(0,7).split("-").map(Number),dueDate=rule.dueRule==="day_15_after_quarter_end"?calendarDate(nextYear,nextMonthNumber,15):quarterEnd;
+        items.push({id:rule.id+"_"+period,countryCode:code,taxType:rule.taxType,title:rule.title,period,dueDate,legalReference:rule.legalReference,sourceUrl:rule.sourceUrl,sourceCheckedAt:"2026-12-08",confidence:"official_source",status:"review_required",needsHolidayCheck:[0,6].includes(new Date(dueDate+"T00:00:00Z").getUTCDay()),dateRule:rule.dueRule,requiredDocuments:rule.requiredDocuments});
       }
     } else if(rule.frequency==="annual"){
-      const dueDate=calendarAddMonths(end,4);
-      items.push({id:rule.id+"_"+end.slice(0,4),countryCode:code,taxType:rule.taxType,title:rule.title,period:start+" → "+end,dueDate,legalReference:rule.legalReference,sourceUrl:rule.sourceUrl,sourceCheckedAt:"2026-12-06",confidence:"official_source",status:"review_required",needsHolidayCheck:[0,6].includes(new Date(dueDate+"T00:00:00Z").getUTCDay()),dateRule:rule.dueRule,requiredDocuments:rule.requiredDocuments});
+      const fixedAnnual=rule.dueRule==="fixed_month_day";
+      const dueDate=fixedAnnual?calendarDate(validYear,rule.dueMonth,rule.dueDay):calendarAddMonths(end,4);
+      const period=fixedAnnual?String(validYear-1):start+" → "+end;
+      items.push({id:rule.id+"_"+(fixedAnnual?period:end.slice(0,4)),countryCode:code,taxType:rule.taxType,title:rule.title,period,dueDate,legalReference:rule.legalReference,sourceUrl:rule.sourceUrl,sourceCheckedAt:"2026-12-08",confidence:"official_source",status:"review_required",needsHolidayCheck:[0,6].includes(new Date(dueDate+"T00:00:00Z").getUTCDay()),dateRule:rule.dueRule,scopeNote:rule.scopeNote||null,requiredDocuments:rule.requiredDocuments});
+    } else if(rule.frequency==="fixed_dates"){
+      for(const fixed of rule.dates||[]){
+        const dueDate=calendarDate(validYear,fixed.month,fixed.day);
+        items.push({id:rule.id+"_"+dueDate,countryCode:code,taxType:rule.taxType,title:rule.title,period:validYear.toString(),dueDate,legalReference:rule.legalReference,sourceUrl:rule.sourceUrl,sourceCheckedAt:"2026-12-08",confidence:"official_source",status:"review_required",needsHolidayCheck:[0,6].includes(new Date(dueDate+"T00:00:00Z").getUTCDay()),dateRule:rule.dueRule,requiredDocuments:rule.requiredDocuments});
+      }
     }
   }
   return {
     ok:true,countryCode:code,year:validYear,version:INTERNATIONAL_TAX_CALENDAR_VERSION,coverageStatus:"partial",
     items:items.sort((a,b)=>a.dueDate.localeCompare(b.dueDate)||a.id.localeCompare(b.id)),
     message:"Référentiel partiel : seules les obligations reliées à une source institutionnelle vérifiée sont proposées. Toutes les échéances sont créées en brouillon à examiner.",
-    disclaimer:"Les dates du Ghana proviennent des pages institutionnelles GRA. Les jours fériés et reports exceptionnels ne sont pas intégrés ; les échéances marquées needsHolidayCheck doivent être confirmées dans le calendrier officiel avant dépôt ou paiement. Aucun dépôt ni paiement n'est exécuté.",
+    disclaimer:"Les dates proviennent des sources institutionnelles ou des textes cités pour GH, GM, LR, NG, SN, BF et TD. Elles restent toutes en review_required. Les pages LRA du Liberia nécessitent une confirmation 2026. Les jours fériés et reports exceptionnels ne sont pas intégrés ; les échéances marquées needsHolidayCheck doivent être confirmées avant dépôt ou paiement. Aucun dépôt ni paiement n'est exécuté.",
   };
 }
 

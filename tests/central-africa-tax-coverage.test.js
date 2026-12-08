@@ -70,6 +70,7 @@ for (const [countryCode, taxCode, rate] of vatCases) {
 for (const [countryCode, taxCode] of [
   ["CM", "CM_VAT_ZERO_EXPORT"],
   ["GA", "GA_VAT_10"],
+  ["GA", "GA_VAT_3_IRON"],
   ["GQ", "GQ_VAT_5"],
   ["CD", "CD_VAT_5"],
   ["CD", "CD_VAT_1"],
@@ -78,6 +79,14 @@ for (const [countryCode, taxCode] of [
   assert.equal(calculateTaxLine({ countryCode, taxCode, baseAmount: 1000, date: "2026-12-08" }).ok, false, countryCode + " : éligibilité non confirmée");
   assert.equal(calculateTaxLine({ countryCode, taxCode, baseAmount: 1000, date: "2026-12-08", eligibilityConfirmed: true }).ok, true, countryCode + " : éligibilité confirmée");
 }
+
+const gabon = getTaxCountryProfile("GA");
+assert.ok(gabon.rules.some(rule => rule.code === "GA_VAT_3_IRON" && rule.validFrom === "2026-07-17" && rule.eligibilityRequired), "GA : taux 3 % conditionnel et daté");
+assert.ok(gabon.legalSources.some(source => source.url.includes("22595-002-2026")), "GA : loi rectificative officielle référencée");
+assert.equal(calculateTaxLine({ countryCode: "GA", taxCode: "GA_VAT_3_IRON", baseAmount: 1000, date: "2026-07-16", eligibilityConfirmed: true }).ok, false, "GA : taux 3 % inactif avant le 17 juillet 2026");
+const gabonThreePercent = calculateTaxLine({ countryCode: "GA", taxCode: "GA_VAT_3_IRON", baseAmount: 1000, date: "2026-07-17", eligibilityConfirmed: true });
+assert.equal(gabonThreePercent.ok, true, "GA : taux 3 % actif à compter du 17 juillet 2026");
+assert.equal(gabonThreePercent.rate, 3);
 
 const chad = getTaxCountryProfile("TD");
 assert.equal(chad.taxScales.find(scale => scale.taxType === "IR").brackets[0].to, 800000);

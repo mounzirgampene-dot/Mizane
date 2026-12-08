@@ -13,7 +13,7 @@
 | CM | Cameroun | TVA | Partiel ; IS et IR affichés à titre informatif, sans calculateur | CGI DGI 2026 ; arrêté MINFI n°000001 du 5 janvier 2026 sur les retenues |
 | GA | Gabon | TVA | Partiel ; IS informatif, minimums et autres modules non calculés | Journal officiel, loi de finances 2026 ; DGI Gabon |
 | TD | Tchad | TVA, IS, IR, retenues | Profil réutilisé de phase 1 ; contrôler les changements LF 2026 et conserver une seule implémentation | CGI DGI Tchad 2026 ; loi de finances 2026 |
-| CG | République du Congo | Aucun | Recherche requise ; aucune règle ni calculateur activé | Ministère des Finances ; loi n°42-2025 du 31 décembre 2025 portant LF 2026 |
+| CG | République du Congo | IS spécialisé (profil en revue) | Taux IS 28 %, taux particuliers 25 % et 33 %, minimum de perception 1 % documentés par l’instruction DGID 2026 ; autres impôts non activés | Loi n°42-2025 du 31 décembre 2025 ; instruction DGID n°0507/MFBPP/DGID/DRC |
 | CF | République centrafricaine | Aucun | Recherche requise ; code consolidé 2026 non obtenu dans une source primaire téléchargeable vérifiable | Ministère des Finances ; portail documentaire DGID |
 | GQ | Guinée équatoriale | TVA | Partiel ; IS et minimum fiscal informatifs, sans calculateur | Ley Tributaria n°1/2024 ; LPGE 2026 ; publications gouvernementales |
 | CD | République démocratique du Congo | TVA | Partiel ; taux réduits conditionnels ; IS et IRPP informatifs, sans calculateur | DGI RDC ; loi de finances rectificative 2026 |
@@ -40,7 +40,7 @@
 ### 2.4 République du Congo — CG
 - Ministère des Finances, annonce officielle de la campagne de vulgarisation de la loi n°42-2025 du 31 décembre 2025 portant loi de finances 2026 : https://finances.gouv.cg/fr/articles/lancement-de-la-campagne-de-vulgarisation-des-nouvelles-dispositions-fiscales-de-la-loi-de
 - Portail documentaire : https://www.finances.gouv.cg/fr/documentation
-- Les textes officiels confirment l'existence de nouvelles dispositions fiscales 2026, mais la consolidation article par article du CGI n'est pas encore intégrée. Le profil reste `research_required`, sans taux ni calculateur activé.
+- La loi n°42-2025 du 31 décembre 2025 et l’instruction officielle DGID n°0507/MFBPP/DGID/DRC relative à l’IS et l’IRPP permettent de vérifier les articles 86 A à 86 D du CGI tome 1. Le taux général IS est de 28 % ; les taux particuliers documentés sont de 25 % pour les sociétés de microfinance et d’enseignement privé organisées en société, 28 % pour les mines/carrières et l’exploitation immobilière, et 33 % pour les personnes morales étrangères visées. L’article 86 C institue un minimum de perception de 1 % sur les produits d’exploitation, financiers et hors activité ordinaire, hors produits soumis à retenue libératoire, avec déclaration provisoire au 15 mars et acomptes au 15 mars, 15 juin, 15 septembre et 15 décembre. Le profil passe en `review_required` avec un calculateur IS spécialisé ; la couverture globale demeure partielle et la TVA, l’IRPP, l’ITS et les retenues restent désactivés. Source officielle : https://finances.gouv.cg/sites/default/files/documents/Instruction%20d%27application%20de%20la%20Loi%20de%20finances%202026.pdf
 
 ### 2.5 République centrafricaine — CF
 - Ministère des Finances, portail documentaire : https://finances.gouv.cf/documentations
@@ -69,7 +69,8 @@ La suite `tests/central-africa-tax-coverage.test.js` vérifie désormais :
 4. le blocage intégral des profils CG et CF ;
 5. le calcul de fumée des taux TVA standard déjà présents dans le moteur ;
 6. le refus des taux réduits lorsque l'éligibilité n'est pas confirmée ;
-7. la présence de la source officielle CGI 2026 pour le Tchad.
+7. la présence de la source officielle CGI 2026 pour le Tchad ;
+8. le profil Congo en revue juridique avec IS spécialisé, taux différenciés, minimum de perception et échéances légales, sans activer les autres impôts.
 
 ## 4. Travaux groupés restant nécessaires avant clôture
 
@@ -82,4 +83,4 @@ La suite `tests/central-africa-tax-coverage.test.js` vérifie désormais :
 
 ## 5. Décision de qualité
 
-La couverture logicielle de la phase 2 est en cours et non achevée. Les profils CG et CF demeurent désactivés. Les profils partiels ne doivent pas être présentés comme une solution fiscale complète. Aucun pays ne reçoit le statut « juridiquement certifié » sur la seule base de ce document.
+La couverture logicielle de la phase 2 est en cours et non achevée. Le profil CF demeure désactivé ; le Congo dispose uniquement d’un module IS partiel en revue juridique. Les profils partiels ne doivent pas être présentés comme une solution fiscale complète. Aucun pays ne reçoit le statut « juridiquement certifié » sur la seule base de ce document.

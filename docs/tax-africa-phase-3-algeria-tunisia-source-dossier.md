@@ -156,3 +156,32 @@ Sources :
 | Tunisie | Contribution sectorielle LF 2026, art. 20 : 4 %, minimum 10 000 TND | Texte JORT traduit et PDF ministériel repérés ; texte arabe et modalités complètes à confronter | Aucun calculateur activé ; règle à spécifier et tester séparément de l'IS |
 
 Aucune de ces extractions ne modifie le moteur fiscal. La prochaine livraison de code ne pourra commencer qu'après la vérification des textes primaires, la définition des catégories d'assujettis et la rédaction des cas de tests.
+
+## 7. Algérie — premier module TVA limité (2026)
+
+La DGI a actualisé sa fiche officielle TVA le 23 février 2026. Elle confirme le taux normal de 19 %, le taux réduit de 9 % et précise que le taux réduit ne s'applique qu'aux produits, biens, travaux, opérations et services énumérés à l'article 23 du Code des taxes sur le chiffre d'affaires. La DGI distingue également les opérations exonérées des opérations taxables et renvoie aux articles 8 à 13 du CTCA ; la loi de finances 2026, article 92, a élargi le champ des exonérations.
+
+### Périmètre effectivement implémenté
+
+| Élément | Traitement MIZANE | Limite explicite |
+|---|---|---|
+| TVA au taux normal | 19 %, calcul disponible | Référentiel en revue juridique ; résultat signalé comme tel |
+| TVA au taux réduit | 9 %, calcul soumis à confirmation explicite d'éligibilité | L'utilisateur doit confirmer l'appartenance exacte de l'opération à l'article 23 ; aucune qualification automatique par produit/service |
+| Exonérations | Non calculées | Articles 8 à 13 et modifications LF 2026 à extraire avant paramétrage |
+| Déductions et prorata | Non automatisés | Pièces, affectation, restrictions et plafonds de l'article 29/30 à modéliser séparément |
+| Déclaration G50 et échéances | Non automatisées | Le calendrier mensuel et les situations particulières doivent être implémentés dans un lot distinct |
+| IBS, IRG, retenues | Désactivés | Les faits fiscaux restent informatifs ; aucune liquidation n'est possible |
+
+Le profil DZ passe de `research_required` à `review_required` pour le seul module `VAT`. Le statut ne signifie pas une certification juridique complète : les résultats portent un avertissement de revue, le taux réduit exige une confirmation explicite, et aucun autre impôt n'est activé. Les règles sont datées du 1er janvier 2026, sous réserve de la validation complète des dispositions transitoires et des textes consolidés.
+
+### Références officielles
+
+- DGI, TVA — fiche actualisée le 23 février 2026 : https://www.mfdgi.gov.dz/fr/professionnels/services-pro/regime-reel/la-taxe-sur-la-valeur-ajoutee
+- DGI, version arabe de la fiche TVA : https://www.mfdgi.gov.dz/professionnels-ar/identifier-regime-fiscal-ar/regime-reel-ar/tva-ar
+- Loi n° 25-17 du 14 décembre 2025 portant loi de finances 2026, Journal officiel n° 88 : https://www.douane.gov.dz/IMG/pdf/loi_de_finance_2026.pdf
+
+### Tests de garde-fous
+
+Les tests couvrent le calcul standard à 19 %, le refus du taux réduit à 9 % sans confirmation, le calcul à 9 % après confirmation, l'avertissement `reviewRequired`, ainsi que le blocage de l'IBS. Ils vérifient aussi que la Tunisie, la Libye et l'Égypte restent non activées.
+
+**Décision :** ce lot ouvre uniquement un calcul de TVA indicatif en Algérie. Il ne produit pas de déclaration officielle et ne constitue pas une certification de conformité fiscale.

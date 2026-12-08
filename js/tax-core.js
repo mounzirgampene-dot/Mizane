@@ -222,7 +222,7 @@ const profiles = {
   {label:"Direcção dos Impostos — législation IRC",url:"https://impostos.b-software.st/index.php/legislacao/leg-tributaria/category/25-irc"},
   {label:"Ministère des Finances — Manuel de TVA",url:"https://impostos.financas.gov.st/phocadownload/Impostos/IVA/MANUAL%20DO%20IVA_completo.pdf"}
  ],rules:[]},
- DZ:{countryCode:"DZ",countryName:"Algérie",currency:"DZD",status:"research_required",authority:"Direction Générale des Impôts (DGI) — Ministère des Finances",rulesVersion:"Loi n° 25-17 du 14 décembre 2025 — Loi de finances 2026 ; contrôle documentaire novembre 2026",rulesEffectiveFrom:"",calculationModules:[],taxFacts:[
+ DZ:{countryCode:"DZ",countryName:"Algérie",currency:"DZD",status:"review_required",authority:"Direction Générale des Impôts (DGI) — Ministère des Finances",rulesVersion:"Loi n° 25-17 du 14 décembre 2025 — Loi de finances 2026 ; contrôle documentaire novembre 2026",rulesEffectiveFrom:"2026-01-01",calculationModules:["VAT"],taxFacts:[
   {taxType:"VAT",label:"Taxe sur la valeur ajoutée (TVA)",value:"19 % taux normal ; 9 % taux réduit",detail:"La DGI confirme le taux normal de 19 % et le taux réduit de 9 %. La loi de finances 2026, article 53, modifie le champ du taux réduit ; les exonérations et l'éligibilité par opération doivent être qualifiées au niveau des articles du CTCA.",legalReference:"Code des taxes sur le chiffre d'affaires, art. 21 et 23 ; Loi n° 25-17 du 14 décembre 2025, art. 53",sourceUrl:"https://www.mfdgi.gov.dz/fr/professionnels/services-pro/regime-reel/la-taxe-sur-la-valeur-ajoutee"},
   {taxType:"IS",label:"Impôt sur les bénéfices des sociétés (IBS)",value:"19 % production ; 23 % BTP/hydraulique/tourisme ; 26 % autres activités",detail:"La DGI publie les taux par secteur et un taux réduit de 10 % pour certains bénéfices réinvestis, sous conditions. Le calcul exige l'affectation exacte des activités, la ventilation du chiffre d'affaires et les conditions de réinvestissement ; aucune règle automatisée n'est activée.",legalReference:"CIDTA, art. 150 et 142 bis ; Loi de finances 2026",sourceUrl:"https://www.mfdgi.gov.dz/fr/professionnels/services-pro/regime-reel/ibs"}
  ],taxScales:[],legalSources:[
@@ -230,7 +230,10 @@ const profiles = {
   {label:"DGI — Impôt sur les bénéfices des sociétés",url:"https://www.mfdgi.gov.dz/fr/professionnels/services-pro/regime-reel/ibs"},
   {label:"Journal officiel / Douanes — Loi de finances 2026, loi n° 25-17",url:"https://www.douane.gov.dz/IMG/pdf/loi_de_finance_2026.pdf"},
   {label:"AAPI — Système fiscal algérien",url:"https://aapi.dz/systeme-fiscal/"}
- ],rules:[]},
+ ],rules:[
+  {code:"DZ_VAT_STANDARD",countryCode:"DZ",taxType:"VAT",rate:19,treatment:"taxable",label:"TVA — taux normal 19 %",validFrom:"2026-01-01",validTo:null,legalReference:"CTCA ; DGI — TVA, taux normal"},
+  {code:"DZ_VAT_REDUCED_9",countryCode:"DZ",taxType:"VAT",rate:9,treatment:"taxable",eligibilityRequired:true,label:"TVA — taux réduit 9 % (opérations de l’article 23)",validFrom:"2026-01-01",validTo:null,legalReference:"CTCA, art. 23 ; DGI — opérations au taux réduit"}
+]},
 
 
  EG:{countryCode:"EG",countryName:"Égypte",currency:"EGP",status:"research_required",authority:"Egyptian Tax Authority (ETA) / Ministry of Finance",rulesVersion:"VAT Law 67/2016, amendments incl. Law 149/2026; Income Tax Law 91/2005 — consolidation 2026",rulesEffectiveFrom:"",calculationModules:[],taxFacts:[

@@ -62,7 +62,7 @@ const existingProfiles = [
   { code: "ET", name: "Éthiopie", zone: "International", currency: "ETB", vatRates: [], locale: "am-ET" },
   { code: "ER", name: "Érythrée", zone: "International", currency: "ERN", vatRates: [], locale: "ti-ER" },
   { code: "SO", name: "Somalie", zone: "International", currency: "SOS", vatRates: [], locale: "so-SO" },
-  { code: "ZA", name: "Afrique du Sud", zone: "International", currency: "ZAR", vatRates: [], locale: "en-ZA" },
+  { code: "ZA", name: "Afrique du Sud", zone: "International", currency: "ZAR", vatRates: [15], locale: "en-ZA" },
   { code: "SD", name: "Soudan", zone: "International", currency: "SDG", vatRates: [], locale: "ar-SD" },
   { code: "SS", name: "Soudan du Sud", zone: "International", currency: "SSP", vatRates: [], locale: "en-SS" },
   { code: "ST", name: "São Tomé-et-Príncipe", zone: "International", currency: "STN", vatRates: [], locale: "pt-ST" },

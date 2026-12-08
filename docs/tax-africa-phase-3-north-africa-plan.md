@@ -78,3 +78,23 @@ Le statut global d’un pays ne doit jamais masquer la couverture partielle d’
 ## 6. Hors périmètre de cette fondation
 
 Aucune migration Supabase, modification des données de production, déclaration fiscale réelle, transmission administrative ou paiement n’est autorisé par ce lot de cadrage.
+
+## 7. Registre initial des sources identifiées (consultation du 8 décembre 2026)
+
+Les liens ci-dessous constituent un point de départ documentaire. Leur présence ne signifie pas que toutes les dispositions sont consolidées, ni qu'un calculateur est validé.
+
+| Pays | Source primaire ou institutionnelle identifiée | État et suites |
+|---|---|---|
+| Maroc | Ministère de l’Économie et des Finances / DGI — [Code général des impôts, édition 2026](https://www.finances.gov.ma/Publication/dgi/2025/CGI-2026-FR.pdf) | Source officielle centrale disponible. Lire les articles et leurs notes de modification, rapprocher avec la loi de finances 2026 et vérifier les textes arabes authentiques lorsque nécessaire. |
+| Algérie | Direction Générale des Impôts — [IRG, traitements et salaires](https://mfdgi.gov.dz/fr/particuliers/irg-traitements-et-salaires) ; [TVA](https://www.mfdgi.gov.dz/fr/professionnels/services-pro/regime-reel/la-taxe-sur-la-valeur-ajoutee) | Pages institutionnelles utiles pour cadrer le prélèvement salarial et la TVA. Retrouver le CIDTA et les lois de finances officielles consolidés avant tout moteur. |
+| Tunisie | Ministère des Finances — [Fiscalité : services et régimes](https://www.finances.gov.tn/fr/fiscalite-service) ; [cadre réglementaire](https://www.finances.gov.tn/fr/cadre-reglementaire-6) | Pages officielles identifiant les codes IRPP/IS, TVA, droits et procédures. Les taux affichés doivent être recoupés avec les lois de finances et le JORT applicables à la période. |
+| Libye | Ministère des Finances — [Législation](https://www.mof.gov.ly/legislation/) ; Banque centrale de Libye — [Loi n° 7 de 2010 sur l’impôt sur le revenu](https://cbl.gov.ly/law/القانون-7-لسنة-2010،-بشأن-ضرائب-الدخل/) | Textes accessibles, mais la loi n° 7/2010 a fait l’objet de modifications, dont une modification de 2025. Reconstituer la version consolidée et les règlements exécutifs avant tout calculateur. |
+| Égypte | Egyptian Tax Authority — [Income Tax Laws](https://www.eta.gov.eg/en/content/income-tax-laws) | La page officielle répertorie la loi n° 91/2005. Compléter avec les textes officiels TVA, procédures fiscales, amendements et décisions d’application. |
+
+### Références documentaires complémentaires à ne pas traiter comme textes officiels consolidés
+- Algérie : le CIDTA 2026 circule également dans des dépôts professionnels ; la copie doit être confrontée à la version publiée par la DGI et au Journal officiel avant intégration.
+- Libye : les bases juridiques peuvent aider à identifier les amendements et relations entre textes, mais elles ne remplacent pas le Journal officiel et les publications de l’administration compétente.
+- Égypte : les résumés internationaux sont des outils de repérage seulement ; seuls les textes et publications ETA/gouvernementaux peuvent fonder les règles de calcul.
+
+### Décision d’activation à ce stade
+Aucun taux, seuil, échéance ou calculateur nord-africain n’est ajouté au moteur par ce registre. Le Maroc passe en audit de concordance ; Algérie, Tunisie et Égypte passent en collecte structurée des textes ; la Libye reste en revue de consolidation des amendements.

@@ -70,7 +70,7 @@ assert.deepEqual(getActiveTaxRules("TZ","VAT","2026-12-08"),[]);
 const newSouthernAfricanProfiles={
  ZW:{currency:"ZWG",name:"Zimbabwe",vat:"15,5 % depuis le 1er janvier 2026",is:"25 % ; AIDS Levy additionnelle de 3 % sur l'impôt calculé"},
  LS:{currency:"LSL",name:"Lesotho",vat:"15 % taux général et télécommunications ; 10 % électricité ; 0 % exportations et produits de base",is:"25 % autres sociétés ; 10 % activités manufacturières éligibles et agriculture commerciale"},
- SZ:{currency:"SZL",name:"Eswatini",vat:"15 % ; exportations directes éligibles à 0 %",is:"25 % pour les déclarations 2026 selon l'avis ERS ; page de taux ERS encore affichée à 27,5 %"}
+ SZ:{currency:"SZL",name:"Eswatini",vat:"15 % ; exportations directes éligibles à 0 %",is:"25 % des bénéfices imposables des sociétés"}
 };
 for(const [code,spec] of Object.entries(newSouthernAfricanProfiles)){
  const p=getTaxCountryProfile(code);
@@ -92,7 +92,7 @@ for(const [code,spec] of Object.entries(newSouthernAfricanProfiles)){
 }
 assert.match(getTaxCountryProfile("ZW").taxFacts.find(x=>x.taxType==="PAYROLL").value,/40 %/);
 assert.match(getTaxCountryProfile("LS").taxFacts.find(x=>x.taxType==="PAYROLL").value,/1 020/);
-assert.match(getTaxCountryProfile("SZ").taxFacts.find(x=>x.taxType==="IS").detail,/divergence/);
+assert.match(getTaxCountryProfile("SZ").taxFacts.find(x=>x.taxType==="IS").detail,/27,5 %.*publication ancienne/);
 
 assert.match(getTaxCountryProfile("UG").taxFacts.find(x=>x.label.includes("seuil d'immatriculation")).value,/300 000 000 UGX/);
 assert.match(getTaxCountryProfile("UG").taxFacts.find(x=>x.label.includes("PAYE")).value,/335 000 UGX/);
@@ -526,3 +526,35 @@ assert.equal(getTaxCountryProfile("ER").taxFacts.find(x=>x.taxType==="SALES_TAX"
 assert.match(getTaxCountryProfile("ER").taxFacts.find(x=>x.taxType==="SALES_TAX").legalReference,/64\/1994.*117\/2001/);
 assert.equal(getTaxCountryProfile("SO").taxFacts.find(x=>x.taxType==="SALES_TAX").taxType,"SALES_TAX");
 assert.match(getTaxCountryProfile("SO").taxFacts.find(x=>x.taxType==="SALES_TAX").detail,/non d’une TVA générale/);
+
+
+// Phase 5 — lot 5.2 : seuils TVA Lesotho/Eswatini et résolution CIT Eswatini.
+const lsProfile=getTaxCountryProfile("LS");
+const lsThreshold=lsProfile.taxFacts.find(x=>x.label==="VAT — seuil d'immatriculation obligatoire");
+assert.ok(lsThreshold);
+assert.match(lsThreshold.value,/M 2 000 000/);
+assert.match(lsThreshold.legalReference,/Legal Notice No\. 69 of 2025/);
+assert.match(lsThreshold.detail,/M850 000.*pas alignées/);
+assert.equal(lsProfile.status,"research_required");
+assert.deepEqual(lsProfile.calculationModules,[]);
+assert.deepEqual(lsProfile.rules,[]);
+assert.deepEqual(getActiveTaxRules("LS","VAT","2026-12-08"),[]);
+assert.equal(calculateTaxLine({countryCode:"LS",taxCode:"LS_VAT_STANDARD",baseAmount:100,date:"2026-12-08"}).ok,false);
+assert.deepEqual(getCountry("LS").vatRates,[]);
+
+const szProfile=getTaxCountryProfile("SZ");
+const szThreshold=szProfile.taxFacts.find(x=>x.label==="VAT — seuil d'immatriculation");
+assert.ok(szThreshold);
+assert.match(szThreshold.value,/E 900 000/);
+assert.match(szThreshold.legalReference,/ERS — Registration/);
+const szCIT=szProfile.taxFacts.find(x=>x.taxType==="IS");
+assert.match(szCIT.value,/25 %/);
+assert.match(szCIT.legalReference,/Act No\. 20 of 2023.*§39/);
+assert.match(szCIT.detail,/27,5 %.*publication ancienne/);
+assert.equal(szProfile.status,"research_required");
+assert.deepEqual(szProfile.calculationModules,[]);
+assert.deepEqual(szProfile.rules,[]);
+assert.deepEqual(getActiveTaxRules("SZ","VAT","2026-12-08"),[]);
+assert.deepEqual(getActiveTaxRules("SZ","IS","2026-12-08"),[]);
+assert.equal(calculateTaxLine({countryCode:"SZ",taxCode:"SZ_VAT_STANDARD",baseAmount:100,date:"2026-12-08"}).ok,false);
+assert.deepEqual(getCountry("SZ").vatRates,[]);

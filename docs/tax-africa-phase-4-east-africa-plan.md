@@ -75,3 +75,18 @@ La première livraison de phase 4 doit réunir :
 - les tests de blocage pour tous les modules non activés.
 
 **Objectif :** obtenir une couverture régionale homogène, versionnée et testée, tout en gardant la possibilité de faire progresser séparément les pays dont les sources officielles sont plus difficiles à consolider.
+
+
+## 6. État d'avancement après le lot 4.1 (8 décembre 2026)
+
+Le lot 4.1 est fusionné dans la branche principale par la PR n° 208. Il active une couverture TVA limitée pour :
+
+- Kenya : 16 % standard, 8 % sur les seuls carburants légalement énumérés, et zéro-taux sous confirmation.
+- Rwanda : 18 % standard et zéro-taux sous confirmation.
+- Ouganda : 18 % standard et zéro-taux sous confirmation.
+
+Les trois profils sont en `review_required` et les calculs portent un avertissement. Les profils Tanzanie, Burundi, Djibouti, Éthiopie, Érythrée et Somalie restent bloqués. La veille éthiopienne intègre les règlements 596/2026 et 597/2026 publiés en décembre 2026.
+
+Les tests complets de la PR 208 ont réussi. Le premier déploiement de la fusion sur GitHub Pages a rencontré un conflit de métadonnées d'artefacts lors de la tentative de reprise ; les règles ne doivent être considérées comme publiées qu'après succès d'un nouveau déploiement principal.
+
+**Lot suivant :** audit consolidé Tanzanie continentale/Zanzibar et Burundi 2026/2027, sans activation automatique tant que les textes et les catégories ne sont pas rapprochés.

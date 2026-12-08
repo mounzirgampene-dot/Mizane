@@ -15,13 +15,13 @@ Les dix juridictions sont déjà présentes dans le référentiel fiscal et dans
 | Pays | Devise | TVA/impôt indirect documenté | Statut de la preuve et réserve principale |
 |---|---|---|---|
 | Afrique du Sud (ZA) | ZAR | TVA 15 % ; IS 27 % | SARS confirme 15 % et le retrait des hausses envisagées ; seuil obligatoire d’immatriculation relevé à 2,3 millions ZAR au 1er avril 2026, seuil volontaire publié à 120 000 ZAR ; taux et régimes particuliers à contrôler séparément. |
-| Angola (AO) | AOA | IVA 14 % ; Imposto Industrial 25 % | Portail officiel AGT/Portal do Contribuinte ; règles de Cabinda, secteurs, retenues et OGE 2026 à consolider. |
+| Angola (AO) | AOA | IVA 14 % général ; 7 % régime simplifié/hôtellerie éligible ; 5 % produits listés ; 1 % régime spécial Cabinda | Lei n.º 14/23, article 19, distingue les taux et les catégories. Les conditions, annexes, seuils et règles de retenue restent à consolider ; aucun calcul n’est activé. |
 | Botswana (BW) | BWP | VAT 14 % depuis le 1er juillet 2026 | Value Added Tax Act 2026, Act No. 15 of 2026, §7(2), et S.I. No. 95 of 2026. La page TVA BURS qui affiche encore 12 % est obsolète par rapport à la loi nouvelle. |
 | Eswatini (SZ) | SZL | VAT 15 % ; seuil obligatoire E900 000 | ERS confirme 15 % et le seuil d’immatriculation E900 000. Le taux CIT de 25 % est confirmé par l’Income Tax (Amendment) Act 2023, §39 et l’avis ERS 2026 ; l’ancienne page à 27,5 % est obsolète. |
 | Lesotho (LS) | LSL | VAT 15 % en règle générale ; seuil obligatoire M2 000 000 | Legal Notice No. 69 of 2025 fixe le seuil à M2 000 000 ; le guide RSL VAT 101 de septembre 2026 le confirme. Les anciennes pages RSL à M850 000 sont obsolètes. Les catégories de taux particuliers restent à qualifier. |
-| Malawi (MW) | MWK | VAT 17,5 % depuis le 31 décembre 2025 | VAT (Amendment) (No. 2) Act 2025, Act No. 37, modifiant l'article 9 ; les listes et régimes connexes restent à consolider. |
-| Mozambique (MZ) | MZN | IVA 16 % ; 5 % pour certaines opérations selon les sources institutionnelles régionales | Lei n.º 22/2022 identifiée dans le catalogue AT ; les annexes consolidées et les catégories à 5 % doivent être vérifiées dans les textes officiels. |
-| Namibie (NA) | NAD | VAT 15 % | NamRA confirme 15 % et seuil obligatoire publié de 500 000 NAD ; projet de baisse IS à 28 % en 2026/27 non certifié comme promulgué. |
+| Malawi (MW) | MWK | VAT 17,5 % à compter du 30 décembre 2025 selon l’avis MRA | VAT (Amendment) (No. 2) Act 2025, Act No. 37, modifiant l’article 9 ; l’avis officiel MRA fixe les nouvelles mesures au 30 décembre 2025. Le seuil actuel d’immatriculation doit être confirmé séparément. |
+| Mozambique (MZ) | MZN | IVA 16 % général ; 5 % limité aux services privés expressément visés | Lei n.º 22/2022, articles 17 et 17-A, fixe 16 % et limite le taux de 5 % aux services médicaux/enseignement/formation privés et leçons particulières répondant aux conditions. Lei n.º 10/2025 modifie le traitement de l’économie numérique ; réglementation et mise en œuvre à vérifier. |
+| Namibie (NA) | NAD | VAT 15 % ; seuil obligatoire N$500 000 et inscription volontaire possible au-delà de N$200 000 | NamRA confirme les seuils et conditions d’inscription volontaire (établissement fixe, comptabilité et déclarations fiables). Le projet de baisse IS à 28 % en 2026/27 n’est pas certifié comme promulgué. |
 | Zambie (ZM) | ZMW | VAT 16 % ; seuil obligatoire K800 000/an | ZRA confirme 16 % et publie dans son VAT Guide 2025 un seuil obligatoire de K800 000 et un seuil volontaire de K400 000 sous conditions ; les montants restent documentaires, faute de confirmation d’un texte 2026 plus récent. |
 | Zimbabwe (ZW) | ZWG | VAT 15,5 % depuis le 1er janvier 2026 ; seuil obligatoire US$25 000 ou ZiG équivalent/12 mois | ZIMRA publie le seuil de US$25 000 ou équivalent ZiG sur 12 mois ; les catégories de déclaration restent distinctes du seuil d’immatriculation et le time-of-supply doit être respecté. |
 
@@ -45,10 +45,11 @@ Sources :
 
 ### 4.2 Angola
 
-Le Portal do Contribuinte, administré par le ministère des Finances/AGT, publie un taux IVA de 14 % et mentionne un traitement particulier de 2 % pour certaines opérations à Cabinda. La Circular AGT n.º 01/2026 commente les mesures de l'OGE 2026. Le taux de 2 % à Cabinda ne doit pas être généralisé à l'ensemble du pays ni être activé sans délimitation de l'opération et du territoire.
+Le Portal do Contribuinte, administré par le ministère des Finances/AGT, confirme le taux IVA général de 14 %. L'article 19 de la Lei n.º 14/23 du 28 décembre 2023 distingue aussi le régime simplifié à 7 %, les services d'hôtellerie et de restauration éligibles à 7 %, les biens alimentaires et intrants agricoles expressément listés à 5 %, et le régime spécial de Cabinda à 1 % avec exceptions. Le taux de 2 % encore affiché par le portail fiscal historique pour certaines opérations de Cabinda ne doit donc pas être généralisé : les catégories et dates doivent être rapprochées de la loi 14/23 et des mesures OGE 2026. Aucun calculateur n'est activé.
 
 Sources :
 - Portal do Contribuinte — Imposto sobre o Valor Acrescentado : https://portaldocontribuinte.minfin.gov.ao/impostos-e-taxas/imposto-sobre-valor-acrescentado
+- Lei n.º 14/23, Código do IVA, artigo 19.º : https://lex.ao/docs/assembleia-nacional/2023/lei-n-o-14-23-de-28-de-dezembro/
 - AGT — Circular n.º 01 GACV/GJ/AGT/2026 : https://www.ucm.minfin.gov.ao/cs/groups/public/documents/document/aw41/mzux/~edisp/minfin5351435.pdf
 - Administração Geral Tributária : https://agt.minfin.gov.ao/
 
@@ -84,29 +85,33 @@ Sources :
 
 ### 4.6 Malawi
 
-La modification de l'article 9 du VAT Act remplace 16,5 par 17,5 dans la loi. La loi modificative porte le numéro 37 de 2025 et a été publiée le 30 décembre 2025. La MRA confirme une prise d'effet au 31 décembre 2025. Les taux CIT, PAYE et Minimum Alternative Tax demeurent des faits documentaires séparés ; aucun calcul de paie ou d'impôt sur le bénéfice n'est activé.
+La modification de l'article 9 du VAT Act remplace 16,5 par 17,5 dans la loi. La loi modificative porte le numéro 37 de 2025 et a été publiée le 30 décembre 2025. L'avis officiel MRA relatif aux nouvelles mesures du budget révisé fixe leur prise d'effet au 30 décembre 2025 et confirme l'augmentation de TVA à 17,5 %. Les barèmes CIT, PAYE et Minimum Alternative Tax demeurent des faits documentaires séparés ; le seuil d'immatriculation TVA de 10 millions MWK dans la version historique de l'article 11 et les montants de 25 millions cités dans une stratégie fiscale antérieure sont contradictoires : aucun seuil n'est retenu sans ordre ministériel ou avis MRA actuel. Aucun calcul de paie ou d'impôt sur le bénéfice n'est activé.
 
 Sources :
 - Malawi — VAT (Amendment) (No. 2) Act, 2025, Act No. 37 : https://www.mra.mw/admin/storage/download_files/1767960417_Value%20Adde%20Tax%20%28Amendment%29%20%28NO.%202%29%20ACT.pdf
-- MRA — New Tax Measures : https://www.mra.mw/admin/storage/download_files/1767952247_NEW%20TAX%20MEASURES...pdf
+- MRA — Public Notice, New Tax Measures effective 30 December 2025 : https://www.mra.mw/admin/storage/download_files/1767182853_NEW%20TAX%20MEASURES.pdf
+- Parliament of Malawi — VAT Amendment (No. 2) Act 2025, Act No. 37 : https://elibrary.rat.gov.mw/items/8f8e90c1-9ce8-4d21-ae77-04eea5b28643/full
 - Parliament of Malawi — legislative library : https://elibrary.rat.gov.mw/
 
 ### 4.7 Mozambique
 
-Le catalogue législatif de l'Autoridade Tributária répertorie la Lei n.º 22/2022 portant Código do IVA. Le taux standard de 16 % et les catégories à 5 % sont mentionnés dans les sources régionales et professionnelles, mais la table complète des opérations et les changements intervenus en 2026 doivent être rapprochés du texte consolidé et des annexes officielles avant toute activation.
+La Lei n.º 22/2022 publiée au Boletim da República du 28 décembre 2022 fixe le taux général de 16 % à l'article 17 et ajoute à l'article 17-A un taux de 5 % strictement limité aux services médicaux et sanitaires des établissements privés, à l'enseignement et à la formation professionnelle des établissements privés reconnus et aux leçons particulières définies par la loi. Les exonérations et le taux zéro restent distincts. Le rapport officiel BdPESOE 2025 indique que la Lei n.º 10/2025 du 29 décembre 2025 modifie le CIVA pour inclure notamment les plateformes de réservation touristique en ligne et les opérations de vente en ligne ; la réglementation complémentaire annoncée dans un délai de 180 jours doit être vérifiée. Aucun calculateur n'est activé.
 
 Sources :
 - Autoridade Tributária — legislação fiscal : https://www.at.gov.mz/legislacao/aduaneira
+- Boletim da República — Lei n.º 22/2022, articles 17 and 17-A : https://www.mef.gov.mz/index.php/publicacoes/legislacao-dngrh/1824-alteracao-civa-2023/file
+- MEF — BdPESOE 2025, Lei n.º 10/2025 and digital economy VAT changes : https://www.mef.gov.mz/index.php/publicacoes/politicas/bdpesoe/bdpesoe-2025/2484-bdpesoe-anual-2025-final/file
 - Autoridade Tributária — portail : https://www.at.gov.mz/
 - SADC Investment Portal — Mozambique : https://invest.sadc.int/how-invest/mozambique
 - PwC — Mozambique tax summaries : https://taxsummaries.pwc.com/mozambique
 
 ### 4.8 Namibie
 
-NamRA confirme une TVA standard de 15 % et une immatriculation obligatoire au-delà de 500 000 NAD de chiffre d'affaires taxable annuel. La réduction IS à 28 % pour 2026/27 avait été annoncée dans le budget, mais sa promulgation et sa date d'effet ne sont pas établies par les pièces consultées ; le taux documentaire non-minier demeure donc 30 %.
+NamRA confirme une TVA standard de 15 %, une immatriculation obligatoire lorsque les fournitures taxables dépassent ou devraient dépasser N$500 000 sur 12 mois, et une inscription volontaire possible au-delà de N$200 000 sous réserve d'un établissement fixe, d'une comptabilité régulière et de déclarations fiables. La réduction IS à 28 % pour 2026/27 avait été annoncée dans le budget, mais sa promulgation et sa date d'effet ne sont pas établies par les pièces consultées ; le taux documentaire non-minier demeure donc 30 %.
 
 Sources :
-- NamRA — ITAS Taxes : https://itas.namra.org.na/
+- NamRA — ITAS Taxes : https://itas.namra.org.na/taxes
+- NamRA — VAT brochure, threshold N$500 000 / voluntary N$200 000 : https://itas.namra.org.na/assets/documents/other-forms/Value_Added_Tax_Brochure.pdf
 - NamRA — General Tax Information : https://www.namra.org.na/documents/cms/uploaded/information-brochure--general-tax-information--66d64f0d7f.pdf
 - Namibia — Value-Added Tax Act 10 of 2000 : https://namiblii.org/en/akn/na/act/2000/10/eng%402024-10-01
 - Namibia — Budget Statement 2025/26 : https://d4f7y6nbupj5z.cloudfront.net/wp-content/uploads/2025/03/Republic-of-Namibia-2025-26-Budget-Statement_250327_145903.pdf

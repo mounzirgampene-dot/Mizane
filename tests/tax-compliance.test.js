@@ -92,14 +92,15 @@ assert.equal(gmCalendar.ok,true);
 assert.equal(gmCalendar.coverageStatus,"partial");
 assert.equal(gmCalendar.items.length,54);
 assert.equal(gmCalendar.items.find(x=>x.id==="GM_PAYE_MONTHLY_2026-01").dueDate,"2026-02-15");
-assert.equal(gmCalendar.items.find(x=>x.id==="GM_CIT_ANNUAL_2026").dueDate,"2026-03-31");
+assert.equal(gmCalendar.items.find(x=>x.id==="GM_CIT_ANNUAL_2025").dueDate,"2026-03-31");
+assert.equal(gmCalendar.items.find(x=>x.id==="GM_CIT_ANNUAL_2025").period,"2025");
 assert.equal(gmCalendar.items.find(x=>x.id==="GM_QUARTERLY_TAX_2026-Q1").dueDate,"2026-04-15");
 
 const lrCalendar=buildInternationalTaxCalendar({countryCode:"LR",year:2026});
 assert.equal(lrCalendar.items.length,38);
 assert.equal(lrCalendar.items.find(x=>x.id==="LR_WHT_MONTHLY_2026-01").dueDate,"2026-02-10");
 assert.equal(lrCalendar.items.find(x=>x.id==="LR_GST_MONTHLY_2026-01").dueDate,"2026-02-21");
-assert.equal(lrCalendar.items.find(x=>x.id==="LR_CIT_ANNUAL_2026").dueDate,"2026-03-31");
+assert.equal(lrCalendar.items.find(x=>x.id==="LR_CIT_ANNUAL_2025").dueDate,"2026-03-31");
 
 const ngCalendar=buildInternationalTaxCalendar({countryCode:"NG",year:2026});
 assert.equal(ngCalendar.items.length,24);
@@ -110,7 +111,7 @@ const snCalendar=buildInternationalTaxCalendar({countryCode:"SN",year:2026});
 assert.equal(snCalendar.items.length,28);
 assert.equal(snCalendar.items.find(x=>x.id==="SN_VAT_MONTHLY_2026-01").dueDate,"2026-02-15");
 assert.equal(snCalendar.items.find(x=>x.id==="SN_IS_ADVANCE_1_2026").dueDate,"2026-02-15");
-assert.equal(snCalendar.items.find(x=>x.id==="SN_IS_ANNUAL_DECLARATION_2026").dueDate,"2026-04-30");
+assert.equal(snCalendar.items.find(x=>x.id==="SN_IS_ANNUAL_DECLARATION_2025").dueDate,"2026-04-30");
 assert.equal(snCalendar.items.find(x=>x.id==="SN_IS_BALANCE_2026").dueDate,"2026-06-15");
 
 const bfCalendar=buildInternationalTaxCalendar({countryCode:"BF",year:2026});

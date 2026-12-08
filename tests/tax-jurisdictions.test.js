@@ -576,3 +576,48 @@ assert.match(getTaxCountryProfile("ZM").taxFacts.find(x=>x.label.includes("seuil
 assert.match(getTaxCountryProfile("ZM").taxFacts.find(x=>x.label.includes("seuil")).legalReference,/VAT Guide.*Part 2\.0/);
 assert.match(getTaxCountryProfile("ZW").taxFacts.find(x=>x.label.includes("seuil")).value,/US\$ 25 000.*12 mois/);
 assert.match(getTaxCountryProfile("ZW").taxFacts.find(x=>x.label.includes("seuil")).detail,/catégories de déclaration.*distincts/);
+
+
+// Phase 5 — lot 5.2 : consolidation des taux et références Angola, Malawi, Mozambique, Namibie.
+const aoProfile=getTaxCountryProfile("AO");
+const aoSpecial=aoProfile.taxFacts.find(x=>x.label==="IVA — taux spéciaux et régime simplifié");
+assert.ok(aoSpecial);
+assert.match(aoSpecial.value,/7 %.*5 %.*1 %/);
+assert.match(aoSpecial.legalReference,/Lei n\.º 14\/23.*artigo 19/);
+assert.equal(aoProfile.status,"research_required");
+assert.deepEqual(aoProfile.calculationModules,[]);
+assert.deepEqual(aoProfile.rules,[]);
+assert.deepEqual(getActiveTaxRules("AO","VAT","2026-12-08"),[]);
+assert.equal(calculateTaxLine({countryCode:"AO",taxCode:"AO_VAT_STANDARD",baseAmount:100,date:"2026-12-08"}).ok,false);
+
+const mwProfile=getTaxCountryProfile("MW");
+assert.match(mwProfile.taxFacts.find(x=>x.taxType==="VAT").detail,/30 décembre 2025/);
+assert.match(mwProfile.taxFacts.find(x=>x.taxType==="VAT").sourceUrl,/1767182853_NEW/);
+assert.equal(mwProfile.status,"research_required");
+assert.deepEqual(mwProfile.calculationModules,[]);
+assert.deepEqual(mwProfile.rules,[]);
+assert.deepEqual(getActiveTaxRules("MW","VAT","2026-12-08"),[]);
+assert.equal(calculateTaxLine({countryCode:"MW",taxCode:"MW_VAT_STANDARD",baseAmount:100,date:"2026-12-08"}).ok,false);
+
+const mzProfile=getTaxCountryProfile("MZ");
+const mzVat=mzProfile.taxFacts.find(x=>x.taxType==="VAT");
+assert.match(mzVat.detail,/article 17-A.*5 % strictement limité/);
+assert.match(mzVat.legalReference,/Lei n\.º 22\/2022/);
+const mzDigitalFact=mzProfile.taxFacts.find(x=>x.label.includes("économie numérique"));
+assert.ok(mzDigitalFact);
+assert.match(mzDigitalFact.legalReference,/Lei n\.º 10\/2025/);
+assert.equal(mzProfile.status,"research_required");
+assert.deepEqual(mzProfile.calculationModules,[]);
+assert.deepEqual(mzProfile.rules,[]);
+assert.deepEqual(getActiveTaxRules("MZ","VAT","2026-12-08"),[]);
+assert.equal(calculateTaxLine({countryCode:"MZ",taxCode:"MZ_VAT_STANDARD",baseAmount:100,date:"2026-12-08"}).ok,false);
+
+const naProfile=getTaxCountryProfile("NA");
+const naVat=naProfile.taxFacts.find(x=>x.taxType==="VAT");
+assert.match(naVat.detail,/N\$500 000.*N\$200 000/);
+assert.match(naVat.sourceUrl,/itas\.namra\.org\.na/);
+assert.equal(naProfile.status,"research_required");
+assert.deepEqual(naProfile.calculationModules,[]);
+assert.deepEqual(naProfile.rules,[]);
+assert.deepEqual(getActiveTaxRules("NA","VAT","2026-12-08"),[]);
+assert.equal(calculateTaxLine({countryCode:"NA",taxCode:"NA_VAT_STANDARD",baseAmount:100,date:"2026-12-08"}).ok,false);

@@ -189,7 +189,7 @@ assert.equal(calculateTaxLine({countryCode:"TD",taxCode:"TD_VAT_REDUCED_INVOICED
 assert.equal(getTaxCountryProfile("CM").calculationModules.includes("IS"),false);
 assert.equal(getTaxCountryProfile("GA").calculationModules.includes("IS"),false);
 assert.equal(getTaxCountryProfile("TD").calculationModules.includes("IS"),true);
-assert.equal(getTaxCountryProfile("CG").status,"research_required");
+assert.equal(getTaxCountryProfile("CG").status,"review_required");
 assert.equal(getTaxCountryProfile("GA").taxFacts.find(x=>x.label.includes("Minimum forfaitaire")).value,"IMF : 1 % du CA fiscal HT ; MP : 1 000 000 FCFA");
 assert.equal(calculateTaxLine({countryCode:"CD",taxCode:"CD_VAT_16",baseAmount:1000,date:"2026-01-01"}).taxAmount,160);
 assert.equal(calculateTaxLine({countryCode:"CD",taxCode:"CD_VAT_5",baseAmount:1000,date:"2026-01-01"}).ok,false);

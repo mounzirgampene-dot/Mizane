@@ -329,12 +329,12 @@ export function buildInternationalTaxCalendar({countryCode,year,fiscalStart,fisc
         const dueDay=({day_10_following_month:10,day_15_following_month:15,day_21_following_month:21})[rule.dueRule];
         const dueDate=dueDay?calendarDate(fy,fm,dueDay):calendarLastWeekday(fy,fm);
         const weekend=[0,6].includes(new Date(dueDate+"T00:00:00Z").getUTCDay());
-        items.push({id:rule.id+"_"+period,countryCode:code,taxType:rule.taxType,title:rule.title,period,dueDate,legalReference:rule.legalReference,sourceUrl:rule.sourceUrl,sourceCheckedAt:"2026-12-08",confidence:"official_source",status:"review_required",needsHolidayCheck:weekend||rule.dueRule==="last_working_day_following_month",dateRule:rule.dueRule,requiredDocuments:rule.requiredDocuments});
+        items.push({id:rule.id+"_"+period,countryCode:code,taxType:rule.taxType,title:rule.title,period,dueDate,legalReference:rule.legalReference,sourceUrl:rule.sourceUrl,sourceCheckedAt:"2026-12-08",confidence:"official_source",status:"review_required",needsHolidayCheck:weekend||rule.dueRule==="last_working_day_following_month",dateRule:rule.dueRule,scopeNote:rule.scopeNote||null,requiredDocuments:rule.requiredDocuments});
       }
     } else if(rule.frequency==="quarterly"){
       for(let quarter=1;quarter<=4;quarter++){
         const month=quarter*3,period=validYear+"-Q"+quarter,quarterEnd=calendarDate(validYear,month,calendarLastDay(validYear,month)),nextMonth=calendarAddMonths(calendarDate(validYear,month,1),1),[nextYear,nextMonthNumber]=nextMonth.slice(0,7).split("-").map(Number),dueDate=rule.dueRule==="day_15_after_quarter_end"?calendarDate(nextYear,nextMonthNumber,15):quarterEnd;
-        items.push({id:rule.id+"_"+period,countryCode:code,taxType:rule.taxType,title:rule.title,period,dueDate,legalReference:rule.legalReference,sourceUrl:rule.sourceUrl,sourceCheckedAt:"2026-12-06",confidence:"official_source",status:"review_required",needsHolidayCheck:[0,6].includes(new Date(dueDate+"T00:00:00Z").getUTCDay()),dateRule:rule.dueRule,requiredDocuments:rule.requiredDocuments});
+        items.push({id:rule.id+"_"+period,countryCode:code,taxType:rule.taxType,title:rule.title,period,dueDate,legalReference:rule.legalReference,sourceUrl:rule.sourceUrl,sourceCheckedAt:"2026-12-08",confidence:"official_source",status:"review_required",needsHolidayCheck:[0,6].includes(new Date(dueDate+"T00:00:00Z").getUTCDay()),dateRule:rule.dueRule,requiredDocuments:rule.requiredDocuments});
       }
     } else if(rule.frequency==="annual"){
       const dueDate=rule.dueRule==="fixed_month_day"?calendarDate(validYear,rule.dueMonth,rule.dueDay):calendarAddMonths(end,4);

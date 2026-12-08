@@ -169,13 +169,13 @@ function bind(){
 document.querySelectorAll("[data-tax-section]").forEach(b=>b.addEventListener("click",()=>{const target=document.getElementById("tax-section-"+b.dataset.taxSection);if(target)target.scrollIntoView({behavior:"smooth",block:"start"});}));
  document.getElementById("tax-country-search")?.addEventListener("change",e=>{const value=String(e.target.value||"").trim();const match=value.match(/\(([A-Z]{2})\)$/);const country=match&&COUNTRIES.find(item=>item.code===match[1]);if(!country){toast("Choisissez un pays dans les suggestions.");e.target.value=taxCountryLabel(store.settings.taxCountry||"MA");return;}store.settings.taxCountry=country.code;tab="overview";saveNow();viewTax();});
 
- const xof=n=>new Intl.NumberFormat("fr-FR",{style:"currency",currency:"XOF",maximumFractionDigits:0}).format(Number(n||0));
+ const xof=(n,currency="XOF")=>new Intl.NumberFormat("fr-FR",{style:"currency",currency,maximumFractionDigits:0}).format(Number(n||0));
  document.getElementById("regional-is-form")?.addEventListener("submit",e=>{
   e.preventDefault();const code=String(store.settings.taxCountry||"").toUpperCase();
   const r=calculateRegionalIS({countryCode:code,fiscalProfit:Number(document.getElementById("regional-is-profit").value),additions:Number(document.getElementById("regional-is-add").value),deductions:Number(document.getElementById("regional-is-ded").value),turnover:Number(document.getElementById("regional-is-turnover").value),industry:document.getElementById("regional-is-industry")?.value||"general",sector:document.getElementById("regional-is-sector")?.value||"standard"});
   const out=document.getElementById("regional-is-result");if(!r.ok){out.innerHTML='<p class="error">'+esc(r.errors.join(" "))+'</p>';return;}
   ws().lastCalculations[code+"_IS"]=r;saveNow();
-  out.innerHTML='<h3>IS : '+xof(r.corporateTax)+'</h3><p>Taux : '+r.rate+' % · Minimum indicatif : '+xof(r.minimumTax)+' · Montant estimé : <strong>'+xof(r.amountDue)+'</strong></p><ul>'+r.warnings.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul><p class="muted">'+esc(r.legalReference)+' — '+esc(r.disclaimer)+'</p>';
+  out.innerHTML='<h3>IS : '+xof(r.corporateTax,r.currency)+'</h3><p>Taux : '+r.rate+' % · Minimum indicatif : '+xof(r.minimumTax,r.currency)+' · Montant estimé : <strong>'+xof(r.amountDue,r.currency)+'</strong></p><ul>'+r.warnings.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul><p class="muted">'+esc(r.legalReference)+' — '+esc(r.disclaimer)+'</p>';
  });
  document.getElementById("regional-wht-form")?.addEventListener("submit",e=>{
   e.preventDefault();const code=String(store.settings.taxCountry||"").toUpperCase();

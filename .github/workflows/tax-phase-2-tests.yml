@@ -6,6 +6,7 @@ on:
     branches:
       - feat/tax-reference-audit-phase-2
       - feat/africa-central-tax-phase-2
+      - feat/africa-tax-coverage-phase-1
   pull_request:
     branches:
       - feat/africa-tax-coverage-phase-1

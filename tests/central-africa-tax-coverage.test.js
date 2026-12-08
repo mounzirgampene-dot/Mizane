@@ -43,6 +43,10 @@ for (const code of ["CG", "CF"]) {
   assert.deepEqual(profile.calculationModules, [], code + " : aucun calculateur exposé");
   assert.deepEqual(getActiveTaxRules(code, "VAT", "2026-12-08"), [], code + " : aucune règle TVA active");
   assert.equal(calculateTaxLine({ countryCode: code, taxCode: code + "_VAT_STANDARD", baseAmount: 1000, date: "2026-12-08" }).ok, false);
+  if (code === "CG") {
+    assert.ok(profile.taxFacts.some(fact => fact.taxType === "IS" && fact.value.includes("28 %")), code + " : taux IS informatif documenté");
+    assert.ok(profile.legalSources.some(source => source.url.includes("LOI%20DE%20FINANCES_2026.pdf")), code + " : loi de finances 2026 référencée");
+  }
 }
 
 // Tests de fumée des règles TVA déjà présentes dans le moteur.

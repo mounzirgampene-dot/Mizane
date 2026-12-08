@@ -26,7 +26,7 @@ const newEastAfricanProfiles={
  NA:{currency:"NAD",name:"Namibie",vat:"15 % standard ; 0 % pour opérations légalement éligibles",is:"30 % non-mining ; 37,5 % autres mines ; 55 % mines de diamants"},
  ZM:{currency:"ZMW",name:"Zambie",vat:"16 % standard ; 0 % pour opérations éligibles",is:"30 % taux général ; 10 % agriculture pour les activités éligibles"},
  TZ:{currency:"TZS",name:"Tanzanie (continentale)",selectorName:"Tanzanie",vat:"18 % standard ; 0 % exportations ; 16 % conditionnel sous désignation de la Commissioner General",is:"30 % sociétés résidentes et établissements stables ; régimes préférentiels distincts"},
- KE:{currency:"KES",name:"Kenya",vat:"16 % standard ; 0 % zero-rated supplies",is:"30 % sociétés résidentes ; 37,5 % sociétés non-résidentes"},
+ KE:{currency:"KES",name:"Kenya",vat:"16 % standard ; 8 % carburants énumérés ; 0 % fournitures zéro-taux",is:"30 % sociétés résidentes ; 37,5 % sociétés non-résidentes"},
  RW:{currency:"RWF",name:"Rwanda",vat:"18 % standard ; 0 % pour opérations légalement éligibles",is:"28 %"},
  UG:{currency:"UGX",name:"Uganda",vat:"18 % standard ; 0 % pour fournitures éligibles",is:"30 % du revenu imposable"}
 };
@@ -34,21 +34,39 @@ for(const [code,spec] of Object.entries(newEastAfricanProfiles)){
  const p=getTaxCountryProfile(code);
  assert.equal(p.countryName,spec.name,code);
  assert.equal(p.currency,spec.currency,code);
- assert.equal(p.status,code==="DZ"?"review_required":"research_required",code);
- assert.deepEqual(p.calculationModules,[],code);
- assert.deepEqual(p.rules,[],code);
+ assert.equal(p.status,["KE","RW","UG"].includes(code)?"review_required":"research_required",code);
+ assert.deepEqual(p.calculationModules,["KE","RW","UG"].includes(code)?["VAT"]:[],code);
+ assert.deepEqual(p.rules.map(rule=>rule.rate),code==="KE"?[16,8,0]:code==="RW"||code==="UG"?[18,0]:[],code);
  assert.ok(p.legalSources.length>=3,code+" : sources institutionnelles");
  assert.equal(p.taxFacts.find(x=>x.taxType==="VAT").value,spec.vat,code);
  assert.equal(p.taxFacts.find(x=>x.taxType==="IS").value,spec.is,code);
- assert.deepEqual(getActiveTaxRules(code,"VAT","2026-11-25"),[],code+" : aucune règle TVA activée");
+ assert.deepEqual(getActiveTaxRules(code,"VAT","2026-11-25").map(rule=>rule.rate),code==="KE"?[16,8,0]:code==="RW"||code==="UG"?[18,0]:[],code+" : règles TVA actives");
  assert.deepEqual(getActiveTaxRules(code,"IS","2026-11-25"),[],code+" : aucune règle IS activée");
- assert.equal(calculateTaxLine({countryCode:code,taxCode:code+"_VAT_STANDARD",baseAmount:100,date:"2026-11-25"}).ok,false,code+" : calcul TVA bloqué");
+ assert.equal(calculateTaxLine({countryCode:code,taxCode:code+"_VAT_STANDARD",baseAmount:100,date:"2026-11-25"}).ok,["KE","RW","UG"].includes(code),code+" : calcul TVA limité");
  const selector=getCountry(code);
  assert.equal(selector.name,spec.selectorName||spec.name,code+" : pays disponible dans le sélecteur");
  assert.equal(selector.currency,spec.currency,code+" : devise du sélecteur");
- assert.deepEqual(selector.vatRates,[],code+" : pas de taux par défaut non activés");
+ assert.deepEqual(selector.vatRates,[],code+" : pas de taux par défaut non qualifiés");
 }
 
+
+// Phase 4 — premiers calculateurs TVA limités (Kenya, Rwanda, Ouganda).
+for(const [code,rate] of [["KE",16],["RW",18],["UG",18]]){
+ const standard=calculateTaxLine({countryCode:code,taxCode:code+"_VAT_STANDARD",baseAmount:1000,date:"2026-12-08"});
+ assert.equal(standard.ok,true,code);assert.equal(standard.taxAmount,rate*10,code);assert.equal(standard.reviewRequired,true,code);
+ const zeroBlocked=calculateTaxLine({countryCode:code,taxCode:code+"_VAT_ZERO",baseAmount:1000,date:"2026-12-08"});
+ assert.equal(zeroBlocked.ok,false,code+" : zéro-taux exige une confirmation");
+ const zeroAllowed=calculateTaxLine({countryCode:code,taxCode:code+"_VAT_ZERO",baseAmount:1000,date:"2026-12-08",eligibilityConfirmed:true});
+ assert.equal(zeroAllowed.ok,true,code);assert.equal(zeroAllowed.taxAmount,0,code);assert.equal(zeroAllowed.reviewRequired,true,code);
+}
+const keFuelBlocked=calculateTaxLine({countryCode:"KE",taxCode:"KE_VAT_PETROLEUM_8",baseAmount:1000,date:"2026-12-08"});
+assert.equal(keFuelBlocked.ok,false);
+const keFuel=calculateTaxLine({countryCode:"KE",taxCode:"KE_VAT_PETROLEUM_8",baseAmount:1000,date:"2026-12-08",eligibilityConfirmed:true});
+assert.equal(keFuel.ok,true);assert.equal(keFuel.taxAmount,80);assert.equal(keFuel.reviewRequired,true);
+assert.equal(calculateTaxLine({countryCode:"KE",taxCode:"KE_VAT_PETROLEUM_8",baseAmount:1000,date:"2026-04-13",eligibilityConfirmed:true}).ok,false);
+assert.equal(getTaxCountryProfile("TZ").status,"research_required");
+assert.deepEqual(getTaxCountryProfile("TZ").calculationModules,[]);
+assert.deepEqual(getActiveTaxRules("TZ","VAT","2026-12-08"),[]);
 const newSouthernAfricanProfiles={
  ZW:{currency:"ZWG",name:"Zimbabwe",vat:"15,5 % depuis le 1er janvier 2026",is:"25 % ; AIDS Levy additionnelle de 3 % sur l'impôt calculé"},
  LS:{currency:"LSL",name:"Lesotho",vat:"15 % taux général et télécommunications ; 10 % électricité ; 0 % exportations et produits de base",is:"25 % autres sociétés ; 10 % activités manufacturières éligibles et agriculture commerciale"},

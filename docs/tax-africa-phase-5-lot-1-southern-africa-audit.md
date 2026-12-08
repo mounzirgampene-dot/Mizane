@@ -22,8 +22,8 @@ Les dix juridictions sont déjà présentes dans le référentiel fiscal et dans
 | Malawi (MW) | MWK | VAT 17,5 % depuis le 31 décembre 2025 | VAT (Amendment) (No. 2) Act 2025, Act No. 37, modifiant l'article 9 ; les listes et régimes connexes restent à consolider. |
 | Mozambique (MZ) | MZN | IVA 16 % ; 5 % pour certaines opérations selon les sources institutionnelles régionales | Lei n.º 22/2022 identifiée dans le catalogue AT ; les annexes consolidées et les catégories à 5 % doivent être vérifiées dans les textes officiels. |
 | Namibie (NA) | NAD | VAT 15 % | NamRA confirme 15 % et seuil obligatoire publié de 500 000 NAD ; projet de baisse IS à 28 % en 2026/27 non certifié comme promulgué. |
-| Zambie (ZM) | ZMW | VAT 16 % | ZRA confirme 16 %, taux zéro et exonérations distincts ; Turnover Tax, PAYE et régimes sectoriels ne sont pas des règles TVA. |
-| Zimbabwe (ZW) | ZWG | VAT 15,5 % depuis le 1er janvier 2026 | ZIMRA confirme le taux et la procédure de transition ; le traitement dépend encore de la catégorie de déclaration et du time-of-supply. |
+| Zambie (ZM) | ZMW | VAT 16 % ; seuil obligatoire K800 000/an | ZRA confirme 16 % et publie dans son VAT Guide 2025 un seuil obligatoire de K800 000 et un seuil volontaire de K400 000 sous conditions ; les montants restent documentaires, faute de confirmation d’un texte 2026 plus récent. |
+| Zimbabwe (ZW) | ZWG | VAT 15,5 % depuis le 1er janvier 2026 ; seuil obligatoire US$25 000 ou ZiG équivalent/12 mois | ZIMRA publie le seuil de US$25 000 ou équivalent ZiG sur 12 mois ; les catégories de déclaration restent distinctes du seuil d’immatriculation et le time-of-supply doit être respecté. |
 
 ## 3. Résolution juridique majeure — Botswana
 
@@ -113,18 +113,21 @@ Sources :
 
 ### 4.9 Zambie
 
-La ZRA publie une TVA standard de 16 %, en distinguant les fournitures zéro-taux des fournitures exonérées. Le même portail décrit le Turnover Tax et PAYE ; ces impôts ont des assiettes et règles autonomes, qui ne sont pas à incorporer dans le calcul TVA.
+La ZRA publie une TVA standard de 16 %, en distinguant les fournitures zéro-taux des fournitures exonérées. Son VAT Guide d'août 2025 fixe le seuil d'immatriculation obligatoire à K800 000 de fournitures taxables par année comptable et permet une demande volontaire au-delà de K400 000 sous conditions. Aucun changement législatif 2026 ultérieur du seuil n'a été confirmé dans les sources consultées ; le seuil reste donc documentaire. Le Turnover Tax et PAYE ont des assiettes et règles autonomes, qui ne sont pas à incorporer dans le calcul TVA.
 
 Sources :
 - ZRA — Tax Information : https://www.zra.org.zm/tax-information/
+- ZRA — VAT Guide, August 2025, registration thresholds : https://www.zra.org.zm/wp-content/uploads/2025/08/VAT-GUIDE.pdf
 - ZRA — 2024 Practice Note : https://www.zra.org.zm/download/2024-practice-note/?refresh=678e8673a8d3d1737393779&wpdmdl=8823
 - National Assembly of Zambia — Income Tax Act : https://www.parliament.gov.zm/sites/default/files/documents/acts/Income%20Tax%20Act.pdf
 
 ### 4.10 Zimbabwe
 
-ZIMRA confirme le passage de 15 % à 15,5 % au 1er janvier 2026. Son avis public n° 07 de 2026 détaille le traitement des déclarations de catégorie A couvrant décembre 2025 et janvier 2026, et rappelle que les règles de time-of-supply peuvent faire coexister les deux taux dans une période de déclaration. Le moteur ne doit donc pas déduire le taux uniquement du mois de dépôt.
+ZIMRA confirme le passage de 15 % à 15,5 % au 1er janvier 2026. Son avis public n° 07 de 2026 détaille le traitement des déclarations de catégorie A couvrant décembre 2025 et janvier 2026, et rappelle que les règles de time-of-supply peuvent faire coexister les deux taux dans une période de déclaration. Le seuil obligatoire d'immatriculation est publié à US$25 000 ou équivalent ZiG de fournitures taxables sur 12 mois ; les seuils de catégories déclaratives ne doivent pas être confondus avec ce seuil d'immatriculation. Le moteur ne doit donc pas déduire le taux uniquement du mois de dépôt.
 
 Sources :
+- ZIMRA — VAT Registration, threshold US$25 000 / ZiG equivalent : https://www.zimra.co.zw/domestic-taxes/vat/vat-registration
+- ZIMRA — New Trader FAQ : https://www.zimra.co.zw/frequently-asked-questions/1934-as-a-new-trader-what-are-my-obligations-to-zimra
 - ZIMRA — Mechanics of VAT : https://www.zimra.co.zw/domestic-taxes/vat/mechanics-of-vat
 - ZIMRA — Public Notice No. 07 of 2026 : https://www.zimra.co.zw/public-notices?download=4441%3Apublic-notice-07-of-2026-change-of-vat-rate-on-submission-of-return-category-a&start=20
 - Finance Act (No. 7) of 2025 — référence législative de la modification du taux, section 34.

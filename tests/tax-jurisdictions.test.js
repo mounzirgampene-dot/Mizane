@@ -478,3 +478,28 @@ assert.match(biThreshold.legalReference,/art\. 271/);
 assert.deepEqual(getActiveTaxRules("BI","VAT","2026-12-08"),[]);
 assert.equal(calculateTaxLine({countryCode:"BI",taxCode:"BI_VAT_STANDARD",baseAmount:100,date:"2026-12-08"}).ok,false);
 assert.deepEqual(getCountry("BI").vatRates,[]);
+
+
+// Phase 4 — lot final : Djibouti, Éthiopie, Érythrée et Somalie.
+const finalHornProfiles={DJ:{name:"Djibouti",currency:"DJF"},ET:{name:"Éthiopie",currency:"ETB"},ER:{name:"Érythrée",currency:"ERN"},SO:{name:"Somalie",currency:"SOS"}};
+for(const [code,spec] of Object.entries(finalHornProfiles)){
+ const profile=getTaxCountryProfile(code);
+ assert.equal(profile.countryName,spec.name,code+" : nom");
+ assert.equal(profile.currency,spec.currency,code+" : devise");
+ assert.equal(profile.status,"research_required",code+" : statut prudent");
+ assert.deepEqual(profile.calculationModules,[],code+" : aucun module activé");
+ assert.deepEqual(profile.rules,[],code+" : aucune règle exécutable");
+ assert.deepEqual(getActiveTaxRules(code,"VAT","2026-12-08"),[],code+" : aucune règle TVA active");
+ assert.deepEqual(getActiveTaxRules(code,"IS","2026-12-08"),[],code+" : aucune règle IS active");
+ assert.equal(calculateTaxLine({countryCode:code,taxCode:code+"_VAT_STANDARD",baseAmount:100,date:"2026-12-08"}).ok,false,code+" : calcul non couvert bloqué");
+ assert.equal(getCountry(code).name,spec.name,code+" : sélecteur");
+ assert.equal(getCountry(code).currency,spec.currency,code+" : devise sélecteur");
+ assert.deepEqual(getCountry(code).vatRates,[],code+" : pas de taux par défaut");
+}
+assert.match(getTaxCountryProfile("DJ").taxFacts.find(x=>x.taxType==="VAT").value,/10 %/);
+assert.match(getTaxCountryProfile("DJ").taxFacts.find(x=>x.taxType==="VAT").legalReference,/art\. 187/);
+assert.match(getTaxCountryProfile("ET").rulesVersion,/596\/2026.*597\/2026/);
+assert.equal(getTaxCountryProfile("ER").taxFacts.find(x=>x.taxType==="SALES_TAX").taxType,"SALES_TAX");
+assert.match(getTaxCountryProfile("ER").taxFacts.find(x=>x.taxType==="SALES_TAX").legalReference,/64\/1994.*117\/2001/);
+assert.equal(getTaxCountryProfile("SO").taxFacts.find(x=>x.taxType==="SALES_TAX").taxType,"SALES_TAX");
+assert.match(getTaxCountryProfile("SO").taxFacts.find(x=>x.taxType==="SALES_TAX").detail,/non d’une TVA générale/);

@@ -45,7 +45,7 @@ assert.match(entries, /Pièce justificative vérifiée dans le coffre privé de 
 assert.match(entries, /if\(readOnly\)return toast\("Suppression refusée : votre rôle est en lecture seule\."/);
 assert.match(entries, /readOnly \? "disabled title=/);
 assert.match(appSource, /entries: \(\) => viewEntries\(isReader\(\)\)/);
-assert.match(appSource, /"notifications", "assistant", "settings"\]/);
+assert.match(appSource, /"tax", "payroll", "notifications", "assistant", "settings"\]/);
 assert.match(appSource, /if \(isReader\(\)\) return toast\("Action refusée : le rôle Lecteur ne peut pas modifier les données comptables\."/);
 assert.match(entries, /Aucune écriture\.\$\{readOnly \? "" :/);
 

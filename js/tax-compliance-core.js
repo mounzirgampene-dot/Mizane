@@ -337,8 +337,10 @@ export function buildInternationalTaxCalendar({countryCode,year,fiscalStart,fisc
         items.push({id:rule.id+"_"+period,countryCode:code,taxType:rule.taxType,title:rule.title,period,dueDate,legalReference:rule.legalReference,sourceUrl:rule.sourceUrl,sourceCheckedAt:"2026-12-08",confidence:"official_source",status:"review_required",needsHolidayCheck:[0,6].includes(new Date(dueDate+"T00:00:00Z").getUTCDay()),dateRule:rule.dueRule,requiredDocuments:rule.requiredDocuments});
       }
     } else if(rule.frequency==="annual"){
-      const dueDate=rule.dueRule==="fixed_month_day"?calendarDate(validYear,rule.dueMonth,rule.dueDay):calendarAddMonths(end,4);
-      items.push({id:rule.id+"_"+end.slice(0,4),countryCode:code,taxType:rule.taxType,title:rule.title,period:start+" → "+end,dueDate,legalReference:rule.legalReference,sourceUrl:rule.sourceUrl,sourceCheckedAt:"2026-12-06",confidence:"official_source",status:"review_required",needsHolidayCheck:[0,6].includes(new Date(dueDate+"T00:00:00Z").getUTCDay()),dateRule:rule.dueRule,requiredDocuments:rule.requiredDocuments});
+      const fixedAnnual=rule.dueRule==="fixed_month_day";
+      const dueDate=fixedAnnual?calendarDate(validYear,rule.dueMonth,rule.dueDay):calendarAddMonths(end,4);
+      const period=fixedAnnual?String(validYear-1):start+" → "+end;
+      items.push({id:rule.id+"_"+(fixedAnnual?period:end.slice(0,4)),countryCode:code,taxType:rule.taxType,title:rule.title,period,dueDate,legalReference:rule.legalReference,sourceUrl:rule.sourceUrl,sourceCheckedAt:"2026-12-08",confidence:"official_source",status:"review_required",needsHolidayCheck:[0,6].includes(new Date(dueDate+"T00:00:00Z").getUTCDay()),dateRule:rule.dueRule,scopeNote:rule.scopeNote||null,requiredDocuments:rule.requiredDocuments});
     } else if(rule.frequency==="fixed_dates"){
       for(const fixed of rule.dates||[]){
         const dueDate=calendarDate(validYear,fixed.month,fixed.day);

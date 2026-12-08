@@ -1,0 +1,42 @@
+name: Tests fiscaux — phase 2
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/tax-reference-audit-phase-2
+  pull_request:
+    branches:
+      - feat/africa-tax-coverage-phase-1
+    paths:
+      - "js/tax-core.js"
+      - "js/tax.js"
+      - "js/regional-african-tax-calculators.js"
+      - "tests/tax*.test.js"
+      - "tests/regional-african-tax-calculators.test.js"
+      - "docs/tax-africa-*.md"
+      - ".github/workflows/tax-phase-2-tests.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mizane-tax-phase-2-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Installer les dépendances
+        run: npm install --no-audit --no-fund
+      - name: Vérifier le style
+        run: npm run lint
+      - name: Exécuter les tests fonctionnels
+        run: npm test

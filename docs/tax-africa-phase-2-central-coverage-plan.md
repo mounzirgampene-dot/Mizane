@@ -107,3 +107,7 @@ La phase 2 peut avancer en parallèle sur une branche isolée, mais sa livraison
 - [ ] Le rapport final distingue couverture logicielle, validation juridique et aptitude à l'usage déclaratif.
 
 **Règle de qualité :** la vitesse provient de l'audit mutualisé, des tests communs et de la réutilisation des composants, jamais de l'activation de règles insuffisamment documentées.
+
+## Mise à jour du contrôle d'intégration
+
+Les assertions de présence dans le sélecteur utilisent les libellés officiels exacts du référentiel `js/countries.js` (notamment Congo, République Centrafricaine, Guinée Équatoriale et Rép. Dém. du Congo). Le test dédié est inclus dans `tests/run.mjs` et doit être exécuté avec `npm test` avant fusion.

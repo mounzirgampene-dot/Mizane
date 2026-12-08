@@ -328,7 +328,7 @@ for(const [code,spec] of Object.entries(lot51Profiles)){
 }
 assert.match(getTaxCountryProfile("EG").taxFacts.find(x=>x.taxType==="VAT").legalReference,/149 of 2026/);
 assert.match(getTaxCountryProfile("LY").taxFacts.find(x=>x.taxType==="IS").detail,/4 %/);
-assert.match(getTaxCountryProfile("TN").taxFacts.find(x=>x.taxType==="IS").detail,/contribution permanente de 4 %/);
+assert.match(getTaxCountryProfile("TN").taxFacts.find(x=>x.taxType==="IS").detail,/contribution sectorielle distincte de l'IS/);
 assert.equal(getTaxCountryProfile("JO").taxFacts.find(x=>x.taxType==="SALES_TAX").taxType,"SALES_TAX");
 assert.match(getTaxCountryProfile("SA").taxFacts.find(x=>x.taxType==="IS").detail,/Zakat/);
 

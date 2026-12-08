@@ -1,0 +1,146 @@
+# MIZANE — Phase 5, lot 5.1 : audit juridique initial de l’Afrique australe
+
+**Date de contrôle :** 8 décembre 2026  
+**Branche :** `feat/phase5-southern-africa-audit-lot1`  
+**Périmètre :** Afrique du Sud (ZA), Angola (AO), Botswana (BW), Eswatini (SZ), Lesotho (LS), Malawi (MW), Mozambique (MZ), Namibie (NA), Zambie (ZM) et Zimbabwe (ZW).
+
+## 1. Conclusion exécutive
+
+Les dix juridictions sont déjà présentes dans le référentiel fiscal et dans le sélecteur de pays. Ce lot ne les présente donc pas comme de nouveaux ajouts : il consolide l'état réel des profils existants, rapproche les publications institutionnelles disponibles et corrige une divergence désormais résolue pour le Botswana.
+
+**Décision de sécurité : aucun nouveau calculateur n'est activé dans ce lot.** Les dix profils restent en `research_required`, avec `calculationModules: []`, `rules: []` et sans taux TVA par défaut dans le sélecteur. Les chiffres ci-dessous sont des faits documentaires ou des pistes de validation ; ils ne constituent pas une certification complète de toutes les obligations fiscales 2026/2027.
+
+## 2. Matrice de contrôle des dix juridictions
+
+| Pays | Devise | TVA/impôt indirect documenté | Statut de la preuve et réserve principale |
+|---|---|---|---|
+| Afrique du Sud (ZA) | ZAR | TVA 15 % ; IS 27 % | SARS confirme 15 % et le retrait des hausses envisagées ; taux et régimes particuliers à contrôler séparément. |
+| Angola (AO) | AOA | IVA 14 % ; Imposto Industrial 25 % | Portail officiel AGT/Portal do Contribuinte ; règles de Cabinda, secteurs, retenues et OGE 2026 à consolider. |
+| Botswana (BW) | BWP | VAT 14 % depuis le 1er juillet 2026 | Value Added Tax Act 2026, Act No. 15 of 2026, §7(2), et S.I. No. 95 of 2026. La page TVA BURS qui affiche encore 12 % est obsolète par rapport à la loi nouvelle. |
+| Eswatini (SZ) | SZL | VAT 15 % | ERS confirme 15 % ; divergence du taux CIT (27,5 % sur une page de taux contre 25 % dans un avis 2026) non résolue. |
+| Lesotho (LS) | LSL | VAT 15 % en règle générale ; taux particuliers publiés | RSL publie les taux et documents 2026/27 ; les catégories, annexes et effets des régimes spéciaux doivent être reliés au texte consolidé. |
+| Malawi (MW) | MWK | VAT 17,5 % depuis le 31 décembre 2025 | VAT (Amendment) (No. 2) Act 2025, Act No. 37, modifiant l'article 9 ; les listes et régimes connexes restent à consolider. |
+| Mozambique (MZ) | MZN | IVA 16 % ; 5 % pour certaines opérations selon les sources institutionnelles régionales | Lei n.º 22/2022 identifiée dans le catalogue AT ; les annexes consolidées et les catégories à 5 % doivent être vérifiées dans les textes officiels. |
+| Namibie (NA) | NAD | VAT 15 % | NamRA confirme 15 % et seuil obligatoire publié de 500 000 NAD ; projet de baisse IS à 28 % en 2026/27 non certifié comme promulgué. |
+| Zambie (ZM) | ZMW | VAT 16 % | ZRA confirme 16 %, taux zéro et exonérations distincts ; Turnover Tax, PAYE et régimes sectoriels ne sont pas des règles TVA. |
+| Zimbabwe (ZW) | ZWG | VAT 15,5 % depuis le 1er janvier 2026 | ZIMRA confirme le taux et la procédure de transition ; le traitement dépend encore de la catégorie de déclaration et du time-of-supply. |
+
+## 3. Résolution juridique majeure — Botswana
+
+Les anciennes fiches MIZANE opposaient le taux de 14 % mentionné dans les documents budgétaires à une page BURS encore affichée à 12 %. Cette divergence est désormais résolue au niveau du taux standard : le texte primaire, le **Value Added Tax Act, 2026 (Act No. 15 of 2026), section 7(2)**, fixe 0 % pour les fournitures zéro-taux et 14 % pour les autres fournitures taxables, importations taxables et fournitures soumises à autoliquidation. Le commencement order **S.I. No. 95 of 2026** fait entrer la loi en vigueur le 1er juillet 2026.
+
+La fiche technique `BW` a été corrigée pour citer le texte et son instrument d'entrée en vigueur. La publication BURS à 12 % est conservée comme trace de la divergence documentaire, mais qualifiée d'ancienne et non alignée. Le profil demeure `research_required` : le taux normal ne suffit pas à valider les listes de taux zéro, exonérations, seuils, règles de facturation et dispositions transitoires.
+
+## 4. Vérifications par juridiction et sources institutionnelles
+
+### 4.1 Afrique du Sud
+
+SARS indique un taux TVA normal de 15 %. L'administration explique que les hausses annoncées à 15,5 % puis 16 % ont été retirées. Le guide fiscal 2026/27 et les pages de taux SARS sont retenus pour les autres données ; aucune règle IS ou PAYE n'est créée dans ce lot.
+
+Sources :
+- SARS — Value-Added Tax : https://www.sars.gov.za/types-of-tax/value-added-tax/
+- SARS — Other Taxes, taux TVA et seuils publiés en 2026 : https://www.sars.gov.za/tax-rates/other-taxes/
+- SARS — Budget Tax Guide 2026 : https://www.sars.gov.za/wp-content/uploads/Docs/Budget/Budget2026/Budget-tax-guide-2026-web-version.pdf
+
+### 4.2 Angola
+
+Le Portal do Contribuinte, administré par le ministère des Finances/AGT, publie un taux IVA de 14 % et mentionne un traitement particulier de 2 % pour certaines opérations à Cabinda. La Circular AGT n.º 01/2026 commente les mesures de l'OGE 2026. Le taux de 2 % à Cabinda ne doit pas être généralisé à l'ensemble du pays ni être activé sans délimitation de l'opération et du territoire.
+
+Sources :
+- Portal do Contribuinte — Imposto sobre o Valor Acrescentado : https://portaldocontribuinte.minfin.gov.ao/impostos-e-taxas/imposto-sobre-valor-acrescentado
+- AGT — Circular n.º 01 GACV/GJ/AGT/2026 : https://www.ucm.minfin.gov.ao/cs/groups/public/documents/document/aw41/mzux/~edisp/minfin5351435.pdf
+- Administração Geral Tributária : https://agt.minfin.gov.ao/
+
+### 4.3 Botswana
+
+Sources primaires :
+- Botswana e-Laws — Value Added Tax Act : https://elaws.gov.bw/principal-legislation/value-added-tax/
+- BURS — VAT (ancienne page sectorielle à ne pas utiliser seule pour le taux postérieur au 1er juillet 2026) : https://www.burs.org.bw/index.php/tax/value-added-tax
+- BURS — Tax Rates : https://www.burs.org.bw/index.php/my-services/tax-rates
+
+### 4.4 Eswatini
+
+ERS confirme le taux TVA de 15 % et le taux zéro pour les exportations directes éligibles. Le taux CIT reste contradictoire entre deux publications de l'administration ; aucune formule IS n'est donc admise.
+
+Sources :
+- ERS — VAT : https://www.ers.org.sz/VAT/Eswatini
+- ERS — Rates and Thresholds : https://www.ers.org.sz/IncomeTax/RatesandThres
+- ERS — Tax Legislations : https://www.ers.org.sz/LegalandPolicy/TaxLegislation
+- ERS — Notice for Filing Income Tax Returns 2026 : https://ers.org.sz/whatsnew-file/1791462650754-1784270658474_Notice_for_Filing_Income_tax_Returns_Public_Notice_Final_Aligned.pdf
+
+### 4.5 Lesotho
+
+RSL publie les taux TVA et les documents relatifs à la structure de l'impôt sur le revenu 2026/27. Les taux réduits ou particuliers doivent rester attachés à leurs catégories exactes ; une simple liste de taux ne suffit pas pour calculer une facture sans qualification de la fourniture.
+
+Sources :
+- Revenue Services Lesotho — Tax Rates : https://www.rsl.org.ls/tax-rates
+- RSL — Value Added Tax : https://www.rsl.org.ls/index.php/value-added-tax-vat
+- RSL — Income Tax Structure 2026/2027 : https://www.rsl.org.ls/sites/default/files/2026-04/Income%20Tax%20structure%202026%20-%202027.pdf
+- RSL — Corporate Income Tax Guide : https://www.rsl.org.ls/sites/default/files/2024-07/Corporate%20Income%20Tax%20Guide.pdf
+
+### 4.6 Malawi
+
+La modification de l'article 9 du VAT Act remplace 16,5 par 17,5 dans la loi. La loi modificative porte le numéro 37 de 2025 et a été publiée le 30 décembre 2025. La MRA confirme une prise d'effet au 31 décembre 2025. Les taux CIT, PAYE et Minimum Alternative Tax demeurent des faits documentaires séparés ; aucun calcul de paie ou d'impôt sur le bénéfice n'est activé.
+
+Sources :
+- Malawi — VAT (Amendment) (No. 2) Act, 2025, Act No. 37 : https://www.mra.mw/admin/storage/download_files/1767960417_Value%20Adde%20Tax%20%28Amendment%29%20%28NO.%202%29%20ACT.pdf
+- MRA — New Tax Measures : https://www.mra.mw/admin/storage/download_files/1767952247_NEW%20TAX%20MEASURES...pdf
+- Parliament of Malawi — legislative library : https://elibrary.rat.gov.mw/
+
+### 4.7 Mozambique
+
+Le catalogue législatif de l'Autoridade Tributária répertorie la Lei n.º 22/2022 portant Código do IVA. Le taux standard de 16 % et les catégories à 5 % sont mentionnés dans les sources régionales et professionnelles, mais la table complète des opérations et les changements intervenus en 2026 doivent être rapprochés du texte consolidé et des annexes officielles avant toute activation.
+
+Sources :
+- Autoridade Tributária — legislação fiscal : https://www.at.gov.mz/legislacao/aduaneira
+- Autoridade Tributária — portail : https://www.at.gov.mz/
+- SADC Investment Portal — Mozambique : https://invest.sadc.int/how-invest/mozambique
+- PwC — Mozambique tax summaries : https://taxsummaries.pwc.com/mozambique
+
+### 4.8 Namibie
+
+NamRA confirme une TVA standard de 15 % et une immatriculation obligatoire au-delà de 500 000 NAD de chiffre d'affaires taxable annuel. La réduction IS à 28 % pour 2026/27 avait été annoncée dans le budget, mais sa promulgation et sa date d'effet ne sont pas établies par les pièces consultées ; le taux documentaire non-minier demeure donc 30 %.
+
+Sources :
+- NamRA — ITAS Taxes : https://itas.namra.org.na/
+- NamRA — General Tax Information : https://www.namra.org.na/documents/cms/uploaded/information-brochure--general-tax-information--66d64f0d7f.pdf
+- Namibia — Value-Added Tax Act 10 of 2000 : https://namiblii.org/en/akn/na/act/2000/10/eng%402024-10-01
+- Namibia — Budget Statement 2025/26 : https://d4f7y6nbupj5z.cloudfront.net/wp-content/uploads/2025/03/Republic-of-Namibia-2025-26-Budget-Statement_250327_145903.pdf
+
+### 4.9 Zambie
+
+La ZRA publie une TVA standard de 16 %, en distinguant les fournitures zéro-taux des fournitures exonérées. Le même portail décrit le Turnover Tax et PAYE ; ces impôts ont des assiettes et règles autonomes, qui ne sont pas à incorporer dans le calcul TVA.
+
+Sources :
+- ZRA — Tax Information : https://www.zra.org.zm/tax-information/
+- ZRA — 2024 Practice Note : https://www.zra.org.zm/download/2024-practice-note/?refresh=678e8673a8d3d1737393779&wpdmdl=8823
+- National Assembly of Zambia — Income Tax Act : https://www.parliament.gov.zm/sites/default/files/documents/acts/Income%20Tax%20Act.pdf
+
+### 4.10 Zimbabwe
+
+ZIMRA confirme le passage de 15 % à 15,5 % au 1er janvier 2026. Son avis public n° 07 de 2026 détaille le traitement des déclarations de catégorie A couvrant décembre 2025 et janvier 2026, et rappelle que les règles de time-of-supply peuvent faire coexister les deux taux dans une période de déclaration. Le moteur ne doit donc pas déduire le taux uniquement du mois de dépôt.
+
+Sources :
+- ZIMRA — Mechanics of VAT : https://www.zimra.co.zw/domestic-taxes/vat/mechanics-of-vat
+- ZIMRA — Public Notice No. 07 of 2026 : https://www.zimra.co.zw/public-notices?download=4441%3Apublic-notice-07-of-2026-change-of-vat-rate-on-submission-of-return-category-a&start=20
+- Finance Act (No. 7) of 2025 — référence législative de la modification du taux, section 34.
+
+## 5. Changements techniques de ce lot
+
+1. `js/tax-core.js` : correction du fait TVA Botswana pour citer la loi 2026 et son instrument d'entrée en vigueur ; la page BURS à 12 % est identifiée comme ancienne.
+2. `tests/tax-jurisdictions.test.js` : assertions renforcées sur la référence légale Botswana et l'entrée en vigueur.
+3. `sw.js` : cache PWA incrémenté de `mizane-v176` à `mizane-v177`.
+4. Ajout du présent registre d'audit.
+5. Aucun changement de module de calcul, aucune migration Supabase, aucun changement de droits ou de données comptables.
+
+## 6. Travaux restant obligatoires avant le lot 5.2
+
+1. Obtenir et archiver les textes primaires consolidés 2026/27, y compris les annexes TVA et les dispositions transitoires.
+2. Résoudre la divergence CIT Eswatini et confirmer les changements budgétaires namibiens par textes promulgués.
+3. Vérifier la table des opérations à taux réduit au Mozambique dans les annexes officielles de la loi IVA.
+4. Vérifier les listes d'exonération et de taux zéro pour les dix pays, les règles d'importation, l'autoliquidation, les seuils et les règles de territorialité.
+5. Pour le Zimbabwe, intégrer la date de fait générateur et la catégorie déclarative avant d'envisager un calcul automatique.
+6. Pour l'Angola, séparer explicitement le régime général de Cabinda et les retenues opérées par les entités désignées.
+7. Faire passer une revue de régression des devises, sélecteurs et blocages de calcul avant tout module actif.
+
+**Conclusion :** le lot 5.1 améliore la traçabilité des sources et corrige la référence juridique du Botswana. Il ne certifie pas encore l'ensemble des régimes fiscaux des dix pays et n'ouvre aucun calculateur. Le passage au lot 5.2 doit être sélectif, juridiction par juridiction, et fondé sur des textes primaires vérifiés.

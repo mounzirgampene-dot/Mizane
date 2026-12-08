@@ -14,7 +14,7 @@ Les dix juridictions sont déjà présentes dans le référentiel fiscal et dans
 
 | Pays | Devise | TVA/impôt indirect documenté | Statut de la preuve et réserve principale |
 |---|---|---|---|
-| Afrique du Sud (ZA) | ZAR | TVA 15 % ; IS 27 % | SARS confirme 15 % et le retrait des hausses envisagées ; taux et régimes particuliers à contrôler séparément. |
+| Afrique du Sud (ZA) | ZAR | TVA 15 % ; IS 27 % | SARS confirme 15 % et le retrait des hausses envisagées ; seuil obligatoire d’immatriculation relevé à 2,3 millions ZAR au 1er avril 2026, seuil volontaire publié à 120 000 ZAR ; taux et régimes particuliers à contrôler séparément. |
 | Angola (AO) | AOA | IVA 14 % ; Imposto Industrial 25 % | Portail officiel AGT/Portal do Contribuinte ; règles de Cabinda, secteurs, retenues et OGE 2026 à consolider. |
 | Botswana (BW) | BWP | VAT 14 % depuis le 1er juillet 2026 | Value Added Tax Act 2026, Act No. 15 of 2026, §7(2), et S.I. No. 95 of 2026. La page TVA BURS qui affiche encore 12 % est obsolète par rapport à la loi nouvelle. |
 | Eswatini (SZ) | SZL | VAT 15 % | ERS confirme 15 % ; divergence du taux CIT (27,5 % sur une page de taux contre 25 % dans un avis 2026) non résolue. |
@@ -35,10 +35,11 @@ La fiche technique `BW` a été corrigée pour citer le texte et son instrument 
 
 ### 4.1 Afrique du Sud
 
-SARS indique un taux TVA normal de 15 %. L'administration explique que les hausses annoncées à 15,5 % puis 16 % ont été retirées. Le guide fiscal 2026/27 et les pages de taux SARS sont retenus pour les autres données ; aucune règle IS ou PAYE n'est créée dans ce lot.
+SARS indique un taux TVA normal de 15 %. L'administration explique que les hausses annoncées à 15,5 % puis 16 % ont été retirées. Le seuil d'immatriculation obligatoire est passé à 2,3 millions ZAR à compter du 1er avril 2026 ; le seuil volontaire publié est de 120 000 ZAR, sous conditions. Ces seuils restent documentaires et ne déclenchent pas une règle automatique dans MIZANE. Le guide fiscal 2026/27 et les pages de taux SARS sont retenus pour les autres données ; aucune règle IS ou PAYE n'est créée dans ce lot.
 
 Sources :
 - SARS — Value-Added Tax : https://www.sars.gov.za/types-of-tax/value-added-tax/
+- SARS — VAT registration threshold, updated 16 April 2026: https://www.sars.gov.za/faq/what-is-the-new-threshold-for-vat-registration/
 - SARS — Other Taxes, taux TVA et seuils publiés en 2026 : https://www.sars.gov.za/tax-rates/other-taxes/
 - SARS — Budget Tax Guide 2026 : https://www.sars.gov.za/wp-content/uploads/Docs/Budget/Budget2026/Budget-tax-guide-2026-web-version.pdf
 

@@ -121,7 +121,10 @@ assert.equal(ghVat.totalAmount+ghNhil.taxAmount+ghGetfund.taxAmount,120);
 const payrollRuleProbe=validateTaxRule({code:"SN_PAYROLL_PROBE",countryCode:"SN",taxType:"PAYROLL",rate:3,label:"Probe paie",validFrom:"2026-01-01"});
 assert.equal(payrollRuleProbe.ok,false);
 assert.match(payrollRuleProbe.errors.join(" "),/Type d'impôt invalide/);
-for(const code of ["CG","CF"]){const p=getTaxCountryProfile(code);assert.ok(["review_required","research_required"].includes(p.status),code+" : pays non activé sans validation juridique");assert.deepEqual(p.calculationModules,[],code+" : aucun calculateur activé");assert.deepEqual(p.rules,[],code+" : aucune règle exploitable sans consolidation");assert.ok(p.legalSources.length>=2,code+" : références documentaires");}
+for(const code of ["CF"]){const p=getTaxCountryProfile(code);assert.ok(["review_required","research_required"].includes(p.status),code+" : pays non activé sans validation juridique");assert.deepEqual(p.calculationModules,[],code+" : aucun calculateur activé");assert.deepEqual(p.rules,[],code+" : aucune règle exploitable sans consolidation");assert.ok(p.legalSources.length>=2,code+" : références documentaires");}
+assert.equal(getTaxCountryProfile("CG").status,"review_required");
+assert.deepEqual(getTaxCountryProfile("CG").calculationModules,["IS"]);
+assert.equal(getTaxCountryProfile("CG").taxFacts.find(x=>x.taxType==="IS").value,"28 %");
 assert.equal(getTaxCountryProfile("NE").taxFacts.find(x=>x.taxType==="VAT").value,"19 %");
 assert.equal(getTaxCountryProfile("NE").taxFacts.find(x=>x.taxType==="IS").value,"30 %");
 assert.equal(getTaxCountryProfile("NE").status,"review_required");

@@ -42,7 +42,7 @@ Le moteur générique `tax-core.js` expose notamment la résolution et le calcul
 - Un moteur distinct `buildInternationalTaxCalendar()` est désormais disponible pour les 17 juridictions de phase 1.
 - Un calendrier partiel est paramétré pour le Ghana à partir des pages officielles GRA : PAYE et WHT au 15 du mois suivant, VAT/NHIL/GETFund au dernier jour ouvrable du mois suivant, acomptes CIT trimestriels et déclaration annuelle dans les quatre mois de la fin de l'exercice.
 - Les dates du Ghana restent en brouillon `review_required` ; les jours fériés et reports ne sont pas calculés automatiquement.
-- Pour les 16 autres juridictions, aucune date n'est activée tant que la source officielle et sa règle de report n'ont pas été vérifiées. Le moteur renvoie explicitement `research_required` et ne réutilise jamais le calendrier d'un autre pays.
+- Six autres juridictions disposent désormais de calendriers partiels : BF, GM, LR, NG, SN et TD. Tous les éléments restent en `review_required` ; le Liberia nécessite une confirmation 2026 car la page LRA est ancienne. Les dix autres juridictions restent `research_required`. Aucune date n'est extrapolée d'un pays voisin.
 - Le registre des déclarations et le coffre de justificatifs sont désormais accessibles dans l'interface internationale, même lorsque le calendrier du pays n'est pas encore paramétré. Les déclarations manuelles sont enregistrées avec leur code pays.
 - Les échéances automatiques créent uniquement des brouillons ; aucune déclaration n'est transmise et aucun paiement n'est déclenché.
 

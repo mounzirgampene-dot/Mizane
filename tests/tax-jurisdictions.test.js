@@ -558,3 +558,21 @@ assert.deepEqual(getActiveTaxRules("SZ","VAT","2026-12-08"),[]);
 assert.deepEqual(getActiveTaxRules("SZ","IS","2026-12-08"),[]);
 assert.equal(calculateTaxLine({countryCode:"SZ",taxCode:"SZ_VAT_STANDARD",baseAmount:100,date:"2026-12-08"}).ok,false);
 assert.deepEqual(getCountry("SZ").vatRates,[]);
+
+
+// Phase 5 — lot 5.2 : seuils TVA Zambie et Zimbabwe.
+for (const code of ["ZM","ZW"]) {
+ const profile=getTaxCountryProfile(code);
+ const threshold=profile.taxFacts.find(x=>x.label.includes("seuil") && x.taxType==="OTHER");
+ assert.ok(threshold,code+" : seuil TVA documenté");
+ assert.equal(profile.status,"research_required",code);
+ assert.deepEqual(profile.calculationModules,[],code);
+ assert.deepEqual(profile.rules,[],code);
+ assert.deepEqual(getActiveTaxRules(code,"VAT","2026-12-08"),[],code);
+ assert.equal(calculateTaxLine({countryCode:code,taxCode:code+"_VAT_STANDARD",baseAmount:100,date:"2026-12-08"}).ok,false,code+" : calcul non activé");
+ assert.deepEqual(getCountry(code).vatRates,[],code+" : aucun taux par défaut");
+}
+assert.match(getTaxCountryProfile("ZM").taxFacts.find(x=>x.label.includes("seuil")).value,/K 800 000.*K 400 000/);
+assert.match(getTaxCountryProfile("ZM").taxFacts.find(x=>x.label.includes("seuil")).legalReference,/VAT Guide.*Part 2\.0/);
+assert.match(getTaxCountryProfile("ZW").taxFacts.find(x=>x.label.includes("seuil")).value,/US\$ 25 000.*12 mois/);
+assert.match(getTaxCountryProfile("ZW").taxFacts.find(x=>x.label.includes("seuil")).detail,/catégories de déclaration.*distincts/);

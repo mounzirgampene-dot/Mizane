@@ -9,12 +9,14 @@ on:
   pull_request:
     branches:
       - feat/africa-tax-coverage-phase-1
+      - feat/tax-reference-audit-phase-2
     paths:
       - "js/tax-core.js"
       - "js/tax.js"
       - "js/regional-african-tax-calculators.js"
       - "tests/tax*.test.js"
       - "tests/regional-african-tax-calculators.test.js"
+      - "tests/central-africa-tax-coverage.test.js"
       - "docs/tax-africa-*.md"
       - ".github/workflows/tax-phase-2-tests.yml"
 

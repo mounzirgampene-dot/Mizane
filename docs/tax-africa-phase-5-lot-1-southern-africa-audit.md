@@ -17,8 +17,8 @@ Les dix juridictions sont déjà présentes dans le référentiel fiscal et dans
 | Afrique du Sud (ZA) | ZAR | TVA 15 % ; IS 27 % | SARS confirme 15 % et le retrait des hausses envisagées ; seuil obligatoire d’immatriculation relevé à 2,3 millions ZAR au 1er avril 2026, seuil volontaire publié à 120 000 ZAR ; taux et régimes particuliers à contrôler séparément. |
 | Angola (AO) | AOA | IVA 14 % ; Imposto Industrial 25 % | Portail officiel AGT/Portal do Contribuinte ; règles de Cabinda, secteurs, retenues et OGE 2026 à consolider. |
 | Botswana (BW) | BWP | VAT 14 % depuis le 1er juillet 2026 | Value Added Tax Act 2026, Act No. 15 of 2026, §7(2), et S.I. No. 95 of 2026. La page TVA BURS qui affiche encore 12 % est obsolète par rapport à la loi nouvelle. |
-| Eswatini (SZ) | SZL | VAT 15 % | ERS confirme 15 % ; divergence du taux CIT (27,5 % sur une page de taux contre 25 % dans un avis 2026) non résolue. |
-| Lesotho (LS) | LSL | VAT 15 % en règle générale ; taux particuliers publiés | RSL publie les taux et documents 2026/27 ; les catégories, annexes et effets des régimes spéciaux doivent être reliés au texte consolidé. |
+| Eswatini (SZ) | SZL | VAT 15 % ; seuil obligatoire E900 000 | ERS confirme 15 % et le seuil d’immatriculation E900 000. Le taux CIT de 25 % est confirmé par l’Income Tax (Amendment) Act 2023, §39 et l’avis ERS 2026 ; l’ancienne page à 27,5 % est obsolète. |
+| Lesotho (LS) | LSL | VAT 15 % en règle générale ; seuil obligatoire M2 000 000 | Legal Notice No. 69 of 2025 fixe le seuil à M2 000 000 ; le guide RSL VAT 101 de septembre 2026 le confirme. Les anciennes pages RSL à M850 000 sont obsolètes. Les catégories de taux particuliers restent à qualifier. |
 | Malawi (MW) | MWK | VAT 17,5 % depuis le 31 décembre 2025 | VAT (Amendment) (No. 2) Act 2025, Act No. 37, modifiant l'article 9 ; les listes et régimes connexes restent à consolider. |
 | Mozambique (MZ) | MZN | IVA 16 % ; 5 % pour certaines opérations selon les sources institutionnelles régionales | Lei n.º 22/2022 identifiée dans le catalogue AT ; les annexes consolidées et les catégories à 5 % doivent être vérifiées dans les textes officiels. |
 | Namibie (NA) | NAD | VAT 15 % | NamRA confirme 15 % et seuil obligatoire publié de 500 000 NAD ; projet de baisse IS à 28 % en 2026/27 non certifié comme promulgué. |
@@ -61,17 +61,20 @@ Sources primaires :
 
 ### 4.4 Eswatini
 
-ERS confirme le taux TVA de 15 % et le taux zéro pour les exportations directes éligibles. Le taux CIT reste contradictoire entre deux publications de l'administration ; aucune formule IS n'est donc admise.
+ERS confirme le taux TVA de 15 % et le taux zéro pour les exportations directes éligibles. Le seuil obligatoire d'immatriculation est de E900 000 de chiffre d'affaires taxable annuel, avec possibilité d'inscription volontaire sous conditions. Le taux CIT général de 25 % est établi par l'Income Tax (Amendment) Act, 2023 (Act No. 20 of 2023), §39, et confirmé par l'avis ERS pour les déclarations 2026 ; la page de taux à 27,5 % est une publication ancienne. Aucun calculateur CIT, présomptif ou TVA n'est activé.
 
 Sources :
 - ERS — VAT : https://www.ers.org.sz/VAT/Eswatini
+- ERS — Registration, seuil VAT E900 000 : https://www.ers.org.sz/Registration
+- ERS — Income Tax (Amendment) Act, 2023, Act No. 20 of 2023 : https://www.ers.org.sz/documents/IncomeTaxAmendmentAct2023.pdf
+- ERS — Notice for Filing Income Tax Returns 2026 : https://ers.org.sz/whatsnew-file/1791462650754-1784270658474_Notice_for_Filing_Income_tax_Returns_Public_Notice_Final_Aligned.pdf
 - ERS — Rates and Thresholds : https://www.ers.org.sz/IncomeTax/RatesandThres
 - ERS — Tax Legislations : https://www.ers.org.sz/LegalandPolicy/TaxLegislation
 - ERS — Notice for Filing Income Tax Returns 2026 : https://ers.org.sz/whatsnew-file/1791462650754-1784270658474_Notice_for_Filing_Income_tax_Returns_Public_Notice_Final_Aligned.pdf
 
 ### 4.5 Lesotho
 
-RSL publie les taux TVA et les documents relatifs à la structure de l'impôt sur le revenu 2026/27. Les taux réduits ou particuliers doivent rester attachés à leurs catégories exactes ; une simple liste de taux ne suffit pas pour calculer une facture sans qualification de la fourniture.
+RSL publie les taux TVA et les documents relatifs à la structure de l'impôt sur le revenu 2026/27. Le Legal Notice No. 69 of 2025, publié au Journal officiel le 25 avril 2025, fixe le seuil d'immatriculation à M2 000 000 ; le guide officiel VAT 101 de septembre 2026 confirme ce montant et précise que seules les fournitures taxables sont prises en compte. Les pages RSL encore affichées à M850 000 ne sont pas alignées avec le texte et le guide les plus récents. Les taux réduits ou particuliers doivent rester attachés à leurs catégories exactes ; aucune règle de calcul n'est activée.
 
 Sources :
 - Revenue Services Lesotho — Tax Rates : https://www.rsl.org.ls/tax-rates

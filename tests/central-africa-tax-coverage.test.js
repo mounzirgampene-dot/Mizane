@@ -9,7 +9,7 @@ const expected = {
   TD: { name: "Tchad", currency: "XAF", status: "active", modules: ["VAT", "IS", "IR", "WITHHOLDING"] },
   CG: { name: "République du Congo (Congo-Brazzaville)", currency: "XAF", status: "research_required", modules: [] },
   CF: { name: "République centrafricaine", currency: "XAF", status: "research_required", modules: [] },
-  GQ: { name: "Guinée équatoriale", currency: "XAF", status: "active", modules: ["VAT"] },
+  GQ: { name: "Guinée équatoriale", selectorName: "Guinée Équatoriale", currency: "XAF", status: "active", modules: ["VAT"] },
   CD: { name: "République démocratique du Congo", currency: "CDF", status: "active", modules: ["VAT"] }
 };
 

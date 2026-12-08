@@ -25,22 +25,22 @@ revoke all on public.company_payroll_data from anon;
 
 create policy company_payroll_select_authorized on public.company_payroll_data
   for select to authenticated
-  using (public.has_company_role(company_id, array['admin','accountant']::public.company_role[]));
+  using (private.has_company_role(company_id, array['admin','accountant']::public.company_role[]));
 
 create policy company_payroll_insert_authorized on public.company_payroll_data
   for insert to authenticated
   with check (
     created_by = (select auth.uid())
     and updated_by = (select auth.uid())
-    and public.has_company_role(company_id, array['admin','accountant']::public.company_role[])
+    and private.has_company_role(company_id, array['admin','accountant']::public.company_role[])
   );
 
 create policy company_payroll_update_authorized on public.company_payroll_data
   for update to authenticated
-  using (public.has_company_role(company_id, array['admin','accountant']::public.company_role[]))
+  using (private.has_company_role(company_id, array['admin','accountant']::public.company_role[]))
   with check (
     updated_by = (select auth.uid())
-    and public.has_company_role(company_id, array['admin','accountant']::public.company_role[])
+    and private.has_company_role(company_id, array['admin','accountant']::public.company_role[])
   );
 
 create or replace function public.save_company_payroll_data(
@@ -60,7 +60,7 @@ begin
   if v_user_id is null then
     raise exception 'Authentification requise.' using errcode = '28000';
   end if;
-  if not public.has_company_role(p_company_id, array['admin','accountant']::public.company_role[]) then
+  if not private.has_company_role(p_company_id, array['admin','accountant']::public.company_role[]) then
     raise exception 'Accès au coffre de paie refusé.' using errcode = '42501';
   end if;
   if p_expected_version is null or p_expected_version < 0 then

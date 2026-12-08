@@ -6,6 +6,8 @@
 Afrique du Sud (ZA), Angola (AO), Botswana (BW), Eswatini (SZ), Lesotho (LS), Malawi (MW), Mozambique (MZ), Namibie (NA), Zambie (ZM) et Zimbabwe (ZW). Il s'agit d'un périmètre de travail technique.
 
 ## 2. Lots regroupés
+
+**Avancement au 8 décembre 2026 :** lot 5.1 terminé et fusionné (PR #212). Le lot 5.2 est engagé par un premier calculateur TVA standard limité au Botswana, fondé sur le texte primaire de 2026 ; les neuf autres juridictions restent documentaires et bloquées.
 ### Lot 5.1 — Audit juridique et harmonisation
 1. Inventorier les profils, devises, taux, statuts, règles et sources existants.
 2. Vérifier les lois de finances 2026/2027, dates d'effet et amendements promulgués.
@@ -25,7 +27,7 @@ Afrique du Sud (ZA), Angola (AO), Botswana (BW), Eswatini (SZ), Lesotho (LS), Ma
 
 ## 3. Priorités initiales
 1. Afrique du Sud : cadre VAT et changements fiscaux 2026.
-2. Botswana : divergence 12 %/14 % VAT et seuil d'immatriculation.
+2. Botswana : divergence 12 %/14 % VAT et seuil d'immatriculation — taux standard et seuils 2026 désormais confirmés par la loi ; pilote de calcul TVA standard depuis le 1er juillet 2026.
 3. Lesotho et Eswatini : changements de barèmes et divergences de publications.
 4. Namibie et Zambie : consolidation des taux, seuils et régimes simplifiés.
 5. Angola, Malawi, Mozambique et Zimbabwe : textes 2026, dates d'effet et régimes sectoriels.

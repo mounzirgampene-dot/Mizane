@@ -368,7 +368,6 @@ console.log("Lot 23/33/34/35 — juridictions fiscales internationales et Afriqu
 
 
 const northAfricaProfiles={
- DZ:{currency:"DZD",name:"Algérie"},
  TN:{currency:"TND",name:"Tunisie"},
  LY:{currency:"LYD",name:"Libye"},
  EG:{currency:"EGP",name:"Égypte"}
@@ -388,8 +387,24 @@ for(const [code,spec] of Object.entries(northAfricaProfiles)){
  const selector=getCountry(code);
  assert.equal(selector.name,spec.name,code+" : pays présent dans le sélecteur");
  assert.equal(selector.currency,spec.currency,code+" : devise du sélecteur");
- assert.deepEqual(selector.vatRates,[],code+" : aucun taux par défaut exposé");
 }
+const dzProfile=getTaxCountryProfile("DZ");
+assert.equal(dzProfile.status,"review_required");
+assert.deepEqual(dzProfile.calculationModules,["VAT"]);
+assert.deepEqual(dzProfile.rules.map(rule=>rule.rate),[19,9]);
+assert.deepEqual(getActiveTaxRules("DZ","VAT","2026-12-08").map(rule=>rule.rate),[19,9]);
+assert.deepEqual(getActiveTaxRules("DZ","IS","2026-12-08"),[]);
+const dzStandard=calculateTaxLine({countryCode:"DZ",taxCode:"DZ_VAT_STANDARD",baseAmount:1000,date:"2026-12-08"});
+assert.equal(dzStandard.ok,true);
+assert.equal(dzStandard.taxAmount,190);
+assert.equal(dzStandard.reviewRequired,true);
+const dzReducedBlocked=calculateTaxLine({countryCode:"DZ",taxCode:"DZ_VAT_REDUCED_9",baseAmount:1000,date:"2026-12-08"});
+assert.equal(dzReducedBlocked.ok,false);
+const dzReduced=calculateTaxLine({countryCode:"DZ",taxCode:"DZ_VAT_REDUCED_9",baseAmount:1000,date:"2026-12-08",eligibilityConfirmed:true});
+assert.equal(dzReduced.ok,true);
+assert.equal(dzReduced.taxAmount,90);
+assert.equal(dzReduced.reviewRequired,true);
+assert.equal(calculateTaxLine({countryCode:"DZ",taxType:"IS",taxCode:"DZ_IS_STANDARD",baseAmount:1000,date:"2026-12-08"}).ok,false);
 const tunisiaContribution=getTaxCountryProfile("TN").taxFacts.find(x=>x.label==="Contribution sectorielle — LF 2026, article 20");
 assert.ok(tunisiaContribution);
 assert.match(tunisiaContribution.value,/4 %.*10 000 TND/);

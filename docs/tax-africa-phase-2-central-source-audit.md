@@ -41,14 +41,15 @@
 
 ### 2.4 République du Congo — CG
 - Ministère des Finances, loi n°42-2025 du 31 décembre 2025 portant loi de finances 2026, texte intégral officiel : https://www.finances.gouv.cg/sites/default/files/documents/LOI%20DE%20FINANCES_2026.pdf
+- DGID, instruction officielle n°0507/MFBPP/DGID/DRC d’application des dispositions IS/IRPP de la LF 2026 : https://www.finances.gouv.cg/sites/default/files/documents/Instruction%20d%27application%20de%20la%20Loi%20de%20finances%202026.pdf
 - Le texte officiel permet désormais d'établir des constats précis, sans encore justifier l'activation d'un calculateur complet :
   - TVA : 18 % sur la base HT, plus des centimes additionnels égaux à 5 % du montant de TVA, soit un taux facturé de 18,9 % pour le régime réel (instructions de facturation, p. 217).
-  - IS : taux général 28 % ; taux particuliers 25 % (microfinance et enseignement privé en société), 30 % (mines/carrières et exploitation immobilière), 35 % (personnes morales étrangères), CGI art. 86 A.
+  - IS : taux général 28 % ; taux particuliers 25 % (microfinance et enseignement privé en société), 28 % (mines/carrières et exploitation immobilière), 33 % (personnes morales étrangères visées aux articles 126 ter et suivants), selon l’instruction officielle DGID n°0507/MFBPP/DGID/DRC, pages 69–70.
   - Minimum de perception IS : 1 % des produits d'exploitation, financiers et hors activité ordinaire, hors produits déjà soumis à retenue libératoire ; déclaration au plus tard le 15 mars et quatre acomptes annuels, CGI art. 86 C.
   - Retenue IS sur prestations de services et redevances versées à des non-résidents : 20 %, sous réserve des conventions fiscales, CGI art. 86 D.
   - IR sur revenus fonciers : 9 % sur loyers et 10 % sur plus-values ; retenue par certains locataires, CGI art. 113 et 113 A.
 - La loi 2026 contient aussi des modifications de TVA, notamment des annexes de produits exonérés et à taux réduit (annexes 3 et 5), ainsi que des régimes spéciaux et des centimes additionnels. Leur liste et leur articulation doivent être entièrement extraites avant d'activer la TVA.
-- Décision : maintenir le profil `research_required` et aucun module calculable tant que les annexes TVA, les règles de déduction, les assiettes et les dates d'effet n'ont pas été transposées et testées. Les valeurs ci-dessus sont des constats documentaires, pas encore des règles moteur.
+- Décision sur cette branche d’intégration : conserver `research_required` et aucun module calculable tant que les annexes TVA, les règles de déduction, les assiettes et les dates d’effet n’ont pas été transposées et testées. La branche `main` contient désormais, via PR #195, un calculateur IS spécialisé en `review_required`, avec IS seul activé ; la synchronisation de cette évolution dans la branche d’intégration reste à résoudre. Les faits ci-dessus ne certifient pas la couverture fiscale globale.
 ### 2.5 République centrafricaine — CF
 - Ministère des Finances et du Budget, page officielle des lois de finances : https://www.finances.gouv.cf/finances/les-lois-de-finances-ldf
 - La loi des finances 2026 est publiée dans le portail officiel depuis le 29 décembre 2025 (fichier annoncé à 130,85 Mo). Le document est bien référencé, mais son extraction et son contrôle article par article n'ont pas encore abouti dans cette revue.

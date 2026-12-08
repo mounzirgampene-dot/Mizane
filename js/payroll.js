@@ -136,7 +136,7 @@ function runsView() {
           <div class="grid cols-3"><div><span class="muted">Brut</span><strong>${fmt(run.totals.gross,run.currency)}</strong></div><div><span class="muted">Net</span><strong>${fmt(run.totals.net,run.currency)}</strong></div><div><span class="muted">Coût employeur</span><strong>${fmt(run.totals.employerCost,run.currency)}</strong></div></div>
           <p class="muted">${esc(run.legalNotice || "")}</p>
           <div class="actions">
-            <button type="button" class="secondary small" data-payroll-run-details="${esc(run.id)}">Détail et bulletins</button>
+            <button type="button" class="secondary small" data-payroll-run-details="${esc(run.id)}">Détail et bulletins</button><button type="button" class="secondary small" data-payroll-export="${esc(run.id)}">Exporter l’état CSV</button>
             ${run.status === "draft" ? '<button type="button" class="small" data-payroll-approve="' + esc(run.id) + '">Valider la paie</button>' : ""}
             ${run.status === "approved" ? '<button type="button" class="small" data-payroll-paid="' + esc(run.id) + '">Marquer comme payée</button>' : ""}
             ${["approved","paid"].includes(run.status) && !run.accountingEntryId ? '<button type="button" class="secondary small" data-payroll-account="' + esc(run.id) + '">Comptabiliser</button>' : ""}

@@ -27,10 +27,12 @@
 - Le moteur expose actuellement le seul module TVA. Les faits IS visibles dans la fiche ne doivent pas être interprétés comme un calculateur IS disponible.
 
 ### 2.2 Gabon — GA
-- Journal officiel, loi de finances 2026 et modifications du CGI : https://journal-officiel.ga/22595-002-2026/
-- DGI Gabon, bibliothèque documentaire et CGI 2025 : https://dgi.ga/documents/
-- La loi de finances 2026 modifie le CGI. Le profil ne doit donc pas être élargi à IS, IR, retenues ou minimums sans extraction des articles applicables et tests dédiés.
-- Le module TVA demeure le seul module de calcul activé dans le profil actuel.
+- Journal officiel, loi n°041/2025 du 30 décembre 2025 portant loi de finances 2026 : https://journal-officiel.ga/22265-041-2025-/
+- Journal officiel, loi n°002/2026 du 17 juillet 2026 portant loi de finances rectificative 2026 : https://journal-officiel.ga/22595-002-2026/
+- La loi rectificative modifie l'article 221 du CGI : taux normal 18 %, taux réduits de 10 %, 5 % et 3 %, et taux zéro pour les opérations énumérées.
+- Le taux de 3 % concerne expressément le fer à béton fabriqué au Gabon. Il est ajouté au moteur comme règle conditionnelle à compter du 17 juillet 2026 ; l'éligibilité doit être confirmée. Le taux n'est pas applicable au fer à béton importé.
+- La loi rectificative précise également les conditions de déduction, notamment le délai de régularisation des déductions antérieures omises et les exigences de facturation électronique normalisée.
+- Le moteur continue d'exposer uniquement le module TVA. Les modules IS, IR/paie, retenues et minimums restent informatifs ou non activés jusqu'à extraction et test des articles consolidés.
 
 ### 2.3 Tchad — TD
 - DGI Tchad, Code général des impôts, édition officielle 2026 intégrant la loi de finances 2026 : https://dgi.td/wp-content/uploads/2026/04/CGI-TCHAD-2026-FINAL.pdf

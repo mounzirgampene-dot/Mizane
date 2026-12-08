@@ -1,3 +1,4 @@
+// The central-Africa coverage suite is imported from tests/run.mjs.
 import "./african-tax-calculators.test.js";
 import "./regional-african-tax-calculators.test.js";
 import "./foreign-tax-calculators.test.js";

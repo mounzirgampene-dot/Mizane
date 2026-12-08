@@ -54,7 +54,7 @@ export function validateEmployee(employee) {
   if (!String(employee?.employeeNo || "").trim()) errors.push("Le matricule est obligatoire.");
   if (!validDate(employee?.hireDate)) errors.push("La date d'embauche doit être une date valide.");
   if (!nonNegative(employee?.baseSalary) || Number(employee.baseSalary) <= 0) errors.push("Le salaire de base doit être supérieur à zéro.");
-  if (!["monthly", "hourly", "daily"].includes(employee?.payFrequency || "monthly")) errors.push("La périodicité de rémunération est invalide.");
+  if ((employee?.payFrequency || "monthly") !== "monthly") errors.push("La périodicité mensuelle est la seule prise en charge dans cette version.");
   const elements = Array.isArray(employee?.elements) ? employee.elements : [];
   for (const [index, element] of elements.entries()) {
     if (!String(element.label || "").trim()) errors.push("Chaque élément de paie doit avoir un libellé.");
@@ -99,6 +99,10 @@ export function buildPayrollRun(state, period, { countryCode, currency } = {}) {
   const employees = state.employees.filter(employee => employee.active !== false);
   if (!employees.length) return { ok: false, errors: ["Aucun salarié actif à inclure dans la paie."] };
   const errors = [];
+  const expectedCurrency = String(currency || employees[0]?.currency || "XXX").toUpperCase();
+  if (employees.some(employee => String(employee.currency || expectedCurrency).toUpperCase() !== expectedCurrency)) {
+    errors.push("Tous les salariés d’une même paie doivent utiliser la devise de la société (" + expectedCurrency + ").");
+  }
   const seen = new Set();
   for (const employee of employees) {
     const validation = validateEmployee(employee);
@@ -118,7 +122,7 @@ export function buildPayrollRun(state, period, { countryCode, currency } = {}) {
       id: globalThis.crypto?.randomUUID?.() || "pay-" + Date.now() + "-" + Math.random().toString(16).slice(2),
       period,
       countryCode: String(countryCode || state.countryCode || "SN").toUpperCase(),
-      currency: currency || employees[0].currency || "XXX",
+      currency: expectedCurrency,
       status: "draft",
       items,
       totals,

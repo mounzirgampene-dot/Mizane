@@ -34,19 +34,19 @@ for(const [code,spec] of Object.entries(newEastAfricanProfiles)){
  const p=getTaxCountryProfile(code);
  assert.equal(p.countryName,spec.name,code);
  assert.equal(p.currency,spec.currency,code);
- assert.equal(p.status,["KE","RW","UG"].includes(code)?"review_required":"research_required",code);
- assert.deepEqual(p.calculationModules,["KE","RW","UG"].includes(code)?["VAT"]:[],code);
- assert.deepEqual(p.rules.map(rule=>rule.rate),code==="KE"?[16,8,0]:code==="RW"||code==="UG"?[18,0]:[],code);
+ assert.equal(p.status,["KE","RW","UG","BW"].includes(code)?"review_required":"research_required",code);
+ assert.deepEqual(p.calculationModules,["KE","RW","UG","BW"].includes(code)?["VAT"]:[],code);
+ assert.deepEqual(p.rules.map(rule=>rule.rate),code==="KE"?[16,8,0]:code==="RW"||code==="UG"?[18,0]:code==="BW"?[14]:[],code);
  assert.ok(p.legalSources.length>=3,code+" : sources institutionnelles");
  assert.equal(p.taxFacts.find(x=>x.taxType==="VAT").value,spec.vat,code);
  assert.equal(p.taxFacts.find(x=>x.taxType==="IS").value,spec.is,code);
- assert.deepEqual(getActiveTaxRules(code,"VAT","2026-11-25").map(rule=>rule.rate),code==="KE"?[16,8,0]:code==="RW"||code==="UG"?[18,0]:[],code+" : règles TVA actives");
+ assert.deepEqual(getActiveTaxRules(code,"VAT","2026-11-25").map(rule=>rule.rate),code==="KE"?[16,8,0]:code==="RW"||code==="UG"?[18,0]:code==="BW"?[14]:[],code+" : règles TVA actives");
  assert.deepEqual(getActiveTaxRules(code,"IS","2026-11-25"),[],code+" : aucune règle IS activée");
- assert.equal(calculateTaxLine({countryCode:code,taxCode:code+"_VAT_STANDARD",baseAmount:100,date:"2026-11-25"}).ok,["KE","RW","UG"].includes(code),code+" : calcul TVA limité");
+ assert.equal(calculateTaxLine({countryCode:code,taxCode:code+"_VAT_STANDARD",baseAmount:100,date:"2026-11-25"}).ok,["KE","RW","UG","BW"].includes(code),code+" : calcul TVA limité");
  const selector=getCountry(code);
  assert.equal(selector.name,spec.selectorName||spec.name,code+" : pays disponible dans le sélecteur");
  assert.equal(selector.currency,spec.currency,code+" : devise du sélecteur");
- assert.deepEqual(selector.vatRates,[],code+" : pas de taux par défaut non qualifiés");
+ assert.deepEqual(selector.vatRates,code==="BW"?[14]:[],code+" : taux du sélecteur limités aux règles disponibles");
 }
 
 
@@ -103,6 +103,14 @@ assert.match(getTaxCountryProfile("BW").taxFacts.find(x=>x.taxType==="VAT").lega
 assert.match(getTaxCountryProfile("BW").taxFacts.find(x=>x.taxType==="VAT").detail,/S\.I\. No\. 95 of 2026/);
 assert.match(getTaxCountryProfile("BW").taxFacts.find(x=>x.taxType==="VAT").detail,/publication ancienne non alignée/);
 assert.match(getTaxCountryProfile("BW").taxFacts.find(x=>x.taxType==="VAT").value,/14 %/);
+assert.equal(getTaxCountryProfile("BW").status,"review_required");
+assert.deepEqual(getTaxCountryProfile("BW").calculationModules,["VAT"]);
+assert.equal(calculateTaxLine({countryCode:"BW",taxCode:"BW_VAT_STANDARD",baseAmount:1000,date:"2026-06-30"}).ok,false);
+const bwVat=calculateTaxLine({countryCode:"BW",taxCode:"BW_VAT_STANDARD",baseAmount:1000,date:"2026-07-01"});
+assert.equal(bwVat.ok,true);assert.equal(bwVat.rate,14);assert.equal(bwVat.taxAmount,140);assert.equal(bwVat.reviewRequired,true);
+assert.equal(calculateTaxLine({countryCode:"BW",taxCode:"BW_VAT_ZERO",baseAmount:1000,date:"2026-07-01"}).ok,false);
+assert.deepEqual(getActiveTaxRules("BW","VAT","2026-06-30"),[]);
+assert.deepEqual(getActiveTaxRules("BW","VAT","2026-07-01").map(rule=>rule.rate),[14]);
 assert.match(getTaxCountryProfile("BW").taxFacts.find(x=>x.label.includes("seuils d'immatriculation")).value,/P1 000 000.*P500 000/);
 assert.match(getTaxCountryProfile("BW").taxFacts.find(x=>x.label.includes("seuils d'immatriculation")).legalReference,/Schedule 5, paragraphs 2–4/);
 assert.match(getTaxCountryProfile("MZ").taxFacts.find(x=>x.taxType==="OTHER").value,/2 500 000 MZN/);

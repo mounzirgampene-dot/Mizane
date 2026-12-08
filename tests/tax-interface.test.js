@@ -107,10 +107,13 @@ assert.match(source, /tax-country-search.*addEventListener\("change"/s);
 assert.match(source, /Choisissez un pays dans les suggestions/);
 console.log("Recherche de juridiction fiscale parmi les 246 pays et territoires : OK");
 
-assert.match(source, /\["BJ","BF","ML","NE"\]\.includes\(code\)/);
+assert.match(source, /\["BJ","BF","ML","NE","CG"\]\.includes\(code\)/);
 assert.match(source, /code==="NE"\?\x27[\s\S]*hydrocarbon/);
 console.log("Interface fiscale Niger : formulaires IS et retenues : OK");
 
 assert.match(source, /calculateGhanaPAYE/);
 assert.match(source, /ghana-paye-form/);
 console.log("Interface PAYE Ghana : formulaire et calculateur raccordés");
+
+assert.match(source, /Base du minimum : produits d’exploitation \+ financiers \+ HAO/);
+assert.match(source, /Personne morale étrangère visée — 33 %/);

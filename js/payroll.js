@@ -35,7 +35,8 @@ export async function initPayroll() {
     const result = await loadPayrollState(store.settings.country);
     payrollState = normalizePayrollState(result.state, store.settings.country);
     payrollContext = result.context;
-    store.payroll = payrollState;
+    if (payrollContext.mode === "local") store.payroll = payrollState;
+    else if (Object.prototype.hasOwnProperty.call(store, "payroll")) { delete store.payroll; saveStore(store); }
     persistedPayrollState = clonePayroll(payrollState);
   } catch (error) {
     payrollLoadError = error?.message || "Chargement des données de paie impossible.";
@@ -47,7 +48,7 @@ async function persistPayroll(message = "Modifications de paie enregistrées.") 
   try {
     const result = await savePayrollState(payrollState, payrollContext);
     if (result?.version != null && payrollContext) payrollContext.version = result.version;
-    store.payroll = payrollState;
+    if (payrollContext?.mode === "local") store.payroll = payrollState;
     persistedPayrollState = clonePayroll(payrollState);
     toast(message);
     renderPayroll();

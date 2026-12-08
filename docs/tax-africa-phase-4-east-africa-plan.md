@@ -100,3 +100,15 @@ Le lot 4.2 enrichit les faits documentaires de la Tanzanie et du Burundi, sans o
 - Burundi : ajout des seuils de l'article 271 de la loi budgétaire 2026/2027 : 25 millions BIF pour l'assujettissement d'office, 5 millions BIF sur option, et 50 millions BIF pour achats/importations ou stock dans les conditions légales.
 - Tests : les deux profils restent `research_required`, sans règles actives, sans module de calcul et sans taux par défaut.
 - Dossier détaillé : `docs/tax-africa-phase-4-tanzania-burundi-audit.md`.
+
+
+## 8. Clôture de phase 4 et ouverture de phase 5 (8 décembre 2026)
+
+Le lot final documente Djibouti, l'Éthiopie, l'Érythrée et la Somalie. La phase 4 est clôturée comme couverture documentaire et TVA limitée, non comme certification complète : seuls Kenya, Rwanda et Ouganda disposent des modules TVA limités déjà validés ; Tanzanie, Burundi, Djibouti, Éthiopie, Érythrée et Somalie restent sans règles exécutables.
+
+- Djibouti : CGI officiel 2015, art. 187, modifié par la LF 2015, art. 26 : taux normal 10 %.
+- Éthiopie : règlements 596/2026 et 597/2026 ajoutés au registre.
+- Érythrée : Sales and Excise Tax Proclamations 64/1994 et 117/2001 ; aucun taux 2026 certifié.
+- Somalie : Sales Tax fédérale distincte d'une TVA générale ; Income Tax Law 37/2025 et Regulations 2025 référencées.
+
+Dossier de clôture : `docs/tax-africa-phase-4-final-horn-africa-audit.md`. Plan phase 5 : `docs/tax-africa-phase-5-southern-africa-plan.md`.

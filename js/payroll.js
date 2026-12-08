@@ -13,6 +13,8 @@ import { loadPayrollState, savePayrollState } from "./payroll-cloud.js";
 let payrollState = createPayrollState();
 let payrollContext = null;
 let payrollLoadError = "";
+let persistedPayrollState = createPayrollState();
+const clonePayroll = value => JSON.parse(JSON.stringify(value));
 let activeTab = "dashboard";
 
 const currentPeriod = () => new Date().toISOString().slice(0, 7);
@@ -23,7 +25,7 @@ const fmt = (value, currency = store.settings.currency) => {
 const countryName = code => getCountry(code)?.name || code;
 const statusLabel = status => ({ draft: "Brouillon", approved: "Validée", paid: "Payée", cancelled: "Annulée" }[status] || status);
 const statusClass = status => status === "paid" ? "payroll-status-success" : status === "approved" ? "payroll-status-approved" : "payroll-status-draft";
-const accountOptions = selected => '<option value="">— Choisir un compte —</option>' + planAccounts.map(account =>
+const accountOptions = (selected, type = "") => '<option value="">— Choisir un compte —</option>' + planAccounts.filter(account => !type || account.type === type).map(account =>
   '<option value="' + esc(account.code) + '"' + (String(selected || "") === String(account.code) ? " selected" : "") + '>' + esc(account.code + " · " + account.label) + '</option>'
 ).join("");
 
@@ -34,6 +36,7 @@ export async function initPayroll() {
     payrollState = normalizePayrollState(result.state, store.settings.country);
     payrollContext = result.context;
     store.payroll = payrollState;
+    persistedPayrollState = clonePayroll(payrollState);
   } catch (error) {
     payrollLoadError = error?.message || "Chargement des données de paie impossible.";
     payrollContext = null;
@@ -41,18 +44,18 @@ export async function initPayroll() {
 }
 
 async function persistPayroll(message = "Modifications de paie enregistrées.") {
-  const previous = payrollState;
   try {
     const result = await savePayrollState(payrollState, payrollContext);
     if (result?.version != null && payrollContext) payrollContext.version = result.version;
     store.payroll = payrollState;
+    persistedPayrollState = clonePayroll(payrollState);
     toast(message);
     renderPayroll();
     return true;
   } catch (error) {
-    payrollState = previous;
-    store.payroll = previous;
     toast("Enregistrement refusé : " + (error?.message || "erreur inconnue"), 6000);
+    if (payrollContext?.mode === "cloud") await initPayroll();
+    else { payrollState = clonePayroll(persistedPayrollState); store.payroll = payrollState; }
     renderPayroll();
     return false;
   }
@@ -148,7 +151,7 @@ function absencesView() {
   return `
     <section class="card"><p class="eyebrow">Suivi du temps</p><h2>Enregistrer une absence ou un congé</h2>
       <form id="payroll-absence-form">
-        <div class="row"><div><label for="absence-employee">Employé</label><select id="absence-employee" name="employeeId" required><option value="">— Sélectionner —</option>${employees.map(employee => '<option value="' + esc(employee.id) + '">' + esc(employee.employeeNo + " · " + employee.firstName + " " + employee.lastName) + '</option>').join("")}</select></div><div><label for="absence-type">Type</label><select id="absence-type" name="type"><option value="annual">Congé annuel</option><option value="sick">Maladie</option><option value="unpaid">Absence non rémunérée</option><option value="other">Autre</option></select></div><div><label for="absence-date">Date de début</label><input id="absence-date" name="startDate" type="date" required></div></div>
+        <div class="row"><div><label for="absence-employee">Employé</label><select id="absence-employee" name="employeeId" required><option value="">— Sélectionner —</option>${employees.map(employee => '<option value="' + esc(employee.id) + '">' + esc(employee.employeeNo + " · " + employee.firstName + " " + employee.lastName) + '</option>').join("")}</select></div><div><label for="absence-type">Type</label><select id="absence-type" name="type"><option value="annual">Congé annuel</option><option value="sick">Maladie</option><option value="unpaid">Absence non rémunérée</option><option value="other">Autre</option></select></div><div><label for="absence-date">Date de début</label><input id="absence-date" name="startDate" type="date" required></div><div><label for="absence-period">Période de paie concernée</label><input id="absence-period" name="period" type="month" value="${currentPeriod()}" required></div></div>
         <div class="row"><div><label for="absence-days">Nombre de jours</label><input id="absence-days" name="days" type="number" min="0.5" step="0.5" value="1" required></div><div><label for="absence-deduction">Retenue à appliquer (montant)</label><input id="absence-deduction" name="deductionAmount" type="number" min="0" step="0.01" value="0" required></div><div><label for="absence-status">Validation</label><select id="absence-status" name="status"><option value="pending">En attente</option><option value="approved">Approuvée</option></select></div></div>
         <label for="absence-note">Motif / référence</label><input id="absence-note" name="note" maxlength="240" placeholder="Référence interne ou observation">
         <div class="actions"><button type="submit" ${employees.length ? "" : "disabled"}>Enregistrer l'absence</button></div>
@@ -178,11 +181,11 @@ function settingsView() {
     <section class="card"><p class="eyebrow">Intégration comptable</p><h2>Comptes de paie</h2>
       <p class="muted">Les comptes doivent être sélectionnés dans le plan comptable actif. Aucun numéro de compte n'est imposé par MIZANE.</p>
       <div class="grid cols-2">
-        <div><label>Charges de salaires</label><select id="payroll-account-salary">${accountOptions(mapping.salaryExpense)}</select></div>
-        <div><label>Charges patronales</label><select id="payroll-account-employer-expense">${accountOptions(mapping.employerChargeExpense)}</select></div>
-        <div><label>Net à payer aux salariés</label><select id="payroll-account-payable">${accountOptions(mapping.employeePayable)}</select></div>
-        <div><label>Retenues salariales à reverser</label><select id="payroll-account-deductions">${accountOptions(mapping.employeeDeductionsPayable)}</select></div>
-        <div><label>Cotisations patronales à reverser</label><select id="payroll-account-employer-payable">${accountOptions(mapping.employerContributionsPayable)}</select></div>
+        <div><label>Charges de salaires</label><select id="payroll-account-salary">${accountOptions(mapping.salaryExpense, "expense")}</select></div>
+        <div><label>Charges patronales</label><select id="payroll-account-employer-expense">${accountOptions(mapping.employerChargeExpense, "expense")}</select></div>
+        <div><label>Net à payer aux salariés</label><select id="payroll-account-payable">${accountOptions(mapping.employeePayable, "liability")}</select></div>
+        <div><label>Retenues salariales à reverser</label><select id="payroll-account-deductions">${accountOptions(mapping.employeeDeductionsPayable, "liability")}</select></div>
+        <div><label>Cotisations patronales à reverser</label><select id="payroll-account-employer-payable">${accountOptions(mapping.employerContributionsPayable, "liability")}</select></div>
         <div><label>Journal</label><select id="payroll-account-journal">${["OD","BAN","CAI"].map(value => '<option value="' + value + '"' + (mapping.journal === value ? " selected" : "") + '>' + value + '</option>').join("")}</select></div>
       </div>
       <button type="button" data-payroll-save-accounting>Enregistrer les comptes</button>
@@ -368,11 +371,11 @@ async function handlePayrollSubmit(event) {
     const data = Object.fromEntries(new FormData(form).entries());
     const absence = {
       id: globalThis.crypto?.randomUUID?.() || "abs-" + Date.now(),
-      employeeId: data.employeeId, type: data.type, startDate: data.startDate,
+      employeeId: data.employeeId, type: data.type, startDate: data.startDate, period: data.period,
       days: Number(data.days), deductionAmount: Number(data.deductionAmount),
       status: data.status, note: String(data.note || "").trim(), createdAt: new Date().toISOString(),
     };
-    if (!absence.employeeId || !/^\d{4}-\d{2}-\d{2}$/.test(absence.startDate) || !(absence.days > 0) || !(absence.deductionAmount >= 0)) return toast("Vérifiez les données de l'absence.");
+    if (!absence.employeeId || !/^\d{4}-\d{2}-\d{2}$/.test(absence.startDate) || !/^\d{4}-(0[1-9]|1[0-2])$/.test(absence.period) || !(absence.days > 0) || !(absence.deductionAmount >= 0)) return toast("Vérifiez les données de l'absence.");
     payrollState.absences.push(absence);
     await persistPayroll("Absence enregistrée.");
   }

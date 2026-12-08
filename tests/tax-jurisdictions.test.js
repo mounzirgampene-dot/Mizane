@@ -20,7 +20,7 @@ for(const [code,spec] of Object.entries(expected)){
 }
 
 const newEastAfricanProfiles={
- BW:{currency:"BWP",name:"Botswana",vat:"14 % standard selon les documents budgétaires 2025/26 ; 0 % opérations zéro",is:"22 % sociétés résidentes ; 30 % non-résidentes ; 15 % manufacturing/IFSC sous conditions"},
+ BW:{currency:"BWP",name:"Botswana",vat:"14 % standard selon le Value Added Tax Act, 2026 ; 0 % opérations légalement zéro",is:"22 % sociétés résidentes ; 30 % non-résidentes ; 15 % manufacturing/IFSC sous conditions"},
  MZ:{currency:"MZN",name:"Mozambique",vat:"16 % standard ; 5 % réduit pour secteurs/supplies désignés ; 0 % opérations éligibles",is:"32 % sur le bénéfice imposable des entités résidentes et des établissements stables"},
  MW:{currency:"MWK",name:"Malawi",vat:"17,5 % standard ; 0 % pour opérations éligibles",is:"30 % jusqu'à 5 milliards MWK ; 40 % au-delà"},
  NA:{currency:"NAD",name:"Namibie",vat:"15 % standard ; 0 % pour opérations légalement éligibles",is:"30 % non-mining ; 37,5 % autres mines ; 55 % mines de diamants"},

@@ -11,7 +11,7 @@
 | Code | Juridiction | Modules réellement activés | État de couverture | Source primaire / institutionnelle |
 |---|---|---|---|---|
 | CM | Cameroun | TVA | Partiel ; IS et IR affichés à titre informatif, sans calculateur | CGI DGI 2026 ; arrêté MINFI n°000001 du 5 janvier 2026 sur les retenues |
-| GA | Gabon | TVA | Partiel ; IS informatif, minimums et autres modules non calculés | Journal officiel, loi de finances 2026 ; DGI Gabon |
+| GA | Gabon | TVA | Partiel ; taux normal 18 %, taux réduits conditionnels 10 %, 5 %, 3 % et 0 % ; IS informatif | Journal officiel, LF 2026 et LFR n°002/2026 du 17 juillet 2026 |
 | TD | Tchad | TVA, IS, IR, retenues | Profil réutilisé de phase 1 ; contrôler les changements LF 2026 et conserver une seule implémentation | CGI DGI Tchad 2026 ; loi de finances 2026 |
 | CG | République du Congo | IS spécialisé (profil en revue) | Taux IS 28 %, taux particuliers 25 % et 33 %, minimum de perception 1 % documentés par l’instruction DGID 2026 ; autres impôts non activés | Loi n°42-2025 du 31 décembre 2025 ; instruction DGID n°0507/MFBPP/DGID/DRC |
 | CF | République centrafricaine | Aucun | Recherche requise ; code consolidé 2026 non obtenu dans une source primaire téléchargeable vérifiable | Ministère des Finances ; portail documentaire DGID |
@@ -27,10 +27,11 @@
 - Le moteur expose actuellement le seul module TVA. Les faits IS visibles dans la fiche ne doivent pas être interprétés comme un calculateur IS disponible.
 
 ### 2.2 Gabon — GA
-- Journal officiel, loi de finances 2026 et modifications du CGI : https://journal-officiel.ga/22595-002-2026/
-- DGI Gabon, bibliothèque documentaire et CGI 2025 : https://dgi.ga/documents/
-- La loi de finances 2026 modifie le CGI. Le profil ne doit donc pas être élargi à IS, IR, retenues ou minimums sans extraction des articles applicables et tests dédiés.
-- Le module TVA demeure le seul module de calcul activé dans le profil actuel.
+- Journal officiel, loi n°041/2025 du 30 décembre 2025 portant loi de finances 2026 : https://journal-officiel.ga/22265-041-2025-/
+- Journal officiel, loi n°002/2026 du 17 juillet 2026 portant loi de finances rectificative 2026 : https://journal-officiel.ga/22595-002-2026/
+- L'article 221 nouveau fixe les taux de TVA à 18 %, 10 %, 5 %, 3 % et 0 %. Le taux de 3 % vise exclusivement le fer à béton fabriqué au Gabon.
+- MIZANE ajoute `GA_VAT_3_IRON`, soumis à confirmation d'éligibilité et applicable à compter du 17 juillet 2026. Le fer à béton importé ou toute autre catégorie ne peut pas utiliser cette règle.
+- Les modules IS, IR/paie, retenues et minimums restent non activés ; les faits informatifs ne valent pas calculateur.
 
 ### 2.3 Tchad — TD
 - DGI Tchad, Code général des impôts, édition officielle 2026 intégrant la loi de finances 2026 : https://dgi.td/wp-content/uploads/2026/04/CGI-TCHAD-2026-FINAL.pdf

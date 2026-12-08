@@ -238,7 +238,7 @@ function employeeForm(employee = null) {
 
 function renderPayroll() {
   if (payrollLoadError) {
-    $app.innerHTML = payrollHeader() + '<section class="card"><h2>Accès au coffre de paie indisponible</h2><p class="errors">' + esc(payrollLoadError) + '</p><p class="muted">Aucune donnée de paie locale n'a été affichée en remplacement des données cloud.</p><button type="button" class="secondary" data-payroll-reload>Réessayer</button></section>';
+    $app.innerHTML = payrollHeader() + '<section class="card"><h2>Accès au coffre de paie indisponible</h2><p class="errors">' + esc(payrollLoadError) + '</p><p class="muted">Aucune donnée de paie locale n’a été affichée en remplacement des données cloud.</p><button type="button" class="secondary" data-payroll-reload>Réessayer</button></section>';
     return;
   }
   const views = { dashboard: dashboardView, employees: employeeView, runs: runsView, absences: absencesView, settings: settingsView };

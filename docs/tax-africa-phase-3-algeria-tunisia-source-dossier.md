@@ -107,7 +107,7 @@ Aucun taux ou échéance nouveau n'est introduit dans les moteurs Algérie ou Tu
 
 ### 6.1 Algérie — IBS, article 150 du CIDTA 2026 (contrôle documentaire encore requis)
 
-Une copie de travail du CIDTA 2026 consultable dans l'Atlas africain de législation fiscale reproduit l'article 150 et indique trois taux d'IBS selon l'activité :
+La page officielle de la DGI consacrée à l'IBS confirme expressément les taux de l'article 150 du CIDTA et le taux réduit de 10 % applicable aux bénéfices réinvestis sous conditions. Une copie de consultation du CIDTA 2026 permet de rapprocher la numérotation de l'article. La loi de finances 2026 et les régimes particuliers restent à vérifier avant l'activation d'un calculateur. Les taux généraux publiés par la DGI sont :
 
 | Catégorie d'activité | Taux reproduit à l'article 150 |
 |---|---:|
@@ -115,7 +115,7 @@ Une copie de travail du CIDTA 2026 consultable dans l'Atlas africain de législa
 | Bâtiment, travaux publics et hydraulique, activités touristiques et thermales (hors agences de voyages) | 23 % |
 | Autres activités | 26 % |
 
-La même reproduction précise que l'article 150 a connu plusieurs modifications législatives antérieures, dont une modification par l'article 12 de la loi de finances 2025. Cette information est utile pour cibler le contrôle, mais la copie consultée n'est pas le fichier officiel hébergé par la DGI. **Ces taux sont donc consignés comme extraction provisoire, non comme règle validée de MIZANE.**
+La DGI confirme également le taux réduit de 10 % pour les bénéfices réinvestis dans des équipements de production ou dans une participation d'au moins 90 % au capital d'une autre société, sous condition de conservation des investissements pendant cinq ans. La page DGI constitue une confirmation institutionnelle des taux affichés, mais ne remplace pas le rapprochement complet du CIDTA 2026, de la loi de finances 2026, des conditions d'éligibilité, des activités mixtes et des règles de minimum. **Les taux sont donc documentés, mais aucune règle automatisée n'est activée.**
 
 Contrôles bloquants avant implémentation :
 1. Télécharger la version CIDTA 2026 depuis le portail officiel DGI et comparer mot à mot l'article 150 et ses notes de modification.
@@ -126,6 +126,7 @@ Contrôles bloquants avant implémentation :
 Sources de travail :
 - CIDTA 2026, copie de consultation non substitutive au texte DGI : https://www.a-tla.org/sites/default/files/2026-05/Algeria%20-%20Code%20des%20Imp%C3%B4ts%20Directs%20et%20Taxes%20Assimil%C3%A9es%202026%20C.pdf
 - Loi n° 25-17 du 14 décembre 2025, Journal officiel algérien n° 88 : https://www.douane.gov.dz/IMG/pdf/loi_de_finance_2026.pdf
+- DGI, page officielle IBS (article 150, taux par activité et réinvestissement) : https://www.mfdgi.gov.dz/fr/professionnels/services-pro/regime-reel/ibs
 - Portail officiel DGI pour la confrontation avec le CIDTA publié : https://www.mfdgi.gov.dz/fr/a-propos/actu-fr/codes-fiscaux-fr
 
 ### 6.2 Tunisie — contribution sectorielle de l'article 20 de la LF 2026

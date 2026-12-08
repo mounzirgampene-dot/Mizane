@@ -88,3 +88,24 @@ La URA a publié le 7 septembre 2026 les nouvelles tranches mensuelles PAYE appl
 - Ouganda : consolider l’Income Tax Amendment Act 2026, le VAT Amendment Act 2026, les règles de retenue, les obligations EFRIS, les taux zéro/exonérations et les régimes de calcul de l’impôt des petites entreprises.
 
 **Conclusion :** trois nouvelles juridictions sont désormais identifiées dans le référentiel fiscal MIZANE. Les devises et profils pays sont reconnus, les données de référence sont consultables, mais les calculateurs restent verrouillés jusqu’à la consolidation des textes et des règles d’application.
+
+
+## Addendum — contrôles législatifs du 8 décembre 2026
+
+### Kenya : réintroduction d'un taux de 8 % pour certains carburants
+
+La version du Value Added Tax Act, Cap. 476, consultée au 1er juillet 2026 contient désormais un article 5(2A) fixant un taux de 8 % pour les carburants précisément énumérés (essence premium, kérosène d'éclairage et gasoil automobile). Le taux général demeure 16 % et le zéro-taux reste réservé aux fournitures de la Second Schedule. La page KRA publique conserve une mention historique de l'abrogation du taux 8 % en 2023 ; elle ne reflète pas à elle seule les modifications législatives ultérieures de 2026. Le texte consolidé de Kenya Law prévaut pour le périmètre exact.
+
+Source consolidée : https://kenyalaw.org/akn/ke/act/2013/35/eng@2026-07-01
+
+### Ouganda : VAT Amendment Act 14/2026
+
+La loi a été publiée au Uganda Gazette Supplement du 5 juin 2026 et entre en vigueur le 1er juillet 2026. Elle relève le seuil d'enregistrement TVA de 150 à 300 millions UGX, modifie le traitement de certaines retenues TVA associées à une facture électronique et met à jour les annexes. Le taux standard de 18 % reste confirmé par la URA.
+
+Source : https://ulii.org/sw/akn/ug/act/2026/14/eng@2026-06-05
+
+### Éthiopie : nouvelles réglementations publiées en décembre 2026
+
+Le Ministry of Justice recense la réglementation TVA 596/2026 du 3 décembre 2026 et la réglementation 597/2026 modifiant les règles de l'impôt sur le revenu. Le profil ET doit rester bloqué jusqu'à la consolidation de leurs effets sur les déductions de TVA, les opérations en espèces, les biens exonérés et les règles de calcul.
+
+Source : https://justice.gov.et/en/sector/finance-tax/

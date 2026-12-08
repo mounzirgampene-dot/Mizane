@@ -70,7 +70,7 @@ export function calculatePayrollEmployee(employee, { period, absences = [] } = {
   const deductions = elements.filter(item => item.kind === "deduction").reduce((sum, item) => sum + Number(item.amount || 0), 0);
   const employerCharges = elements.filter(item => item.kind === "employer_charge").reduce((sum, item) => sum + Number(item.amount || 0), 0);
   const approvedAbsenceDeduction = absences
-    .filter(item => item.employeeId === employee.id && item.status === "approved" && String(item.startDate || "").slice(0, 7) === period)
+    .filter(item => item.employeeId === employee.id && item.status === "approved" && item.period === period)
     .reduce((sum, item) => sum + Number(item.deductionAmount || 0), 0);
   const baseSalary = Number(employee.baseSalary || 0);
   const gross = round2(baseSalary + earnings);

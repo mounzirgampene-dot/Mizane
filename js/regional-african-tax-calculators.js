@@ -24,7 +24,7 @@ export function getRegionalWithholdingOptions(code){
 }
 export function calculateRegionalIS({countryCode,fiscalProfit,additions=0,deductions=0,turnover=0,sector="standard",industry="general"}={}){
  const code=String(countryCode||"").toUpperCase();
- if(!["BJ","BF","ML","NE"].includes(code)||!Number.isFinite(Number(fiscalProfit))||!validAmount(additions)||!validAmount(deductions)||!validAmount(turnover))return{ok:false,errors:["Données fiscales ou juridiction invalides."]};
+ if(!["BJ","BF","ML","NE","CG"].includes(code)||!Number.isFinite(Number(fiscalProfit))||!validAmount(additions)||!validAmount(deductions)||!validAmount(turnover))return{ok:false,errors:["Données fiscales ou juridiction invalides."]};
  const profit=round2(Number(fiscalProfit)+Number(additions)-Number(deductions)),taxable=Math.max(0,profit);
  if(code==="NE"){
   const category=String(sector||"standard");
@@ -41,6 +41,14 @@ export function calculateRegionalIS({countryCode,fiscalProfit,additions=0,deduct
   const minimum=Math.max(250000,round2(Number(turnover)*minRate/100));
   const tax=round2(taxable*rate/100);
   return{ok:true,countryCode:code,currency:"XOF",rulesVersion:"CGI-BJ-2025",fiscalProfit:profit,taxableProfit:taxable,rate,corporateTax:tax,minimumTax:minimum,minimumRate:minRate,amountDue:Math.max(tax,minimum),legalReference:"CGI Bénin 2025, art. 46 et 47",warnings:["Taux de 25 % réservé aux activités industrielles non extractives et aux établissements privés d’enseignement visés ; 30 % dans les autres cas.","Minimum calculé sur les produits encaissables déclarés ; minimum légal de 250 000 FCFA. Vérifier les exclusions et régimes particuliers."],disclaimer:"Simulation IS indicative ; elle ne détermine pas les produits encaissables ni les exonérations."};
+ }
+ if(code==="CG"){
+  const category=String(sector||"standard");
+  const rates={standard:28,microfinance:25,private_education:25,mining:28,real_estate:28,foreign_entity:33};
+  if(!Object.prototype.hasOwnProperty.call(rates,category))return{ok:false,errors:["Catégorie IS congolaise invalide ; les contrats pétroliers ne sont pas liquidés par ce formulaire."]};
+  const rate=rates[category],taxableBase=Math.floor(taxable/1000)*1000,minimumBase=Number(turnover);
+  const corporateTax=round2(taxableBase*rate/100),minimumTax=round2(minimumBase/100);
+  return{ok:true,countryCode:code,currency:"XAF",rulesVersion:"CGI Congo tome 1 / LF 2026, art. 86 A et 86 C",fiscalProfit:profit,taxableProfit:taxableBase,taxableBaseRounding:"millier inférieur",rate,corporateTax,minimumTax,minimumRate:1,minimumBase,minimumBaseType:"produits d’exploitation + produits financiers + produits hors activité ordinaire, hors produits soumis à retenue libératoire",amountDue:Math.max(corporateTax,minimumTax),minimumDeclarationDue:"03-15",minimumInstallments:["03-15","06-15","09-15","12-15"],legalReference:"CGI tome 1, art. 86 A (taux IS et arrondi) et art. 86 C (minimum de perception 1 %) ; instruction DGID n°0507/MFBPP/DGID/DRC, pages 69–73",warnings:["La base du minimum doit exclure les produits ayant déjà subi une retenue à la source libératoire ; les produits d’exploitation, financiers et hors activité ordinaire doivent être agrégés conformément à l’article 86 C.","Le minimum est déclaré et liquidé provisoirement au plus tard le 15 mars, puis payé en quatre acomptes au plus tard les 15 mars, 15 juin, 15 septembre et 15 décembre. Les règles de report et jours non ouvrés doivent être contrôlés.","Les taux de 25 % concernent uniquement les sociétés de microfinance et d’enseignement privé visées ; 33 % concerne les personnes morales étrangères visées. Les contrats pétroliers, exonérations, crédits et autres régimes spéciaux ne sont pas liquidés ici.","Le profil Congo reste en revue juridique globale : seul le calcul IS couvert par les articles 86 A et 86 C est activé. TVA, IRPP, ITS et retenues ne sont pas calculés."],disclaimer:"Simulation partielle IS fondée sur le CGI tome 1 et l’instruction officielle d’application de la LF 2026 ; elle ne remplace pas la détermination de la base fiscale ni la validation des régimes et conventions applicables."};
  }
  if(code==="BF"){
   const rate=27.5,tax=round2(taxable*rate/100),minimum=round2(Number(turnover)*.005);

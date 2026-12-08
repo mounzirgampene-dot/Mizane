@@ -7,7 +7,7 @@ const expected = {
   CM: { name: "Cameroun", currency: "XAF", status: "active", modules: ["VAT"] },
   GA: { name: "Gabon", currency: "XAF", status: "active", modules: ["VAT"] },
   TD: { name: "Tchad", currency: "XAF", status: "active", modules: ["VAT", "IS", "IR", "WITHHOLDING"] },
-  CG: { name: "République du Congo (Congo-Brazzaville)", currency: "XAF", status: "research_required", modules: [] },
+  CG: { name: "République du Congo (Congo-Brazzaville)", currency: "XAF", status: "review_required", modules: ["IS"] },
   CF: { name: "République centrafricaine", currency: "XAF", status: "research_required", modules: [] },
   GQ: { name: "Guinée équatoriale", currency: "XAF", status: "active", modules: ["VAT"] },
   CD: { name: "République démocratique du Congo", currency: "CDF", status: "active", modules: ["VAT"] }
@@ -36,8 +36,14 @@ for (const code of ["CM", "GA", "GQ", "CD"]) {
   }
 }
 
+const congo = getTaxCountryProfile("CG");
+assert.equal(congo.status, "review_required");
+assert.deepEqual(congo.calculationModules, ["IS"]);
+assert.equal(congo.taxFacts.find(x => x.taxType === "IS").value, "28 %");
+assert.deepEqual(getActiveTaxRules("CG", "IS", "2026-12-08"), [], "CG : IS calculé par module spécialisé, pas par le moteur TVA générique");
+
 // Les profils sans référentiel consolidé restent intégralement bloqués.
-for (const code of ["CG", "CF"]) {
+for (const code of ["CF"]) {
   const profile = getTaxCountryProfile(code);
   assert.equal(profile.status, "research_required", code + " : profil non validé");
   assert.deepEqual(profile.rules, [], code + " : aucune règle activée");

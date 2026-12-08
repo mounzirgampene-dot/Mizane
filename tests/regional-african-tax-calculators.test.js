@@ -20,6 +20,26 @@ const bfWht=calculateRegionalWithholding({countryCode:"BF",ruleCode:"BF_NONRESID
 assert.equal(bfWht.taxAmount,20000);
 assert.equal(getRegionalWithholdingOptions("BF").length,5);
 
+const cg=calculateRegionalIS({countryCode:"CG",fiscalProfit:10000000,turnover:100000000,sector:"standard"});
+assert.equal(cg.ok,true);
+assert.equal(cg.rate,28);
+assert.equal(cg.taxableProfit,10000000);
+assert.equal(cg.corporateTax,2800000);
+assert.equal(cg.minimumRate,1);
+assert.equal(cg.minimumTax,1000000);
+assert.equal(cg.amountDue,2800000);
+assert.equal(cg.minimumDeclarationDue,"03-15");
+assert.deepEqual(cg.minimumInstallments,["03-15","06-15","09-15","12-15"]);
+const cgLoss=calculateRegionalIS({countryCode:"CG",fiscalProfit:0,turnover:100000000,sector:"microfinance"});
+assert.equal(cgLoss.rate,25);
+assert.equal(cgLoss.corporateTax,0);
+assert.equal(cgLoss.minimumTax,1000000);
+assert.equal(cgLoss.amountDue,1000000);
+const cgForeign=calculateRegionalIS({countryCode:"CG",fiscalProfit:1000000,turnover:0,sector:"foreign_entity"});
+assert.equal(cgForeign.rate,33);
+assert.equal(cgForeign.corporateTax,330000);
+assert.equal(calculateRegionalIS({countryCode:"CG",fiscalProfit:100000,turnover:100000,sector:"petroleum_contract"}).ok,false);
+
 const ne=calculateRegionalIS({countryCode:"NE",fiscalProfit:10000000,turnover:100000000,sector:"standard"});
 assert.equal(ne.ok,true);
 assert.equal(ne.rate,30);

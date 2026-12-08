@@ -121,7 +121,10 @@ assert.equal(ghVat.totalAmount+ghNhil.taxAmount+ghGetfund.taxAmount,120);
 const payrollRuleProbe=validateTaxRule({code:"SN_PAYROLL_PROBE",countryCode:"SN",taxType:"PAYROLL",rate:3,label:"Probe paie",validFrom:"2026-01-01"});
 assert.equal(payrollRuleProbe.ok,false);
 assert.match(payrollRuleProbe.errors.join(" "),/Type d'impôt invalide/);
-for(const code of ["CG","CF"]){const p=getTaxCountryProfile(code);assert.ok(["review_required","research_required"].includes(p.status),code+" : pays non activé sans validation juridique");assert.deepEqual(p.calculationModules,[],code+" : aucun calculateur activé");assert.deepEqual(p.rules,[],code+" : aucune règle exploitable sans consolidation");assert.ok(p.legalSources.length>=2,code+" : références documentaires");}
+for(const code of ["CF"]){const p=getTaxCountryProfile(code);assert.ok(["review_required","research_required"].includes(p.status),code+" : pays non activé sans validation juridique");assert.deepEqual(p.calculationModules,[],code+" : aucun calculateur activé");assert.deepEqual(p.rules,[],code+" : aucune règle exploitable sans consolidation");assert.ok(p.legalSources.length>=2,code+" : références documentaires");}
+assert.equal(getTaxCountryProfile("CG").status,"review_required");
+assert.deepEqual(getTaxCountryProfile("CG").calculationModules,["IS"]);
+assert.equal(getTaxCountryProfile("CG").taxFacts.find(x=>x.taxType==="IS").value,"28 %");
 assert.equal(getTaxCountryProfile("NE").taxFacts.find(x=>x.taxType==="VAT").value,"19 %");
 assert.equal(getTaxCountryProfile("NE").taxFacts.find(x=>x.taxType==="IS").value,"30 %");
 assert.equal(getTaxCountryProfile("NE").status,"review_required");
@@ -186,7 +189,7 @@ assert.equal(calculateTaxLine({countryCode:"TD",taxCode:"TD_VAT_REDUCED_INVOICED
 assert.equal(getTaxCountryProfile("CM").calculationModules.includes("IS"),false);
 assert.equal(getTaxCountryProfile("GA").calculationModules.includes("IS"),false);
 assert.equal(getTaxCountryProfile("TD").calculationModules.includes("IS"),true);
-assert.equal(getTaxCountryProfile("CG").status,"research_required");
+assert.equal(getTaxCountryProfile("CG").status,"review_required");
 assert.equal(getTaxCountryProfile("GA").taxFacts.find(x=>x.label.includes("Minimum forfaitaire")).value,"IMF : 1 % du CA fiscal HT ; MP : 1 000 000 FCFA");
 assert.equal(calculateTaxLine({countryCode:"CD",taxCode:"CD_VAT_16",baseAmount:1000,date:"2026-01-01"}).taxAmount,160);
 assert.equal(calculateTaxLine({countryCode:"CD",taxCode:"CD_VAT_5",baseAmount:1000,date:"2026-01-01"}).ok,false);

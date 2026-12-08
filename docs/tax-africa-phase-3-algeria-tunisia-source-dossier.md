@@ -101,3 +101,57 @@ Aucun taux ou échéance nouveau n'est introduit dans les moteurs Algérie ou Tu
 - Ministère des Finances tunisien, cadre réglementaire : https://www.finances.gov.tn/fr/cadre-reglementaire-6
 - Ministère des Finances tunisien, loi de finances 2026 : https://www.finances.gov.tn/fr/document/loi-des-finances-pour-lannee-2026-ar
 - Journal officiel tunisien, loi n° 17 de 2025 (LF 2026), PDF officiel : https://www.finances.gov.tn/sites/default/files/2026-01/115725.pdf
+
+
+## 6. Extraction ciblée des dispositions 2026 vérifiables
+
+### 6.1 Algérie — IBS, article 150 du CIDTA 2026 (contrôle documentaire encore requis)
+
+Une copie de travail du CIDTA 2026 consultable dans l'Atlas africain de législation fiscale reproduit l'article 150 et indique trois taux d'IBS selon l'activité :
+
+| Catégorie d'activité | Taux reproduit à l'article 150 |
+|---|---:|
+| Production de biens | 19 % |
+| Bâtiment, travaux publics et hydraulique, activités touristiques et thermales (hors agences de voyages) | 23 % |
+| Autres activités | 26 % |
+
+La même reproduction précise que l'article 150 a connu plusieurs modifications législatives antérieures, dont une modification par l'article 12 de la loi de finances 2025. Cette information est utile pour cibler le contrôle, mais la copie consultée n'est pas le fichier officiel hébergé par la DGI. **Ces taux sont donc consignés comme extraction provisoire, non comme règle validée de MIZANE.**
+
+Contrôles bloquants avant implémentation :
+1. Télécharger la version CIDTA 2026 depuis le portail officiel DGI et comparer mot à mot l'article 150 et ses notes de modification.
+2. Lire la loi n° 25-17 du 14 décembre 2025 portant loi de finances 2026 dans le Journal officiel n° 88 et relever toute disposition affectant l'IBS.
+3. Définir précisément la qualification de chaque activité, les activités mixtes, les établissements stables, les régimes dérogatoires et les éventuelles retenues.
+4. Construire les tests de frontière et les tests négatifs avant d'exposer le calculateur.
+
+Sources de travail :
+- CIDTA 2026, copie de consultation non substitutive au texte DGI : https://www.a-tla.org/sites/default/files/2026-05/Algeria%20-%20Code%20des%20Imp%C3%B4ts%20Directs%20et%20Taxes%20Assimil%C3%A9es%202026%20C.pdf
+- Loi n° 25-17 du 14 décembre 2025, Journal officiel algérien n° 88 : https://www.douane.gov.dz/IMG/pdf/loi_de_finance_2026.pdf
+- Portail officiel DGI pour la confrontation avec le CIDTA publié : https://www.mfdgi.gov.dz/fr/a-propos/actu-fr/codes-fiscaux-fr
+
+### 6.2 Tunisie — contribution sectorielle de l'article 20 de la LF 2026
+
+La loi n° 2025-17 du 12 décembre 2025, publiée au JORT n° 148, introduit à l'article 20 une contribution sectorielle due par les catégories expressément énumérées : banques et établissements financiers, entreprises d'assurance et de réassurance (y compris les formes takaful visées), opérateurs de réseaux de télécommunications et concessionnaires automobiles.
+
+Le texte prévoit :
+- une entrée en application à partir du 1er janvier 2026 ;
+- une assiette égale aux bénéfices servant de base au calcul de l'impôt sur les sociétés ;
+- un taux de 4 % ;
+- un minimum de 10 000 TND ;
+- un paiement selon les mêmes délais et modalités que l'IS ;
+- la non-déductibilité de cette contribution de la base de l'IS.
+
+**Qualification fonctionnelle :** il s'agit d'une contribution additionnelle sectorielle distincte de l'IS, et non d'un taux général d'IS de 4 %. Elle ne doit être proposée que si la catégorie juridique du contribuable et son appartenance au champ de l'article sont confirmées. Le texte français du JORT consulté est une traduction d'information ; le JORT précise que seul le texte arabe fait foi. Une validation finale doit donc confronter le texte arabe officiel et les règles de recouvrement applicables.
+
+Sources :
+- JORT n° 148, loi n° 2025-17, article 20 et article 110 : https://jort.tn/view/journal-officiel/fr/2025/148/loi-2025-17/
+- PDF publié par le Ministère des Finances tunisien : https://www.finances.gov.tn/sites/default/files/2026-01/115725.pdf
+- Fiche officielle du Ministère des Finances : https://www.finances.gov.tn/fr/document/loi-des-finances-pour-lannee-2026-ar
+
+### 6.3 Décision d'implémentation après extraction
+
+| Pays | Disposition repérée | Niveau de preuve actuel | Décision moteur |
+|---|---|---|---|
+| Algérie | IBS, CIDTA art. 150 : 19 %, 23 %, 26 % selon activité | Copie consolidée de consultation ; confrontation au CIDTA officiel DGI et à la LF 2026 non achevée | Aucun taux activé ; statut recherche/revue |
+| Tunisie | Contribution sectorielle LF 2026, art. 20 : 4 %, minimum 10 000 TND | Texte JORT traduit et PDF ministériel repérés ; texte arabe et modalités complètes à confronter | Aucun calculateur activé ; règle à spécifier et tester séparément de l'IS |
+
+Aucune de ces extractions ne modifie le moteur fiscal. La prochaine livraison de code ne pourra commencer qu'après la vérification des textes primaires, la définition des catégories d'assujettis et la rédaction des cas de tests.

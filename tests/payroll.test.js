@@ -17,10 +17,12 @@ const employee = {
 };
 assert.equal(validateEmployee(employee).ok, true);
 assert.equal(validateEmployee({ ...employee, baseSalary: -1 }).ok, false);
+assert.equal(validateEmployee({ ...employee, payFrequency: "hourly" }).ok, false);
 state.employees.push(employee);
 state.absences.push({ id: "a1", employeeId: "emp-1", startDate: "2026-12-05", period: "2026-12", status: "approved", deductionAmount: 100 });
 const result = buildPayrollRun(state, "2026-12", { countryCode: "MA", currency: "MAD" });
 assert.equal(result.ok, true);
+assert.equal(buildPayrollRun(state, "2026-12", { countryCode: "MA", currency: "XOF" }).ok, false, "une paie ne doit pas mélanger les devises");
 assert.equal(result.run.totals.gross, 10500);
 assert.equal(result.run.totals.deductions, 350);
 assert.equal(result.run.totals.net, 10150);

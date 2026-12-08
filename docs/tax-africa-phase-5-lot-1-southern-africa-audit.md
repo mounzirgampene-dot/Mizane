@@ -29,7 +29,7 @@ Les dix juridictions sont déjà présentes dans le référentiel fiscal et dans
 
 Les anciennes fiches MIZANE opposaient le taux de 14 % mentionné dans les documents budgétaires à une page BURS encore affichée à 12 %. Cette divergence est désormais résolue au niveau du taux standard : le texte primaire, le **Value Added Tax Act, 2026 (Act No. 15 of 2026), section 7(2)**, fixe 0 % pour les fournitures zéro-taux et 14 % pour les autres fournitures taxables, importations taxables et fournitures soumises à autoliquidation. Le commencement order **S.I. No. 95 of 2026** fait entrer la loi en vigueur le 1er juillet 2026.
 
-La fiche technique `BW` a été corrigée pour citer le texte et son instrument d'entrée en vigueur. La publication BURS à 12 % est conservée comme trace de la divergence documentaire, mais qualifiée d'ancienne et non alignée. Le profil demeure `research_required` : le taux normal ne suffit pas à valider les listes de taux zéro, exonérations, seuils, règles de facturation et dispositions transitoires. Le seuil d'immatriculation reste non paramétré tant que son articulation avec la loi 2026 et ses règlements n'a pas été vérifiée.
+La fiche technique `BW` a été corrigée pour citer le texte et son instrument d'entrée en vigueur. La publication BURS à 12 % est conservée comme trace de la divergence documentaire, mais qualifiée d'ancienne et non alignée. Le profil demeure `research_required` : le taux normal ne suffit pas à valider les listes de taux zéro, exonérations, seuils, règles de facturation et dispositions transitoires. Le seuil obligatoire de P1 000 000 est confirmé par le Schedule 5 ; P500 000 s'applique séparément aux services à distance et à l'inscription volontaire. Ces seuils sont documentés mais restent non paramétrés comme contrôles automatiques.
 
 ## 4. Vérifications par juridiction et sources institutionnelles
 
@@ -54,7 +54,7 @@ Sources :
 ### 4.3 Botswana
 
 Sources primaires :
-- Botswana e-Laws — Value Added Tax Act : https://elaws.gov.bw/principal-legislation/value-added-tax/
+- Botswana e-Laws — Value Added Tax Act, 2026, §7(2) et Schedule 5 : https://elaws.gov.bw/principal-legislation/value-added-tax/
 - BURS — VAT (ancienne page sectorielle à ne pas utiliser seule pour le taux postérieur au 1er juillet 2026) : https://www.burs.org.bw/index.php/tax/value-added-tax
 - BURS — Tax Rates : https://www.burs.org.bw/index.php/my-services/tax-rates
 

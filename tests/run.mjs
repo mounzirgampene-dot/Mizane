@@ -193,6 +193,17 @@ function test(name, fn) {
   catch (e) { failed++; console.error("  ✗ " + name + "\n    " + e.message); }
 }
 
+test("navigation mobile : retour Android et bouton de retour intégré", () => {
+  assert.match(appSource, /history\.pushState\(\{ mizaneRoute: route, mizaneDepth: depth \}/);
+  assert.match(appSource, /window\.addEventListener\("popstate"/);
+  assert.match(appSource, /function goBack\(\)/);
+  assert.match(appSource, /app-back-button/);
+  assert.match(appSource, /history\.replaceState\(\{ mizaneRoute: currentRoute, mizaneDepth: 0 \}/);
+  const shell = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(shell, /id="app-back-button"/);
+  assert.match(readFileSync(new URL("../sw.js", import.meta.url), "utf8"), /mizane-v184/);
+});
+
 test("états financiers : filtres de période et comparaison avec N-1", () => {
   assert.match(periodControls("balance","2026-01-01","2026-12-31"),/type="date"/);
   assert.match(periodControls("balance","2026-01-01","2026-12-31"),/name="compare" checked/);

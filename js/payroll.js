@@ -117,7 +117,7 @@ function employeeView() {
   return `
     <section class="card"><div class="payroll-card-head"><div><p class="eyebrow">Registre du personnel</p><h2>Employés</h2></div><button type="button" data-payroll-add-employee>+ Ajouter un employé</button></div>
     <p class="muted">Les informations individuelles sont accessibles uniquement aux rôles autorisés sur cette société.</p>
-    ${employees.length ? '<div class="table-wrap"><table><thead><tr><th>Matricule</th><th>Nom</th><th>Fonction</th><th>Embauche</th><th class="num">Salaire de base</th><th>Statut</th><th>Actions</th></tr></thead><tbody>' + employees.map(employee => '<tr><td>' + esc(employee.employeeNo) + '</td><td><strong>' + esc(employee.firstName + " " + employee.lastName) + '</strong><br><span class="muted">' + esc(employee.email || "") + '</span></td><td>' + esc(employee.position || "—") + '</td><td>' + esc(employee.hireDate || "—") + '</td><td class="num">' + fmt(employee.baseSalary,employee.currency) + '</td><td>' + (employee.active === false ? '<span class="tag red">Inactif</span>' : '<span class="tag">Actif</span>') + '</td><td><button type="button" class="secondary small" data-payroll-edit-employee="' + esc(employee.id) + '">Modifier</button> <button type="button" class="secondary small" data-payroll-toggle-employee="' + esc(employee.id) + '">' + (employee.active === false ? "Réactiver" : "Désactiver") + '</button></td></tr>').join("") + '</tbody></table></div>' : '<p class="muted">Aucun employé enregistré. Ajoutez le premier dossier pour commencer.</p>'}
+    ${employees.length ? '<div class="table-wrap"><table><thead><tr><th>Matricule</th><th>Nom</th><th>Fonction</th><th>Embauche</th><th class="num">Salaire de base</th><th>Statut</th><th>Actions</th></tr></thead><tbody>' + employees.map(employee => '<tr><td>' + esc(employee.employeeNo) + '</td><td><strong>' + esc(employee.firstName + " " + employee.lastName) + '</strong><br><span class="muted">' + esc(employee.email || "") + '</span></td><td>' + esc(employee.position || "—") + '</td><td>' + esc(employee.hireDate || "—") + '</td><td class="num">' + fmt(employee.baseSalary,employee.currency) + '</td><td>' + (employee.active === false ? '<span class="tag red">Inactif</span>' : '<span class="tag">Actif</span>') + '</td><td><button type="button" class="secondary small" data-payroll-edit-employee="' + esc(employee.id) + '">Modifier</button> <button type="button" class="secondary small" data-payroll-toggle-employee="' + esc(employee.id) + '">' + (employee.active === false ? "Réactiver" : "Désactiver") + '</button> <button type="button" class="secondary small danger" data-payroll-delete-employee="' + esc(employee.id) + '">Supprimer</button></td></tr>').join("") + '</tbody></table></div>' : '<p class="muted">Aucun employé enregistré. Ajoutez le premier dossier pour commencer.</p>'}
     </section>`;
 }
 
@@ -127,6 +127,8 @@ function runsView() {
   return `
     <section class="card"><p class="eyebrow">Cycle mensuel</p><h2>Préparer une période de paie</h2>
       <p class="muted">MIZANE calcule les éléments contractuels saisis et les retenues manuelles validées. Les barèmes sociaux et fiscaux nationaux non vérifiés restent désactivés.</p>
+      <p class="muted">Avant la première comptabilisation, configurez les cinq comptes de paie dans les paramètres comptables.</p>
+      <div class="actions"><button type="button" class="secondary small" data-payroll-tab="settings">Configurer les comptes comptables</button></div>
       <form id="payroll-run-form" class="row"><div><label for="payroll-period">Période</label><input id="payroll-period" name="period" type="month" value="${currentPeriod()}" required></div><div><label>Salariés actifs</label><input value="${employees.length}" disabled></div><div class="nogrow"><button type="submit" ${employees.length ? "" : "disabled"}>Préparer la paie</button></div></form>
     </section>
     <section class="card"><h2>Historique des paies</h2>
@@ -136,7 +138,7 @@ function runsView() {
           <div class="grid cols-3"><div><span class="muted">Brut</span><strong>${fmt(run.totals.gross,run.currency)}</strong></div><div><span class="muted">Net</span><strong>${fmt(run.totals.net,run.currency)}</strong></div><div><span class="muted">Coût employeur</span><strong>${fmt(run.totals.employerCost,run.currency)}</strong></div></div>
           <p class="muted">${esc(run.legalNotice || "")}</p>
           <div class="actions">
-            <button type="button" class="secondary small" data-payroll-run-details="${esc(run.id)}">Détail et bulletins</button><button type="button" class="secondary small" data-payroll-export="${esc(run.id)}">Exporter l’état CSV</button>
+            <button type="button" class="secondary small" data-payroll-run-details="${esc(run.id)}">Détail et bulletins</button><button type="button" class="secondary small" data-payroll-export="${esc(run.id)}">Exporter l’état CSV</button><button type="button" class="secondary small" data-payroll-print-run="${esc(run.id)}">Imprimer l’état</button>
             ${run.status === "draft" ? '<button type="button" class="small" data-payroll-approve="' + esc(run.id) + '">Valider la paie</button>' : ""}
             ${run.status === "approved" ? '<button type="button" class="small" data-payroll-paid="' + esc(run.id) + '">Marquer comme payée</button>' : ""}
             ${["approved","paid"].includes(run.status) && !run.accountingEntryId ? '<button type="button" class="secondary small" data-payroll-account="' + esc(run.id) + '">Comptabiliser</button>' : ""}
@@ -212,6 +214,23 @@ function exportPayrollRun(run) {
   URL.revokeObjectURL(url);
 }
 
+function printPayrollRun(run) {
+  if (!run) return;
+  const rows = run.items.map(item => '<tr><td>' + esc(item.employeeNo) + '</td><td>' + esc(item.employeeName) + '</td><td class="num">' + fmt(item.grossEarnings,run.currency) + '</td><td class="num">' + fmt(item.employeeDeductions,run.currency) + '</td><td class="num">' + fmt(item.employerCharges,run.currency) + '</td><td class="num">' + fmt(item.netPay,run.currency) + '</td></tr>').join("");
+  const html = `
+    <div class="print-doc payroll-run-print">
+      <div class="print-head">${esc(store.settings.companyName)} — État récapitulatif de paie</div>
+      <p><strong>Période :</strong> ${esc(run.period)} · <strong>Pays :</strong> ${esc(countryName(run.countryCode))} · <strong>Devise :</strong> ${esc(run.currency)}</p>
+      <p><strong>Statut :</strong> ${esc(statusLabel(run.status))} · <strong>Effectif :</strong> ${run.totals.headcount}</p>
+      <table><thead><tr><th>Matricule</th><th>Salarié</th><th class="num">Brut</th><th class="num">Retenues</th><th class="num">Charges patronales</th><th class="num">Net à payer</th></tr></thead><tbody>${rows}</tbody>
+      <tfoot><tr><th colspan="2">Totaux</th><th class="num">${fmt(run.totals.gross,run.currency)}</th><th class="num">${fmt(run.totals.deductions,run.currency)}</th><th class="num">${fmt(run.totals.employerCharges,run.currency)}</th><th class="num">${fmt(run.totals.net,run.currency)}</th></tr></tfoot></table>
+      <p><strong>Coût total employeur :</strong> ${fmt(run.totals.employerCost,run.currency)}</p>
+      <p class="warn">${esc(run.legalNotice || "État établi à partir des éléments enregistrés dans MIZANE.")}</p>
+      <p class="print-foot">Document interne · Généré le ${new Date().toLocaleDateString("fr-FR")}</p>
+    </div>`;
+  printHTML("État de paie " + run.period, html);
+}
+
 function runDetails(run) {
   if (!run) return;
   const rows = run.items.map(item => '<tr><td>' + esc(item.employeeNo) + '</td><td>' + esc(item.employeeName) + '</td><td class="num">' + fmt(item.grossEarnings,run.currency) + '</td><td class="num">' + fmt(item.employeeDeductions,run.currency) + '</td><td class="num">' + fmt(item.employerCharges,run.currency) + '</td><td class="num"><strong>' + fmt(item.netPay,run.currency) + '</strong></td><td><button type="button" class="secondary small" data-payroll-slip="' + esc(run.id) + '" data-payroll-employee="' + esc(item.employeeId) + '">Bulletin</button></td></tr>').join("");
@@ -284,8 +303,22 @@ async function handlePayrollClick(event) {
     if (employee) { employee.active = employee.active === false; await persistPayroll("Statut du salarié mis à jour."); }
     return;
   }
+  if (button.dataset.payrollDeleteEmployee) {
+    const employee = payrollState.employees.find(item => item.id === button.dataset.payrollDeleteEmployee);
+    if (!employee) return;
+    const hasPayrollHistory = payrollState.runs.some(run => run.items?.some(item => item.employeeId === employee.id));
+    const hasAbsenceHistory = payrollState.absences.some(item => item.employeeId === employee.id);
+    if (hasPayrollHistory || hasAbsenceHistory) {
+      return toast("Suppression impossible : ce salarié est lié à un historique de paie ou d’absence. Désactivez-le pour préserver les justificatifs et l’audit.");
+    }
+    if (!window.confirm("Supprimer définitivement le dossier de " + employee.firstName + " " + employee.lastName + " ? Cette action est irréversible.")) return;
+    payrollState.employees = payrollState.employees.filter(item => item.id !== employee.id);
+    await persistPayroll("Dossier salarié supprimé.");
+    return;
+  }
   if (button.dataset.payrollRunDetails) { runDetails(payrollState.runs.find(run => run.id === button.dataset.payrollRunDetails)); return; }
   if (button.dataset.payrollExport) { exportPayrollRun(payrollState.runs.find(run => run.id === button.dataset.payrollExport)); return; }
+  if (button.dataset.payrollPrintRun) { printPayrollRun(payrollState.runs.find(run => run.id === button.dataset.payrollPrintRun)); return; }
   if (button.dataset.payrollApprove) {
     const run = payrollState.runs.find(item => item.id === button.dataset.payrollApprove);
     const result = approvePayrollRun(run, localStorage.getItem("mizane_active_user_v1") || "local");
@@ -304,7 +337,14 @@ async function handlePayrollClick(event) {
   if (button.dataset.payrollAccount) {
     const run = payrollState.runs.find(item => item.id === button.dataset.payrollAccount);
     const result = buildPayrollAccountingEntry(run, payrollState.accounting);
-    if (!result.ok) return toast(result.errors.join(" "));
+    if (!result.ok) {
+      if (result.errors.some(message => message.startsWith("Comptes comptables manquants"))) {
+        activeTab = "settings";
+        renderPayroll();
+        toast("Configurez les comptes de paie dans Paramètres, puis relancez la comptabilisation.", 7000);
+      } else toast(result.errors.join(" "));
+      return;
+    }
     const posted = postEntry(store, result.entry);
     if (!posted.ok) return toast("Écriture refusée : " + posted.errors.join(" "));
     run.accountingEntryId = posted.entry.id;

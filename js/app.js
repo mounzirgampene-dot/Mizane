@@ -135,6 +135,23 @@ function go(route) {
 router.go = go;
 router.render = render;
 
+// Synchroniser l'écran avec l'historique du navigateur (bouton Retour Android,
+// gestes Précédent/Suivant et navigation clavier). Sans ce listener, le hash
+// changeait mais l'interface restait sur l'ancienne rubrique.
+window.addEventListener("hashchange", () => {
+  const route = location.hash.replace(/^#/, "").split("/")[0];
+  if (!NAV.some(([id]) => id === route)) return;
+  if (isReader() && readerRestrictedRoutes.includes(route)) {
+    setRoute("dashboard");
+    history.replaceState(null, "", "#dashboard");
+  } else {
+    setRoute(route);
+  }
+  renderNav();
+  render();
+  window.scrollTo(0, 0);
+});
+
 async function handleSyncError(error, label) {
   try { await notifySyncFailure(error); }
   catch (notificationError) { console.warn("Création de la notification impossible :", notificationError?.message || notificationError); }

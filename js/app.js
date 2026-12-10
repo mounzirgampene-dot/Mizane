@@ -8,6 +8,7 @@ import { viewBalance, viewIncome, viewSheet, viewThirds } from "./views/reports.
 import { viewAssistant, viewSettings } from "./views/assistant.js";
 import { viewTools, viewCalculator } from "./views/ops.js";
 import { viewFinancial } from "./views/financial.js";
+import { viewFinancialIntelligence } from "./financial-intelligence.js";
 import { viewBudget } from "./budget.js";
 import { viewAnalytical } from "./analytical.js";
 import { viewBilling } from "./billing.js";
@@ -53,6 +54,7 @@ const NAV = [
   ["sheet", "Bilan"],
   ["thirds", "Tiers"],
   ["financial", "Pilotage"],
+  ["financial-intelligence", "Analyses financières"],
   ["billing", "Facturation"],
   ["customer-followups", "Relances clients"],
   ["stock", "Gestion de stock"],
@@ -72,7 +74,7 @@ const NAV = [
 const VIEWS = {
   dashboard: () => viewDashboard(isReader()), entry: viewEntry, entries: () => viewEntries(isReader()), ledger: viewLedger,
   balance: viewBalance, income: viewIncome, sheet: viewSheet, thirds: () => viewThirds(isReader()),
-  tools: viewTools, financial: viewFinancial, billing: viewBilling, stock: () => viewStock(isReader(), currentCompanyRole), purchases: () => viewPurchases(isReader(), currentCompanyRole), "commercial-margins": viewCommercialMargins, "customer-followups": viewCustomerFollowups, budget: viewBudget, analytical: viewAnalytical, tax: viewTax, payroll: viewPayroll, calculator: viewCalculator,
+  tools: viewTools, financial: viewFinancial, "financial-intelligence": viewFinancialIntelligence, billing: viewBilling, stock: () => viewStock(isReader(), currentCompanyRole), purchases: () => viewPurchases(isReader(), currentCompanyRole), "commercial-margins": viewCommercialMargins, "customer-followups": viewCustomerFollowups, budget: viewBudget, analytical: viewAnalytical, tax: viewTax, payroll: viewPayroll, calculator: viewCalculator,
   assistant: viewAssistant, settings: viewSettings,
   history: viewActivityHistory, "my-work": viewMyWork, notifications: viewNotifications,
 };

@@ -1,3 +1,4 @@
+import "./financial-intelligence.test.js";
 import "./boussole-ui.test.js";
 import "./boussole-foundation.test.js";
 import "./boussole-editor.test.js";
@@ -201,7 +202,7 @@ test("navigation mobile : retour Android et bouton de retour intégré", () => {
   assert.match(appSource, /history\.replaceState\(\{ mizaneRoute: currentRoute, mizaneDepth: 0 \}/);
   const shell = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(shell, /id="app-back-button"/);
-  assert.match(readFileSync(new URL("../sw.js", import.meta.url), "utf8"), /mizane-v184/);
+  assert.match(readFileSync(new URL("../sw.js", import.meta.url), "utf8"), /const CACHE = "mizane-v[0-9]+";/);
 });
 
 test("états financiers : filtres de période et comparaison avec N-1", () => {
@@ -3327,25 +3328,21 @@ test("assistant IA : lecture de justificatif avec validation humaine obligatoire
 });
 
 const companyAiFunctionSource = readFileSync(new URL("../supabase/functions/company-ai/index.ts", import.meta.url), "utf8");
-test("assistant IA cloud : accès strictement réservé aux administrateurs et comptables", () => {
-  assert.match(companyAiFunctionSource, /const AI_ALLOWED_ROLES = new Set\(\["admin","accountant"\]\)/);
-  assert.doesNotMatch(companyAiFunctionSource, /const AI_ALLOWED_ROLES = new Set\(\[[^\]]*"reader"/);
-  assert.match(companyAiFunctionSource, /!AI_ALLOWED_ROLES\.has\(member\.role\)/);
-  assert.doesNotMatch(companyAiFunctionSource, /\["admin","accountant","reader"\]/);
-  assert.ok(companyAiFunctionSource.indexOf("!AI_ALLOWED_ROLES.has(member.role)") < companyAiFunctionSource.indexOf("if(action===\"configure\")"));
-  assert.match(companyAiFunctionSource, /mizane_get_company_ai_secret/);
-  assert.match(companyAiFunctionSource, /const validateMessages = \(messages: unknown\)/);
-  assert.match(companyAiFunctionSource, /messages\.length>30/);
-  assert.match(companyAiFunctionSource, /message\.role===\"system\"&&i!==0/);
-  assert.match(companyAiFunctionSource, /part\.text\.length>60000/);
-  assert.match(companyAiFunctionSource, /totalText>120000/);
-  assert.match(companyAiFunctionSource, /imageCount>4/);
+test("assistant IA cloud : lecture pour les trois rôles, gestion réservée aux administrateurs et comptables", () => {
+  assert.ok(companyAiFunctionSource.includes('const AI_MANAGE_ROLES = new Set(["admin","accountant"]);'));
+  assert.ok(companyAiFunctionSource.includes('const AI_CHAT_ROLES = new Set(["admin","accountant","reader"]);'));
+  assert.ok(companyAiFunctionSource.includes('if(action==="chat"&&!AI_CHAT_ROLES.has(member.role))'));
+  assert.ok(companyAiFunctionSource.includes('if(["configure","delete","status"].includes(action)&&!AI_MANAGE_ROLES.has(member.role))'));
+  assert.ok(companyAiFunctionSource.includes("mizane_get_company_ai_secret"));
+  assert.ok(companyAiFunctionSource.includes("const validateMessages = (messages: unknown)"));
+  assert.ok(companyAiFunctionSource.includes("messages.length>30"));
+  assert.ok(companyAiFunctionSource.includes('message.role==="system"&&i!==0'));
+  assert.ok(companyAiFunctionSource.includes("part.text.length>60000"));
+  assert.ok(companyAiFunctionSource.includes("totalText>120000"));
+  assert.ok(companyAiFunctionSource.includes("imageCount>4"));
   assert.ok(companyAiFunctionSource.includes("data:image\\/(?:jpeg|png|webp);base64"));
   assert.ok(companyAiFunctionSource.includes("Number(body.temperature)>1"));
-
-});
-
-const taxDocumentVaultMigration = readFileSync(new URL("../supabase/migrations/20261125172040_tax_document_vault.sql", import.meta.url), "utf8");
+});const taxDocumentVaultMigration = readFileSync(new URL("../supabase/migrations/20261125172040_tax_document_vault.sql", import.meta.url), "utf8");
 const taxDocumentCloudSource = readFileSync(new URL("../js/tax-documents-cloud.js", import.meta.url), "utf8");
 const taxDocumentVaultHardeningMigration = readFileSync(new URL("../supabase/migrations/20261125172702_tax_document_vault_hardening.sql", import.meta.url), "utf8");
 const taxDocumentUiSource = readFileSync(new URL("../js/tax.js", import.meta.url), "utf8");

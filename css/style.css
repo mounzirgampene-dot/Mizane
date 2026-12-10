@@ -748,3 +748,11 @@ main.workspace.has-work-sidebar {
 @media (max-width: 640px) {
   .app-back-button { padding: 5px 9px !important; font-size: .78rem !important; }
 }
+
+/* Analyses financières — graphiques lisibles et responsives. */
+.fi-bar-row{display:grid;grid-template-columns:minmax(100px,1fr) minmax(70px,2fr) minmax(90px,auto);align-items:center;gap:10px;margin:10px 0;font-size:.88rem}
+.fi-bar-label{overflow-wrap:anywhere;color:var(--muted)}
+.fi-bar-track{height:10px;overflow:hidden;border-radius:99px;background:var(--th-bg)}
+.fi-bar-fill{display:block;height:100%;border-radius:99px;background:var(--teal)}
+.financial-ai-data{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.88rem}
+@media(max-width:640px){.fi-bar-row{grid-template-columns:minmax(90px,1fr) minmax(45px,1fr);gap:6px}.fi-bar-row strong{grid-column:2;text-align:right}.fi-bar-track{grid-column:2;grid-row:1}}

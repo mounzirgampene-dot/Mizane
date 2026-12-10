@@ -5,6 +5,7 @@ on:
     branches:
       - feat/resilience-load-hardening
       - feat/stock-integrated-dev
+      - feat/financial-intelligence-dev
       - feat/boussole-editorial-governance-dev
       - feat/boussole-editorial-admin-i18n-dev
       - feat/boussole-editorial-admin-i18n-dev
@@ -51,6 +52,7 @@ on:
       - main
       - feat/boussole-editorial-governance-dev
       - feat/stock-integrated-dev
+      - feat/payroll-module-complete-dev
       - feat/boussole-cloud-reader-dev
       - feat/boussole-guide-mvp-dev
       - feat/lot31-tax-document-traceability

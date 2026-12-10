@@ -116,6 +116,7 @@ function dateLabel(value) {
 }
 
 function statusLabel(row) {
+  if (row.category === "financial") return "Alerte financière périodique";
   if (row.category === "storage_cleanup") return "Stockage à examiner";
   if (row.category === "error") return "Erreur détectée";
   if (row.review_status === "confirmed") return "Erreur confirmée";
@@ -180,7 +181,7 @@ function renderNotification(row) {
   return `<article class="notification-card ${row.read_at ? "" : "is-unread"}">
     <div class="notification-card-head"><strong>${esc(row.title)}</strong><span class="notification-status">${esc(statusLabel(row))}</span></div>
     <p>${esc(row.message)}</p>
-    <small class="muted">${esc(dateLabel(row.created_at))} · ${row.category === "error" ? "Blocage automatique" : row.category === "storage_cleanup" ? "Rappel de stockage — aucune suppression automatique" : "Contrôle après enregistrement"}</small>
+    <small class="muted">${esc(dateLabel(row.created_at))} · ${row.category === "financial" ? "Contrôle financier automatique" : row.category === "error" ? "Blocage automatique" : row.category === "storage_cleanup" ? "Rappel de stockage — aucune suppression automatique" : "Contrôle après enregistrement"}</small>
     <div class="notification-actions">${markRead}${adminActions}</div>
   </article>`;
 }

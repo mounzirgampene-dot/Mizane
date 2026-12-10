@@ -10,7 +10,7 @@ const SHADOW_PREFIX = "mizane_sync_shadow_v1:";
 let clientPromise;
 let activeSync = null;
 
-async function getClient() {
+export async function getSupabaseClient() {
   if (!clientPromise) {
     clientPromise = import("https://esm.sh/@supabase/supabase-js@2").then(({ createClient }) =>
       createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
@@ -22,7 +22,7 @@ async function getClient() {
 export async function getCurrentCompanyRole() {
   const companyId = localStorage.getItem(ACTIVE_COMPANY_KEY);
   if (!companyId) return null;
-  const supabase = await getClient();
+  const supabase = await getSupabaseClient();
   const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
   if (sessionError) throw sessionError;
   const user = sessionData?.session?.user;
@@ -54,7 +54,7 @@ export function syncCloudIfReady() {
       return { skipped: true, reason: "initial-sync-required" };
     }
 
-    const supabase = await getClient();
+    const supabase = await getSupabaseClient();
     const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
     if (sessionError) throw sessionError;
     const user = sessionData?.session?.user;
@@ -146,7 +146,7 @@ export async function manageCloudAccountingPeriod({ startDate, endDate, action, 
   if (!localStorage.getItem(SHADOW_PREFIX + companyId)) {
     throw new Error("Effectuez d'abord la synchronisation initiale de cette entreprise avant de gérer ses périodes comptables.");
   }
-  const supabase = await getClient();
+  const supabase = await getSupabaseClient();
   const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
   if (sessionError) throw sessionError;
   if (!sessionData?.session?.user) throw new Error("Connectez-vous à votre espace professionnel pour gérer les périodes comptables.");
@@ -188,7 +188,7 @@ function stockCompanyId() {
 }
 async function stockRpc(functionName, args = {}) {
   const companyId = stockCompanyId();
-  const supabase = await getClient();
+  const supabase = await getSupabaseClient();
   const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
   if (sessionError) throw sessionError;
   if (!sessionData?.session?.user) throw new Error("Connectez-vous à votre espace professionnel pour accéder au stock.");

@@ -193,6 +193,17 @@ function test(name, fn) {
   catch (e) { failed++; console.error("  ✗ " + name + "\n    " + e.message); }
 }
 
+test("navigation mobile : retour Android et bouton de retour intégré", () => {
+  assert.match(appSource, /history\.pushState\(\{ mizaneRoute: route, mizaneDepth: depth \}/);
+  assert.match(appSource, /window\.addEventListener\("popstate"/);
+  assert.match(appSource, /function goBack\(\)/);
+  assert.match(appSource, /app-back-button/);
+  assert.match(appSource, /history\.replaceState\(\{ mizaneRoute: currentRoute, mizaneDepth: 0 \}/);
+  const shell = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(shell, /id="app-back-button"/);
+  assert.match(readFileSync(new URL("../sw.js", import.meta.url), "utf8"), /mizane-v184/);
+});
+
 test("états financiers : filtres de période et comparaison avec N-1", () => {
   assert.match(periodControls("balance","2026-01-01","2026-12-31"),/type="date"/);
   assert.match(periodControls("balance","2026-01-01","2026-12-31"),/name="compare" checked/);
@@ -1707,7 +1718,7 @@ test("stock : navigation et synchronisation cloud sont raccordées", () => {
   assert.match(app, /\["purchases", "Achats"\]/);
   assert.match(app, /\["commercial-margins", "Marges commerciales"\]/);
   assert.match(app, /\["budget", "Budget et écarts"\]/);
-  assert.match(app, /"stock", "purchases", "commercial-margins", "customer-followups", "budget", "analytical", "tax", "notifications", "assistant", "settings"\]\s*;/);
+  assert.match(app, /"stock", "purchases", "commercial-margins", "customer-followups", "budget", "analytical", "tax", "payroll", "notifications", "assistant", "settings"\]\s*;/);
   assert.match(cloud, /delete billingPayload\.stock/);
   assert.match(cloud, /legacyStockAvailable: Boolean\(localStore\.stock\)/);
   assert.match(cloud, /localStore\.stock = syncedBilling\.stock/);

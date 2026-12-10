@@ -1,10 +1,13 @@
 // MIZANE — Service worker : cache hors-ligne.
-const CACHE = "mizane-v182";
+const CACHE = "mizane-v184";
 const ASSETS = [
   "./",
   "index.html",
   "css/style.css",
   "js/app.js",
+  "js/payroll.js",
+  "js/payroll-core.js",
+  "js/payroll-cloud.js",
   "js/charts.js",
   "js/boussole.js",
   "js/boussole-cloud.js",

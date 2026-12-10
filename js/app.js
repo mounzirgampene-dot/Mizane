@@ -16,6 +16,7 @@ import { viewPurchases } from "./purchases.js";
 import { viewCommercialMargins } from "./commercial-margins.js";
 import { viewCustomerFollowups } from "./customer-followups.js";
 import { viewTax } from "./tax.js";
+import { initPayroll, viewPayroll } from "./payroll.js";
 import { initWorkHistory, canAccessWorkHistory, viewActivityHistory, viewMyWork } from "./work-history.js";
 import { syncCloudIfReady, getCurrentCompanyRole } from "./cloud-sync.js";
 import { getCompanyStorageStatus } from "./company-storage.js";
@@ -40,7 +41,7 @@ async function refreshCompanyRole() {
 }
 
 const isReader = () => currentCompanyRole === "reader";
-const readerRestrictedRoutes = ["entry", "tools", "financial", "billing", "stock", "purchases", "commercial-margins", "customer-followups", "budget", "analytical", "tax", "notifications", "assistant", "settings"];
+const readerRestrictedRoutes = ["entry", "tools", "financial", "billing", "stock", "purchases", "commercial-margins", "customer-followups", "budget", "analytical", "tax", "payroll", "notifications", "assistant", "settings"];
 
 const NAV = [
   ["dashboard", "Tableau de bord"],
@@ -60,6 +61,7 @@ const NAV = [
   ["budget", "Budget et écarts"],
   ["analytical", "Comptabilité analytique"],
   ["tax", "Fiscalité"],
+  ["payroll", "Paie"],
   ["tools", "Outils"],
   ["calculator", "Calculatrice"],
   ["assistant", "Assistant IA"],
@@ -70,7 +72,7 @@ const NAV = [
 const VIEWS = {
   dashboard: () => viewDashboard(isReader()), entry: viewEntry, entries: () => viewEntries(isReader()), ledger: viewLedger,
   balance: viewBalance, income: viewIncome, sheet: viewSheet, thirds: () => viewThirds(isReader()),
-  tools: viewTools, financial: viewFinancial, billing: viewBilling, stock: () => viewStock(isReader(), currentCompanyRole), purchases: () => viewPurchases(isReader(), currentCompanyRole), "commercial-margins": viewCommercialMargins, "customer-followups": viewCustomerFollowups, budget: viewBudget, analytical: viewAnalytical, tax: viewTax, calculator: viewCalculator,
+  tools: viewTools, financial: viewFinancial, billing: viewBilling, stock: () => viewStock(isReader(), currentCompanyRole), purchases: () => viewPurchases(isReader(), currentCompanyRole), "commercial-margins": viewCommercialMargins, "customer-followups": viewCustomerFollowups, budget: viewBudget, analytical: viewAnalytical, tax: viewTax, payroll: viewPayroll, calculator: viewCalculator,
   assistant: viewAssistant, settings: viewSettings,
   history: viewActivityHistory, "my-work": viewMyWork, notifications: viewNotifications,
 };
@@ -116,6 +118,29 @@ function closeMobileNav() {
   if (toggle) { toggle.textContent = "☰ Menu"; toggle.setAttribute("aria-label", "Ouvrir le menu de navigation"); }
 }
 
+function updateBackButton() {
+  const button = document.getElementById("app-back-button");
+  if (!button) return;
+  const depth = Number(history.state?.mizaneDepth || 0);
+  button.hidden = depth <= 0;
+  button.disabled = depth <= 0;
+}
+
+function displayHistoryRoute(route) {
+  if (!NAV.some(([id]) => id === route) && !["history", "my-work"].includes(route)) return;
+  if (isReader() && readerRestrictedRoutes.includes(route)) {
+    route = "dashboard";
+    history.replaceState({ ...(history.state || {}), mizaneRoute: route }, "", "#dashboard");
+  }
+  if (["history", "my-work"].includes(route) && !canAccessWorkHistory()) route = "dashboard";
+  closeMobileNav();
+  setRoute(route);
+  renderNav();
+  render();
+  updateBackButton();
+  window.scrollTo(0, 0);
+}
+
 function go(route) {
   closeMobileNav();
   if (isReader() && readerRestrictedRoutes.includes(route)) {
@@ -123,15 +148,34 @@ function go(route) {
     route = "dashboard";
   }
   if (["history", "my-work"].includes(route) && !canAccessWorkHistory()) route = "dashboard";
-  setRoute(route);
-  location.hash = route;
-  renderNav();
-  render();
-  window.scrollTo(0, 0);
+  if (route === currentRoute) return;
+  const depth = Number(history.state?.mizaneDepth || 0) + 1;
+  history.pushState({ mizaneRoute: route, mizaneDepth: depth }, "", "#" + route);
+  displayHistoryRoute(route);
+}
+
+function goBack() {
+  if (Number(history.state?.mizaneDepth || 0) > 0) history.back();
 }
 
 router.go = go;
 router.render = render;
+
+document.getElementById("app-back-button")?.addEventListener("click", goBack);
+
+// Le bouton physique Android et les gestes Précédent/Suivant déclenchent popstate.
+// Chaque navigation interne est donc restaurée dans le bon écran, sans sortir
+// de l'application tant qu'il reste un écran MIZANE dans l'historique.
+window.addEventListener("popstate", (event) => {
+  const route = event.state?.mizaneRoute || location.hash.replace(/^#/, "").split("/")[0] || "dashboard";
+  displayHistoryRoute(route);
+});
+
+// Compatibilité avec les liens hash externes/anciens favoris.
+window.addEventListener("hashchange", () => {
+  const route = location.hash.replace(/^#/, "").split("/")[0];
+  if (route && route !== currentRoute) displayHistoryRoute(route);
+});
 
 async function handleSyncError(error, label) {
   try { await notifySyncFailure(error); }
@@ -220,8 +264,12 @@ async function start() {
   const initialRoute = isReader() && readerRestrictedRoutes.includes(hash) ? "dashboard" : hash;
   setRoute(NAV.some(([id]) => id === initialRoute) ? initialRoute : "dashboard");
   initStore(loadStore(allAccounts("syscohada")));
-  setRoute(NAV.some(([id]) => id === hash) ? hash : "dashboard");
+  if (!isReader()) await initPayroll();
+  const safeHash = isReader() && readerRestrictedRoutes.includes(hash) ? "dashboard" : hash;
+  setRoute(NAV.some(([id]) => id === safeHash) ? safeHash : "dashboard");
+  history.replaceState({ mizaneRoute: currentRoute, mizaneDepth: 0 }, "", "#" + currentRoute);
   renderNav();
+  updateBackButton();
   render();
   initBoussole();
   initAcademy();

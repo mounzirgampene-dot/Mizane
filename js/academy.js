@@ -278,7 +278,7 @@ export function initAcademy() {
   const quizQuestions = (course) => {
     const base=course.quiz.map((item,index)=>({question:locale()==="en"?ACADEMY_EN[course.id].quiz[index].question:text([item[0],item[1]]),options:locale()==="en"?ACADEMY_EN[course.id].quiz[index].options:item[2].map(text),correct:item[3],explanation:locale()==="en"?ACADEMY_EN[course.id].quiz[index].explanation:text(item[4])}));
     const extra=ACADEMY_EXTRA_QUESTIONS[course.id];
-    if(extra){const lang=locale(),suffix=lang==="fr"?"Fr":lang==="ar"?"Ar":"En";base.push({question:extra[lang],options:extra["options"+suffix],correct:extra.correct,explanation:extra["why"+suffix]});}
+    if(extra){const lang=locale(),suffix=lang==="fr"?"Fr":lang==="ar"?"Ar":"En";base.push({question:extra[lang],options:extra["options"+suffix],correct:extra.correct,explanation:extra[lang==="fr"?"frWhy":lang==="ar"?"arWhy":"enWhy"]});}
     return base;
   };
   const entry = (course) => progress.courses[course.id] || {completedLessons:[],quizScore:null,completedAt:null};

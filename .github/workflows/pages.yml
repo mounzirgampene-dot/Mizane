@@ -1,8 +1,6 @@
 name: Déployer MIZANE sur GitHub Pages
 
 on:
-  push:
-    branches: [main, feat/cloud-accounting-dev, fix/sync-pagination-dev]
   pull_request:
     branches: [main, feat/cloud-accounting-dev]
   workflow_dispatch:
@@ -32,7 +30,7 @@ jobs:
   build:
     # Préparer et téléverser le site dans un job distinct : les métadonnées
     # d'artefact sont alors visibles avant le démarrage du déploiement.
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: test
     runs-on: ubuntu-latest
     permissions:

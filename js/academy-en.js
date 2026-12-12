@@ -129,8 +129,7 @@ export const ACADEMY_EN = {
       {question:"A supporting document should be…",options:["Identifiable and linked to the transaction","Named at random","Stored without controls"],explanation:"Consistent classification makes evidence easier to retrieve and verify."},
       {question:"Before deleting an old document vault, you should…",options:["Inventory it and reconcile its contents","Delete first and search later","Only rename the files"],explanation:"Recovery and verification must come before deletion."}
     ]
-  }
-
+  },
   payroll: {
     title:"Payroll management",
     description:"Prepare, review, approve and track payroll in line with the company's jurisdiction and applicable rules.",

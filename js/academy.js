@@ -1,6 +1,7 @@
 // MIZANE — Académie locale bilingue, utilisable hors connexion.
 import { matchesBoussoleQuery, normalizeBoussoleQuery } from "./boussole-search.js";
 import { ACADEMY_EN } from "./academy-en.js";
+import { ACADEMY_DEEP_CONTENT } from "./academy-deep-content.js";
 const COURSES = [
   {
     id:"start", title:["Initiation à MIZANE","التعريف بميزان"], description:["Comprendre l'environnement, la navigation et les principes de travail.","فهم بيئة العمل والتنقل ومبادئ الاستخدام."],
@@ -242,7 +243,7 @@ export function initAcademy() {
     .academy-progress span{display:block;height:100%;background:var(--teal);width:0}
     .academy-lesson{border:1px solid var(--border);border-radius:10px;padding:12px;margin:10px 0;background:var(--bg)}
     .academy-lesson h3{margin:0 0 8px;font-size:.98rem}
-    .academy-lesson p{line-height:1.7;margin:0 0 12px}
+    .academy-lesson p{line-height:1.7;margin:0 0 12px}.academy-lesson-content{border-top:1px solid var(--border);margin-top:12px;padding-top:10px}.academy-lesson-content p{line-height:1.75;margin:0 0 12px;white-space:pre-wrap}.academy-depth-label{font-size:.76rem;font-weight:700;color:var(--teal-dark);letter-spacing:.02em}
     .academy-quiz-question{padding:12px;border:1px solid var(--border);border-radius:10px;margin:10px 0}
     .academy-quiz-question legend{font-weight:650;padding:0 4px}
     .academy-quiz-option{display:flex;align-items:flex-start;gap:8px;margin:10px 0;font-size:.9rem}
@@ -266,6 +267,12 @@ export function initAcademy() {
   const safeGet = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
   const text = (pair) => Array.isArray(pair) ? pair[locale()==="ar"?1:0] : String(pair ?? "");
   const courseText = (course, part, index) => locale()==="en" ? (part==="lessonTitle" ? ACADEMY_EN[course.id].lessons[index][0] : part==="lessonContent" ? ACADEMY_EN[course.id].lessons[index][1] : ACADEMY_EN[course.id][part]) : part==="lessonTitle" ? text([course.lessons[index][0],course.lessons[index][1]]) : part==="lessonContent" ? text([course.lessons[index][2],course.lessons[index][3]]) : text(course[part]);
+  const renderLessonContent = (course,index) => {
+    const base = courseText(course,"lessonContent",index);
+    const extra = ACADEMY_DEEP_CONTENT[course.id]?.[index]?.[locale()] || "";
+    const blocks = [base,...extra.split(/\\n\\s*\\n/).filter(Boolean)];
+    return '<div class="academy-lesson-content"><p class="academy-depth-label">'+escapeHtml(locale()==="ar"?"توسّع وتطبيق":locale()==="en"?"Further study and practice":"Approfondissement et mise en pratique")+'</p>'+blocks.map(block=>'<p>'+escapeHtml(block)+'</p>').join("")+'</div>';
+  };
   const labels = () => LABELS[locale()];
   const entry = (course) => progress.courses[course.id] || {completedLessons:[],quizScore:null,completedAt:null};
   const save = () => { if (!writeProgress(storageKey,progress)) localNote.textContent=labels().storage; };

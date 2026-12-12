@@ -8,6 +8,7 @@ import {
   getAcademyScopeKey,
   searchAcademyCourses,
 } from "../js/academy.js";
+import { ACADEMY_EN } from "../js/academy-en.js";
 
 assert.equal(ACADEMY_COURSE_COUNT,12);
 assert.equal(ACADEMY_COURSES.length,12);
@@ -24,6 +25,9 @@ const ids=new Set();
 for(const course of ACADEMY_COURSES){
   assert.ok(course.id && !ids.has(course.id), "identifiant de parcours unique");
   ids.add(course.id);
+  assert.ok(ACADEMY_EN[course.id], "traduction anglaise présente");
+  assert.equal(ACADEMY_EN[course.id].lessons.length,3);
+  assert.equal(ACADEMY_EN[course.id].quiz.length,2);
   assert.equal(course.title.length,2);
   assert.equal(course.description.length,2);
   assert.equal(course.lessons.length,3);
@@ -55,4 +59,4 @@ assert.equal(normalizeAcademyProgress({version:9,courses:{}}).courses instanceof
 assert.notEqual(getAcademyScopeKey("user-a","company-a"),getAcademyScopeKey("user-b","company-a"));
 assert.notEqual(getAcademyScopeKey("user-a","company-a"),getAcademyScopeKey("user-a","company-b"));
 assert.notEqual(getAcademyScopeKey(null,null),getAcademyScopeKey("user-a",null));
-console.log("Académie MIZANE : 10 parcours bilingues, leçons, évaluations, progression et cloisonnement local vérifiés.");
+console.log("Académie MIZANE : 12 parcours trilingues, leçons, évaluations, progression et cloisonnement local vérifiés.");

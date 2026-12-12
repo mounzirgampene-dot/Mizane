@@ -2,7 +2,7 @@
 
 **Date :** 12 décembre 2026  
 **Statut :** curriculum et approfondissements trilingues intégrés dans la branche de travail ; validation CI et aperçu de test en cours.  
-**Volume :** 12 parcours · 4 domaines pédagogiques transversaux · 36 leçons · 24 questions corrigées.  
+**Volume :** 12 parcours · 4 domaines pédagogiques transversaux · 36 leçons · 36 questions corrigées (12 mises en situation supplémentaires).  
 **Langues :** français, arabe et anglais.
 
 ## 1. Finalité et principes
@@ -44,9 +44,9 @@ Chaque leçon comprend maintenant un approfondissement adapté à son sujet, en 
 
 ### 2.2 Évaluations
 
-Chaque parcours contient deux questions de trois choix chacune, avec réponse correcte et explication. Le parcours est validé lorsque les trois leçons sont marquées terminées et que le score atteint au moins 70 %.
+Chaque parcours contient trois questions de trois choix chacune : deux questions de connaissances et une mise en situation appliquée, avec réponse correcte et explication en français, arabe et anglais. Le parcours est validé lorsque les trois leçons sont marquées terminées et que le score atteint au moins 70 %.
 
-Cette évaluation courte vérifie les notions essentielles ; elle ne constitue ni un examen professionnel, ni une certification diplômante. Une extension ultérieure pourra ajouter des cas pratiques, des questions à difficulté graduée, des tentatives historisées et une évaluation finale plus approfondie.
+Cette évaluation vérifie les notions essentielles et une décision contextualisée ; elle ne constitue ni un examen professionnel, ni une certification diplômante. Les douze mises en situation portent sur le contexte de société, les accès, l’équilibre des écritures, les règlements partiels, les écarts de stock, les prévisions, les affectations analytiques, les indicateurs, la vérification de l’IA, les justificatifs, les contrôles de paie et la lecture des flux financiers.
 
 ## 3. Catalogue des douze parcours
 
@@ -239,7 +239,7 @@ Une mise à jour de l'Académie n'est acceptée que si :
 ## 10. Fichiers de référence
 
 - `js/academy.js` : catalogue et contenus français/arabe.
-- `js/academy-en.js` : contenu anglais.\n- `js/academy-deep-content.js` : approfondissements pratiques en français, arabe et anglais.
+- `js/academy-en.js` : contenu anglais.\n- `js/academy-deep-content.js` : approfondissements pratiques en français, arabe et anglais.\n- `js/academy-assessments.js` : questions d’application et corrections trilingues.
 - `tests/boussole-academy.test.js` : tests du catalogue, des évaluations, de la recherche et de la progression.
 - `docs/operations/boussole-academy-mvp.md` : état fonctionnel et limites réellement intégrées.
 - `docs/architecture/boussole-mizane-reference.md` : cahier des charges général Boussole et Académie.

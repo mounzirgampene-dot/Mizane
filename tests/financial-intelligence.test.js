@@ -126,7 +126,7 @@ assert.match(periodicAlertsThresholdFix, /maximumExpenseGrowthPercent[\s\S]*\(\[
 assert.doesNotMatch(periodicAlertsThresholdFix, /\\\\\\\\\./);
 console.log("Alertes financières périodiques : migrations et seuils décimaux vérifiés.");
 
-const storageCleanupCategoryMigration = readFileSync(new URL("../supabase/migrations/20261212193000_preserve_storage_cleanup_notification_category.sql", import.meta.url), "utf8");
+const storageCleanupCategoryMigration = readFileSync(new URL("../supabase/migrations/20261212194744_preserve_storage_cleanup_notification_category.sql", import.meta.url), "utf8");
 assert.ok(storageCleanupCategoryMigration.includes("check (category in ('error','suspicious','storage_cleanup','financial'));"));
 assert.match(storageCleanupCategoryMigration, /drop constraint if exists accounting_notifications_category_check/);
 console.log("Catégories des notifications : nettoyage du stockage et alertes financières préservés.");

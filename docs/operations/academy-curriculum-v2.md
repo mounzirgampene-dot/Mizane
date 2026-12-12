@@ -1,7 +1,7 @@
 # Académie MIZANE — curriculum élargi, version 2
 
 **Date :** 12 décembre 2026  
-**Statut :** curriculum intégré au code de l'application sur la branche de travail ; validation CI et aperçu à confirmer.  
+**Statut :** curriculum et approfondissements trilingues intégrés dans la branche de travail ; validation CI et aperçu de test en cours.  
 **Volume :** 12 parcours · 4 domaines pédagogiques transversaux · 36 leçons · 24 questions corrigées.  
 **Langues :** français, arabe et anglais.
 
@@ -31,7 +31,7 @@ Chaque parcours comprend trois leçons :
 - Leçon 2 — appliquer une procédure, identifier les contrôles et traiter les cas habituels.
 - Leçon 3 — interpréter les résultats, détecter les anomalies et respecter les limites.
 
-Chaque leçon doit, dans ses prochaines révisions éditoriales, développer les rubriques suivantes :
+Chaque leçon comprend maintenant un approfondissement adapté à son sujet, en plus du texte de base. Les prochaines révisions éditoriales doivent continuer à développer les rubriques suivantes :
 
 1. Objectifs pédagogiques mesurables.
 2. Prérequis et notions à maîtriser.
@@ -239,7 +239,7 @@ Une mise à jour de l'Académie n'est acceptée que si :
 ## 10. Fichiers de référence
 
 - `js/academy.js` : catalogue et contenus français/arabe.
-- `js/academy-en.js` : contenu anglais.
+- `js/academy-en.js` : contenu anglais.\n- `js/academy-deep-content.js` : approfondissements pratiques en français, arabe et anglais.
 - `tests/boussole-academy.test.js` : tests du catalogue, des évaluations, de la recherche et de la progression.
 - `docs/operations/boussole-academy-mvp.md` : état fonctionnel et limites réellement intégrées.
 - `docs/architecture/boussole-mizane-reference.md` : cahier des charges général Boussole et Académie.

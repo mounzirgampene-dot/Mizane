@@ -20,6 +20,8 @@ assert.ok(searchAcademyCourses("bulletin de paie").some(course=>course.id==="pay
 assert.ok(searchAcademyCourses("assistant financier").some(course=>course.id==="financial-intelligence"));
 assert.ok(searchAcademyCourses("payroll").some(course=>course.id==="payroll"));
 assert.ok(searchAcademyCourses("financial intelligence").some(course=>course.id==="financial-intelligence"));
+assert.ok(searchAcademyCourses("anonymisation").some(course=>course.id==="ai"));
+assert.ok(searchAcademyCourses("cash forecast").some(course=>course.id==="treasury"));
 assert.equal(searchAcademyCourses("requête-inexistante").length,0);
 assert.equal(searchAcademyCourses("").length,12);
 const ids=new Set();

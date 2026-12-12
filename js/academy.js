@@ -2,6 +2,7 @@
 import { matchesBoussoleQuery, normalizeBoussoleQuery } from "./boussole-search.js";
 import { ACADEMY_EN } from "./academy-en.js";
 import { ACADEMY_DEEP_CONTENT } from "./academy-deep-content.js";
+import { ACADEMY_EXTRA_QUESTIONS } from "./academy-assessments.js";
 const COURSES = [
   {
     id:"start", title:["Initiation à MIZANE","التعريف بميزان"], description:["Comprendre l'environnement, la navigation et les principes de travail.","فهم بيئة العمل والتنقل ومبادئ الاستخدام."],
@@ -171,7 +172,7 @@ export function searchAcademyCourses(query) {
   return COURSES.filter(course => {
     const searchable = [
       ...course.title, ...course.description, ...course.lessons.flat(),
-      ...course.quiz.flatMap(question => [question[0], question[1], ...question[2].flat(), ...question[4]]), JSON.stringify(ACADEMY_EN[course.id]), JSON.stringify(ACADEMY_DEEP_CONTENT[course.id])
+      ...course.quiz.flatMap(question => [question[0], question[1], ...question[2].flat(), ...question[4]]), JSON.stringify(ACADEMY_EN[course.id]), JSON.stringify(ACADEMY_DEEP_CONTENT[course.id]),JSON.stringify(ACADEMY_EXTRA_QUESTIONS[course.id])
     ].join(" ");
     return matchesBoussoleQuery(searchable, value);
   });
@@ -274,6 +275,12 @@ export function initAcademy() {
     return '<div class="academy-lesson-content"><p class="academy-depth-label">'+escapeHtml(locale()==="ar"?"توسّع وتطبيق":locale()==="en"?"Further study and practice":"Approfondissement et mise en pratique")+'</p>'+blocks.map(block=>'<p>'+escapeHtml(block)+'</p>').join("")+'</div>';
   };
   const labels = () => LABELS[locale()];
+  const quizQuestions = (course) => {
+    const base=course.quiz.map((item,index)=>({question:locale()==="en"?ACADEMY_EN[course.id].quiz[index].question:text([item[0],item[1]]),options:locale()==="en"?ACADEMY_EN[course.id].quiz[index].options:item[2].map(text),correct:item[3],explanation:locale()==="en"?ACADEMY_EN[course.id].quiz[index].explanation:text(item[4])}));
+    const extra=ACADEMY_EXTRA_QUESTIONS[course.id];
+    if(extra){const lang=locale(),suffix=lang==="fr"?"Fr":lang==="ar"?"Ar":"En";base.push({question:extra[lang],options:extra["options"+suffix],correct:extra.correct,explanation:extra["why"+suffix]});}
+    return base;
+  };
   const entry = (course) => progress.courses[course.id] || {completedLessons:[],quizScore:null,completedAt:null};
   const save = () => { if (!writeProgress(storageKey,progress)) localNote.textContent=labels().storage; };
   const open = () => {
@@ -312,9 +319,9 @@ export function initAcademy() {
       return;
     }
     if(view==="quiz"&&activeCourse){
-      const course=activeCourse;
-      const corrections=lastResult?'<div class="academy-result" role="status">'+escapeHtml(l.score)+': '+lastResult.score+'/'+course.quiz.length+' — '+escapeHtml(lastResult.passed?l.passed:l.notPassed)+'</div>'+lastResult.answers.map(answer=>'<article class="academy-lesson"><strong>'+escapeHtml(answer.correct?l.right:l.wrong)+'</strong><p>'+escapeHtml((locale()==="en"?ACADEMY_EN[course.id].quiz[answer.index].explanation:text(answer.explanation)))+'</p></article>').join(""):'' ;
-      body.innerHTML=tabs+'<div class="academy-actions"><button type="button" class="secondary small" data-academy-view="course">'+escapeHtml(l.back)+'</button></div><h2>'+escapeHtml(courseText(course,"title"))+' — '+escapeHtml(l.quiz)+'</h2><form id="academy-quiz-form">'+course.quiz.map((q,index)=>'<fieldset class="academy-quiz-question"><legend>'+escapeHtml(l.question)+' '+(index+1)+' — '+escapeHtml((locale()==="en"?ACADEMY_EN[course.id].quiz[index].question:text([q[0],q[1]])))+'</legend>'+q[2].map((option,optionIndex)=>'<label class="academy-quiz-option"><input type="radio" name="q'+index+'" value="'+optionIndex+'" required><span>'+escapeHtml((locale()==="en"?ACADEMY_EN[course.id].quiz[index].options[optionIndex]:text(option)))+'</span></label>').join("")+'</fieldset>').join("")+'<button type="submit">'+escapeHtml(lastResult?l.retry:l.validate)+'</button></form>'+corrections;
+      const course=activeCourse,questions=quizQuestions(course);
+      const corrections=lastResult?'<div class="academy-result" role="status">'+escapeHtml(l.score)+': '+lastResult.score+'/'+questions.length+' — '+escapeHtml(lastResult.passed?l.passed:l.notPassed)+'</div>'+lastResult.answers.map(answer=>'<article class="academy-lesson"><strong>'+escapeHtml(answer.correct?l.right:l.wrong)+'</strong><p>'+escapeHtml(answer.explanation)+'</p></article>').join(""):'';
+      body.innerHTML=tabs+'<div class="academy-actions"><button type="button" class="secondary small" data-academy-view="course">'+escapeHtml(l.back)+'</button></div><h2>'+escapeHtml(courseText(course,"title"))+' — '+escapeHtml(l.quiz)+'</h2><p>'+escapeHtml(locale()==="ar"?"تتضمن هذه المرحلة أسئلة تطبيقية مرتبطة بمواقف عملية.":locale()==="en"?"This assessment includes applied questions based on practical situations.":"Cette évaluation comprend des questions d’application fondées sur des situations concrètes.")+'</p><form id="academy-quiz-form">'+questions.map((q,index)=>'<fieldset class="academy-quiz-question"><legend>'+escapeHtml(l.question)+' '+(index+1)+' — '+escapeHtml(q.question)+'</legend>'+q.options.map((option,optionIndex)=>'<label class="academy-quiz-option"><input type="radio" name="q'+index+'" value="'+optionIndex+'" required><span>'+escapeHtml(option)+'</span></label>').join("")+'</fieldset>').join("")+'<button type="submit">'+escapeHtml(lastResult?l.retry:l.validate)+'</button></form>'+corrections;
       return;
     }
     if(view==="progress"){
@@ -358,11 +365,11 @@ export function initAcademy() {
   dialog.addEventListener("submit",event=>{
     if(event.target.id!=="academy-quiz-form"||!activeCourse)return;
     event.preventDefault();
-    const form=new FormData(event.target);
+    const form=new FormData(event.target),questions=quizQuestions(activeCourse);
     let score=0;
-    const answers=activeCourse.quiz.map((question,index)=>{const correct=Number(form.get("q"+index))===question[3];if(correct)score++;return {correct,index,explanation:question[4]};});
+    const answers=questions.map((question,index)=>{const correct=Number(form.get("q"+index))===question.correct;if(correct)score++;return {correct,index,explanation:question.explanation};});
     const item=entry(activeCourse);item.quizScore=score;
-    const passed=item.completedLessons.length===activeCourse.lessons.length&&score>=Math.ceil(activeCourse.quiz.length*.7);
+    const passed=item.completedLessons.length===activeCourse.lessons.length&&score>=Math.ceil(questions.length*.7);
     item.completedAt=passed?new Date().toISOString():null;
     progress.courses[activeCourse.id]=item;save();
     lastResult={score,passed,answers};render();

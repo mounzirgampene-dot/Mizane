@@ -368,7 +368,7 @@ export function initAcademy() {
     const form=new FormData(event.target),questions=quizQuestions(activeCourse);
     let score=0;
     const answers=questions.map((question,index)=>{const correct=Number(form.get("q"+index))===question.correct;if(correct)score++;return {correct,index,explanation:question.explanation};});
-    const item=entry(activeCourse);item.quizScore=score;
+    const item=entry(activeCourse);item.quizScore=Math.round(score*2/3);
     const passed=item.completedLessons.length===activeCourse.lessons.length&&score>=Math.ceil(questions.length*.7);
     item.completedAt=passed?new Date().toISOString():null;
     progress.courses[activeCourse.id]=item;save();

@@ -9,6 +9,7 @@ import {
   searchAcademyCourses,
 } from "../js/academy.js";
 import { ACADEMY_EN } from "../js/academy-en.js";
+import { ACADEMY_DEEP_CONTENT } from "../js/academy-deep-content.js";
 
 assert.equal(ACADEMY_COURSE_COUNT,12);
 assert.equal(ACADEMY_COURSES.length,12);
@@ -26,6 +27,11 @@ for(const course of ACADEMY_COURSES){
   assert.ok(course.id && !ids.has(course.id), "identifiant de parcours unique");
   ids.add(course.id);
   assert.ok(ACADEMY_EN[course.id], "traduction anglaise présente");
+  assert.ok(ACADEMY_DEEP_CONTENT[course.id], "approfondissement présent");
+  assert.equal(ACADEMY_DEEP_CONTENT[course.id].length,3);
+  for (const lesson of ACADEMY_DEEP_CONTENT[course.id]) {
+    for (const locale of ["fr","ar","en"]) assert.ok(typeof lesson[locale]==="string" && lesson[locale].length>180, "contenu approfondi trilingue");
+  }
   assert.equal(ACADEMY_EN[course.id].lessons.length,3);
   assert.equal(ACADEMY_EN[course.id].quiz.length,2);
   assert.equal(course.title.length,2);

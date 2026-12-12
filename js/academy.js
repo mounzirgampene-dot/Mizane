@@ -269,10 +269,27 @@ export function initAcademy() {
   const text = (pair) => Array.isArray(pair) ? pair[locale()==="ar"?1:0] : String(pair ?? "");
   const courseText = (course, part, index) => locale()==="en" ? (part==="lessonTitle" ? ACADEMY_EN[course.id].lessons[index][0] : part==="lessonContent" ? ACADEMY_EN[course.id].lessons[index][1] : ACADEMY_EN[course.id][part]) : part==="lessonTitle" ? text([course.lessons[index][0],course.lessons[index][1]]) : part==="lessonContent" ? text([course.lessons[index][2],course.lessons[index][3]]) : text(course[part]);
   const renderLessonContent = (course,index) => {
-    const base = courseText(course,"lessonContent",index);
-    const extra = ACADEMY_DEEP_CONTENT[course.id]?.[index]?.[locale()] || "";
-    const blocks = [base,...extra.split(/\n\s*\n/).filter(Boolean)];
-    return '<div class="academy-lesson-content"><p class="academy-depth-label">'+escapeHtml(locale()==="ar"?"توسّع وتطبيق":locale()==="en"?"Further study and practice":"Approfondissement et mise en pratique")+'</p>'+blocks.map(block=>'<p>'+escapeHtml(block)+'</p>').join("")+'</div>';
+    const lang=locale();
+    const base=courseText(course,"lessonContent",index);
+    const extra=ACADEMY_DEEP_CONTENT[course.id]?.[index]?.[lang] || "";
+    const paragraphs=extra.split(/\\n\\s*\\n/).filter(Boolean);
+    const labels=lang==="ar"
+      ? {objective:"الهدف التعليمي",prerequisite:"المتطلبات السابقة",explanation:"الشرح الأساسي",deep:"توسّع وتحليل",practice:"تطبيق عملي وضوابط",first:"لا يتطلب هذا الدرس معرفة سابقة خاصة؛ ابدأ بمراجعة سياق العمل في ميزان."}
+      : lang==="en"
+        ? {objective:"Learning objective",prerequisite:"Prerequisites",explanation:"Core explanation",deep:"Further analysis",practice:"Practical application and controls",first:"No specific prior lesson is required; begin by reviewing the MIZANE workspace context."}
+        : {objective:"Objectif pédagogique",prerequisite:"Prérequis",explanation:"Explication essentielle",deep:"Approfondissement et analyse",practice:"Mise en pratique et points de contrôle",first:"Aucun prérequis spécifique : commencez par vérifier le contexte de travail dans MIZANE."};
+    const title=courseText(course,"lessonTitle",index);
+    const prerequisite=index===0?labels.first:courseText(course,"lessonTitle",index-1);
+    const objective=lang==="ar"?"بنهاية هذا الدرس، ينبغي أن تكون قادراً على فهم «"+title+"» وتطبيق ضوابطه الأساسية."
+      :lang==="en"?"By the end of this lesson, you should be able to understand “"+title+"” and apply its essential controls."
+      :"À la fin de cette leçon, vous devez pouvoir comprendre « "+title+" » et appliquer ses contrôles essentiels.";
+    const section=(label,content)=>'<section class="academy-lesson-section"><h4>'+escapeHtml(label)+'</h4><p>'+escapeHtml(content)+'</p></section>';
+    return '<div class="academy-lesson-content">'+
+      section(labels.objective,objective)+section(labels.prerequisite,prerequisite)+
+      section(labels.explanation,base)+
+      (paragraphs[0]?section(labels.deep,paragraphs[0]):"")+
+      (paragraphs.slice(1).map((paragraph)=>section(labels.practice,paragraph)).join(""))+
+      '</div>';
   };
   const labels = () => LABELS[locale()];
   const quizQuestions = (course) => {

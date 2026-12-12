@@ -128,8 +128,7 @@ const COURSES = [
       ["Avant de supprimer un ancien coffre, il faut…","قبل حذف خزنة قديمة ينبغي…",[["L'inventorier et rapprocher son contenu","جرد محتواها ومطابقته"],["Supprimer d'abord puis chercher","الحذف أولاً ثم البحث"],["Renommer les fichiers uniquement","إعادة تسمية الملفات فقط"]],0,["La récupération et la vérification précèdent toute suppression.","تسبق الاستعادة والمراجعة أي عملية حذف."]
       ]
     ]
-  }
-
+  },
   {
     id:"payroll", title:["Gestion de la paie","إدارة الرواتب"], description:["Préparer, contrôler, valider et suivre la paie dans le cadre du pays et des règles applicables.","إعداد الرواتب ومراجعتها واعتمادها ومتابعتها وفق بلد المؤسسة والقواعد المعمول بها."],
     lessons:[

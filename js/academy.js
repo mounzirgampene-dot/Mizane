@@ -1,4 +1,4 @@
-// MIZANE — Académie locale bilingue, utilisable hors connexion.
+// MIZANE — Académie locale trilingue, utilisable hors connexion.
 import { matchesBoussoleQuery, normalizeBoussoleQuery } from "./boussole-search.js";
 import { ACADEMY_EN } from "./academy-en.js";
 import { ACADEMY_DEEP_CONTENT } from "./academy-deep-content.js";
@@ -270,7 +270,7 @@ export function initAcademy() {
   const renderLessonContent = (course,index) => {
     const base = courseText(course,"lessonContent",index);
     const extra = ACADEMY_DEEP_CONTENT[course.id]?.[index]?.[locale()] || "";
-    const blocks = [base,...extra.split(/\\n\\s*\\n/).filter(Boolean)];
+    const blocks = [base,...extra.split(/\n\s*\n/).filter(Boolean)];
     return '<div class="academy-lesson-content"><p class="academy-depth-label">'+escapeHtml(locale()==="ar"?"توسّع وتطبيق":locale()==="en"?"Further study and practice":"Approfondissement et mise en pratique")+'</p>'+blocks.map(block=>'<p>'+escapeHtml(block)+'</p>').join("")+'</div>';
   };
   const labels = () => LABELS[locale()];

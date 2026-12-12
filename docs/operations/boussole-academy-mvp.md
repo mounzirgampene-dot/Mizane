@@ -7,7 +7,7 @@
 
 ## 1. Périmètre actuellement intégré
 
-L'Académie propose désormais **12 parcours, 36 leçons et 24 questions d'évaluation**, avec correction et explication pour chaque réponse.
+L'Académie propose **12 parcours, 36 leçons et 24 questions d'évaluation**, avec correction et explication pour chaque réponse. Chaque leçon combine le contenu de base et un approfondissement trilingue structuré autour d'une application ou d'un cas pratique. Les développements sont embarqués et accessibles hors connexion.
 
 Les douze parcours sont :
 
@@ -32,7 +32,7 @@ Chaque parcours contient trois leçons et deux questions. La réussite du parcou
 - Anglais : titres, descriptions, leçons, questions, choix et explications.
 - Interface arabe en RTL ; français et anglais en LTR.
 - Recherche dans les titres, descriptions, leçons et évaluations, avec normalisation linguistique Boussole.
-- Contenus intégrés au code de l'application et précachés par le service worker.
+- Contenus intégrés au code de l'application et précachés par le service worker.\n- Approfondissements de 36 leçons en français, arabe et anglais, avec applications et contrôles pratiques.
 - Consultation des contenus sans connexion et sans fournisseur d'IA.
 
 Les contenus français/arabe sont la source de référence éditoriale actuelle ; la version anglaise doit rester sémantiquement équivalente et être mise à jour dans le même lot.
@@ -69,7 +69,7 @@ Chaque parcours suit une progression en trois leçons :
 2. Exécuter une démarche de travail et appliquer les contrôles nécessaires.
 3. Interpréter le résultat, repérer les limites et adopter une conduite sûre.
 
-Les leçons doivent expliquer les objectifs, les prérequis, les étapes, les contrôles, les erreurs fréquentes et le résultat attendu. Les exemples et exercices utilisent des données fictives. Les contenus doivent distinguer les capacités réellement intégrées de celles encore prévues.
+Les leçons comprennent maintenant un contenu de base et un approfondissement comprenant une démarche d'application, un exemple ou cas pratique et des contrôles adaptés au sujet. Les exemples utilisent des données fictives. Les prochaines révisions devront encore développer des objectifs mesurables, prérequis explicites, synthèses, exercices notés et études de cas plus longues.
 
 ## 6. Limites fonctionnelles actuelles
 
@@ -90,7 +90,7 @@ Le test `tests/boussole-academy.test.js` vérifie notamment :
 
 - le nombre et l'unicité des douze identifiants de parcours ;
 - la présence de trois leçons et deux questions par parcours ;
-- les contenus français et arabes ;
+- les contenus français et arabes ;\n- la présence des 36 approfondissements dans les trois langues et leur longueur minimale ;
 - les réponses attendues et leurs explications ;
 - la recherche de thèmes français, arabes et anglais ;
 - la normalisation de la progression ;

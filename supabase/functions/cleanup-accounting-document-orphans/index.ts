@@ -8,8 +8,7 @@ const json = (status: number, body: Record<string, unknown>, headers: Record<str
   });
 
 const ALLOWED_ORIGINS = new Set(["https://mounzirgampene-dot.github.io",
-  "https://mizane.ma",
-  "https://www.mizane.ma", "http://localhost:8000"]);
+ "http://localhost:8000"]);
 const isAllowedOrigin = (origin: string) =>
   ALLOWED_ORIGINS.has(origin) ||
   /^https:\/\/[a-z0-9-]+\.mizane-preview\.pages\.dev$/i.test(origin) ||

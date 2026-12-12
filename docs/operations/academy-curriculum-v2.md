@@ -31,7 +31,7 @@ Chaque parcours comprend trois leçons :
 - Leçon 2 — appliquer une procédure, identifier les contrôles et traiter les cas habituels.
 - Leçon 3 — interpréter les résultats, détecter les anomalies et respecter les limites.
 
-Chaque leçon comprend maintenant un approfondissement adapté à son sujet, en plus du texte de base. Les prochaines révisions éditoriales doivent continuer à développer les rubriques suivantes :
+Chaque leçon est présentée dans une structure pédagogique commune, avec objectif mesurable, prérequis, explication essentielle, approfondissement et mise en pratique. Les développements propres à chaque sujet restent distincts ; les révisions éditoriales doivent continuer à enrichir les rubriques suivantes :
 
 1. Objectifs pédagogiques mesurables.
 2. Prérequis et notions à maîtriser.
@@ -40,7 +40,7 @@ Chaque leçon comprend maintenant un approfondissement adapté à son sujet, en 
 5. Procédure d'utilisation dans MIZANE.
 6. Points de contrôle et erreurs fréquentes.
 7. Cas pratique sans écriture métier réelle.
-8. Résumé et critères de maîtrise.
+8. Résumé et critères de maîtrise.\n\nL'interface affiche séparément les objectifs, prérequis, explications, approfondissements et mises en pratique. Le résumé et les critères de maîtrise restent des axes éditoriaux à développer dans les contenus détaillés.
 
 ### 2.2 Évaluations
 

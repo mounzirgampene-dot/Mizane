@@ -56,7 +56,7 @@ jobs:
   deploy:
     # Déploiement public uniquement depuis main, après validation du build.
     # Les PR et branches de prévisualisation ne reçoivent jamais la configuration Production.
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     permissions:

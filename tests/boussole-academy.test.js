@@ -34,7 +34,7 @@ for(const course of ACADEMY_COURSES){
   const applied=ACADEMY_EXTRA_QUESTIONS[course.id];
   assert.ok(applied, "question d’application présente");
   for (const lang of ["fr","ar","en"]) {
-    assert.ok(applied[lang].length>25 && applied["why"+(lang==="fr"?"Fr":lang==="ar"?"Ar":"En")].length>30);
+    assert.ok(applied[lang].length>25 && applied[lang==="fr"?"frWhy":lang==="ar"?"arWhy":"enWhy"].length>30);
     assert.equal(applied["options"+(lang==="fr"?"Fr":lang==="ar"?"Ar":"En")].length,3);
   }
   assert.ok(applied.correct>=0 && applied.correct<3);

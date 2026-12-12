@@ -9,13 +9,17 @@ import {
   searchAcademyCourses,
 } from "../js/academy.js";
 
-assert.equal(ACADEMY_COURSE_COUNT,10);
-assert.equal(ACADEMY_COURSES.length,10);
+assert.equal(ACADEMY_COURSE_COUNT,12);
+assert.equal(ACADEMY_COURSES.length,12);
 assert.ok(searchAcademyCourses("inventaire").some(course=>course.id==="stock"));
 assert.ok(searchAcademyCourses("المخزون").some(course=>course.id==="stock"));
 assert.ok(searchAcademyCourses("rapprochement bancaire").some(course=>course.id==="treasury"));
+assert.ok(searchAcademyCourses("bulletin de paie").some(course=>course.id==="payroll"));
+assert.ok(searchAcademyCourses("assistant financier").some(course=>course.id==="financial-intelligence"));
+assert.ok(searchAcademyCourses("payroll").some(course=>course.id==="payroll"));
+assert.ok(searchAcademyCourses("financial intelligence").some(course=>course.id==="financial-intelligence"));
 assert.equal(searchAcademyCourses("requête-inexistante").length,0);
-assert.equal(searchAcademyCourses("").length,10);
+assert.equal(searchAcademyCourses("").length,12);
 const ids=new Set();
 for(const course of ACADEMY_COURSES){
   assert.ok(course.id && !ids.has(course.id), "identifiant de parcours unique");

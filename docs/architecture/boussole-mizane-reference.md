@@ -57,19 +57,21 @@ Sans IA, le guide, la recherche locale, les synonymes et les réponses prédéfi
 
 Prévoir catalogue, parcours, niveaux, leçons, exercices, simulations fictives, évaluations, progression, recommandations, formation collective et attestations internes.
 
-Dix parcours initiaux :
+Le curriculum intégré a été élargi à douze parcours :
 1. Initiation à MIZANE.
-2. Configuration d'une entreprise.
+2. Configuration de l'entreprise.
 3. Comptabilité générale.
 4. Gestion commerciale.
 5. Gestion des stocks.
-6. Trésorerie.
+6. Trésorerie et rapprochements.
 7. Comptabilité analytique.
 8. Pilotage financier.
-9. Intelligence artificielle.
+9. IA et usage responsable.
 10. Documents et justificatifs.
+11. Gestion de la paie.
+12. Intelligence financière MIZANE.
 
-Les exercices utilisent un environnement fictif et ne modifient jamais les données métier. Les attestations sont internes et ne constituent pas des diplômes reconnus.
+Le catalogue courant contient trois leçons et deux questions corrigées par parcours, en français, arabe et anglais. Cette structure est une version de départ : les cours détaillés, exercices guidés et évaluations approfondies restent des évolutions pédagogiques distinctes. Les exercices utilisent des données fictives et ne modifient jamais les données métier. Les attestations envisagées sont internes et ne constituent pas des diplômes reconnus. Les taux légaux et sociaux non vérifiés ne doivent jamais être présentés comme certifiés.
 
 ### Lot 16 — profils et espace personnel
 

@@ -59,6 +59,8 @@ assert.ok(guide.includes("ROUTES_EN"));
 assert.ok(cloud.includes('["fr", "ar", "en"].includes(locale)'));
 assert.ok(academy.includes('document.documentElement.lang === "en"'));
 assert.ok(academy.includes("ACADEMY_EN[course.id].quiz"));
+assert.ok(academy.includes("renderLessonContent(course,index)"));
+assert.ok(academy.includes("ACADEMY_DEEP_CONTENT[course.id]"));
 assert.ok(academyEnglish.includes("English Academy curriculum"));
 assert.ok(editorUi.includes('functions.invoke("boussole-editor"'));
 assert.ok(editorUi.includes("create_draft"));

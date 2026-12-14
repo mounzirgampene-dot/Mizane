@@ -267,3 +267,18 @@ Une attestation obtenue reçoit un identifiant unique de type `MIZ-XXXXXXXXXXXX`
 L'environnement Supabase DEV dispose d'un registre privé `private.academy_certificates`. Une Edge Function dédiée émet des identifiants aléatoires et ne conserve en base que leur empreinte SHA-256 ; la vérification publique ne révèle ni nom ni identifiant du titulaire. L'émission exige une session authentifiée et contrôle le parcours, les trois leçons, le score et le seuil minimal. Le code en clair est conservé dans la progression locale pour permettre la réimpression ; la base ne permet pas de le récupérer après perte de cet appareil.
 
 La page `academy-verification.html` permet de vérifier un code depuis un navigateur public. Le registre est activé uniquement sur DEV à ce stade. La validation pédagogique reste fondée sur les données de réussite transmises par le client : une évolution ultérieure devra déplacer également la validation des tentatives côté serveur pour empêcher toute falsification par modification du navigateur.
+
+
+## 9. Évaluations et attestations — validation côté serveur (14 décembre 2026)
+
+Les évaluations des douze parcours utilisent désormais une tentative enregistrée côté serveur pour les utilisateurs connectés. Le navigateur transmet les trois choix sélectionnés et l'identifiant de tentative ; il ne transmet plus de score à la fonction d'émission d'attestation.
+
+1. La fonction `academy-assessment` authentifie l'utilisateur, crée une tentative à usage unique et corrige les réponses à partir d'une clé conservée côté serveur.
+2. Les trois validations de leçon sont enregistrées séparément côté serveur. Le score minimal est de 2 réponses correctes sur 3, et la réussite du parcours exige également les trois leçons.
+3. La fonction `academy-certificate` ignore toute note ou liste de leçons fournie par le navigateur. Elle vérifie les enregistrements serveur et utilise le dernier résultat soumis pour émettre l'attestation.
+4. Les tables `academy_certificates`, `academy_lesson_completions` et `academy_assessment_attempts` sont dans le schéma API `public`, avec RLS activé et privilèges retirés à `anon` et `authenticated`. Seul `service_role` dispose des droits de lecture/écriture nécessaires aux Edge Functions.
+5. Les parcours hors connexion ou sans session conservent leur évaluation locale à des fins pédagogiques, mais cette progression locale ne suffit pas à obtenir une attestation vérifiable.
+
+**Limite résiduelle :** le serveur calcule et enregistre lui-même le score, mais l'achèvement d'une leçon reste une déclaration de progression envoyée par l'application authentifiée. Ce mécanisme empêche la falsification directe du score et des conditions d'émission par simple modification du payload de certificat ; il ne prouve pas qu'un apprenant a réellement lu chaque leçon. Les questions pédagogiques restent visibles dans le client pour préserver l'expérience hors connexion ; la clé de correction faisant foi est côté serveur.
+
+**Environnement :** migration et Edge Functions déployées uniquement sur MIZANE-DEV. Aucune modification de Supabase Production.

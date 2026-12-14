@@ -191,7 +191,8 @@ export function normalizeAcademyProgress(value) {
     if (!entry || typeof entry !== "object") continue;
     const completedLessons = Array.isArray(entry.completedLessons) ? [...new Set(entry.completedLessons.filter(id => course.lessons.some((lesson,index)=>String(index)===id)).map(String))] : [];
     const quizScore = Number.isInteger(entry.quizScore) && entry.quizScore >= 0 && entry.quizScore <= course.quiz.length + (ACADEMY_EXTRA_QUESTIONS[course.id] ? 1 : 0) ? entry.quizScore : null;
-    courses[course.id] = {completedLessons,quizScore,completedAt:typeof entry.completedAt==="string"?entry.completedAt:null};
+    const attempts=Array.isArray(entry.attempts)?entry.attempts.filter(attempt=>attempt&&Number.isInteger(attempt.score)&&attempt.score>=0&&attempt.score<=course.quiz.length+(ACADEMY_EXTRA_QUESTIONS[course.id]?1:0)&&typeof attempt.at==="string").slice(-20).map(attempt=>({score:attempt.score,passed:Boolean(attempt.passed),at:attempt.at})):[];
+    courses[course.id] = {completedLessons,quizScore,completedAt:typeof entry.completedAt==="string"?entry.completedAt:null,attempts};
   }
   return {version:1,courses};
 }
@@ -309,7 +310,7 @@ export function initAcademy() {
     if(extra){const lang=locale(),suffix=lang==="fr"?"Fr":lang==="ar"?"Ar":"En";base.push({question:extra[lang],options:extra["options"+suffix],correct:extra.correct,explanation:extra[lang==="fr"?"frWhy":lang==="ar"?"arWhy":"enWhy"]});}
     return base;
   };
-  const entry = (course) => progress.courses[course.id] || {completedLessons:[],quizScore:null,completedAt:null};
+  const entry = (course) => progress.courses[course.id] || {completedLessons:[],quizScore:null,completedAt:null,attempts:[]};
   const save = () => { if (!writeProgress(storageKey,progress)) localNote.textContent=labels().storage; };
   const open = () => {
     storageKey=getAcademyScopeKey(safeGet("mizane_active_user_v1"),safeGet("mizane_active_company_v1"));
@@ -321,7 +322,9 @@ export function initAcademy() {
   const progressStats = () => {
     let lessons=0,completed=0;
     for(const course of COURSES){const item=entry(course);lessons+=item.completedLessons.length;if(isAcademyCourseCompleted(course,item))completed++;}
-    return {lessons,completed,totalLessons:COURSES.reduce((sum,course)=>sum+course.lessons.length,0)};
+    const attempts=COURSES.reduce((sum,course)=>sum+entry(course).attempts.length,0);
+    const scores=COURSES.flatMap(course=>entry(course).attempts.map(attempt=>attempt.score/quizQuestions(course).length));
+    return {lessons,completed,attempts,average:scores.length?Math.round(scores.reduce((sum,value)=>sum+value,0)/scores.length*100):0,totalLessons:COURSES.reduce((sum,course)=>sum+course.lessons.length,0)};
   };
   function render() {
     const l=labels();
@@ -354,7 +357,7 @@ export function initAcademy() {
     }
     if(view==="progress"){
       const percent=Math.round((stats.lessons/Math.max(1,stats.totalLessons))*100);
-      body.innerHTML=tabs+'<div class="academy-card"><h3>'+stats.completed+'/'+COURSES.length+' — '+escapeHtml(l.total)+'</h3><p>'+stats.lessons+'/'+stats.totalLessons+' '+escapeHtml(l.lessonTotal)+'</p><div class="academy-progress"><span style="width:'+percent+'%"></span></div></div><div class="academy-grid">'+COURSES.map(course=>{
+      body.innerHTML=tabs+'<div class="academy-card"><h3>'+stats.completed+'/'+COURSES.length+' — '+escapeHtml(l.total)+'</h3><p>'+stats.lessons+'/'+stats.totalLessons+' '+escapeHtml(l.lessonTotal)+'</p><div class="academy-progress"><span style="width:'+percent+'%"></span></div><div class="academy-grid"><div><strong>'+stats.attempts+'</strong><p>'+escapeHtml(locale()==="ar"?"محاولات التقييم":locale()==="en"?"Assessment attempts":"Tentatives d’évaluation")+'</p></div><div><strong>'+stats.average+'%</strong><p>'+escapeHtml(locale()==="ar"?"متوسط النتائج":locale()==="en"?"Average score":"Moyenne des résultats")+'</p></div></div></div><div class="academy-grid">'+COURSES.map(course=>{
         const item=entry(course),done=isAcademyCourseCompleted(course,item);
         return '<article class="academy-card"><h3>'+escapeHtml(courseText(course,"title"))+'</h3><p>'+item.completedLessons.length+'/'+course.lessons.length+' '+escapeHtml(l.lessons)+' · '+(done?escapeHtml(l.completed):escapeHtml(l.notPassed))+'</p><p>'+escapeHtml(l.score)+': '+(item.quizScore===null?"—":item.quizScore+'/'+quizQuestions(course).length)+'</p><div class="academy-actions"><button type="button" data-academy-course="'+course.id+'">'+escapeHtml(l.start)+'</button>'+'<button type="button" class="secondary small" data-academy-certificate="'+course.id+'" '+(done?'':'disabled')+'>'+escapeHtml(locale()==="ar"?"الشهادة":locale()==="en"?"Certificate":"Attestation")+'</button>'+'</div></article>';
       }).join("")+'</div><div class="academy-actions" style="margin-top:16px"><button type="button" class="danger small" data-academy-reset>'+escapeHtml(l.reset)+'</button></div>';
@@ -417,7 +420,9 @@ export function initAcademy() {
     let score=0;
     const answers=questions.map((question,index)=>{const correct=Number(form.get("q"+index))===question.correct;if(correct)score++;return {correct,index,explanation:question.explanation};});
     const item=entry(activeCourse);item.quizScore=score;
+    item.attempts=[...(item.attempts||[]),{score,passed:false,at:new Date().toISOString()}].slice(-20);
     const passed=item.completedLessons.length===activeCourse.lessons.length&&score>=Math.floor(questions.length*.7);
+    item.attempts[item.attempts.length-1].passed=passed;
     item.completedAt=passed?new Date().toISOString():null;
     progress.courses[activeCourse.id]=item;save();
     lastResult={score,passed,answers};render();

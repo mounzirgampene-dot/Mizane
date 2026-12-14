@@ -16,6 +16,7 @@ import { ACADEMY_CASE_STUDIES } from "../js/academy-case-studies.js";
 assert.equal(ACADEMY_COURSE_COUNT,12);
 assert.equal(ACADEMY_COURSES.length,12);
 assert.ok(searchAcademyCourses("inventaire").some(course=>course.id==="stock"));
+assert.ok(searchAcademyCourses("Deux sociétés sont accessibles").some(course=>course.id==="start"));
 assert.ok(searchAcademyCourses("المخزون").some(course=>course.id==="stock"));
 assert.ok(searchAcademyCourses("rapprochement bancaire").some(course=>course.id==="treasury"));
 assert.ok(searchAcademyCourses("bulletin de paie").some(course=>course.id==="payroll"));
@@ -25,6 +26,7 @@ assert.ok(searchAcademyCourses("financial intelligence").some(course=>course.id=
 assert.ok(searchAcademyCourses("anonymisation").some(course=>course.id==="ai"));
 assert.ok(searchAcademyCourses("cash forecast").some(course=>course.id==="treasury"));
 assert.equal(searchAcademyCourses("requête-inexistante").length,0);
+assert.equal(normalizeAcademyProgress({version:1,courses:{accounting:{completedLessons:["0","1","2"],quizScore:3}}}).courses.accounting.quizScore,3);
 assert.equal(searchAcademyCourses("").length,12);
 const ids=new Set();
 for(const course of ACADEMY_COURSES){

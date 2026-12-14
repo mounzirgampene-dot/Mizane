@@ -61,9 +61,9 @@ for(const course of ACADEMY_COURSES){
     assert.ok(lesson.every(value=>typeof value==="string"&&value.length>10));
   }
   for(const question of course.quiz){
-    assert.equal(question.length,5);
+    assert.equal(question.length,4);
     assert.equal(question[2].length,3);
-    assert.ok(question[3]>=0&&question[3]<question[2].length);
+    assert.ok(Array.isArray(question[3])&&question[3].every(value=>typeof value==="string"&&value.length>10));
     assert.equal(question[0].length>0,true);
     assert.equal(question[1].length>0,true);
   }

@@ -3,6 +3,7 @@ import { matchesBoussoleQuery, normalizeBoussoleQuery } from "./boussole-search.
 import { ACADEMY_EN } from "./academy-en.js";
 import { ACADEMY_DEEP_CONTENT } from "./academy-deep-content.js";
 import { ACADEMY_EXTRA_QUESTIONS } from "./academy-assessments.js";
+import { ACADEMY_CASE_STUDIES } from "./academy-case-studies.js";
 const COURSES = [
   {
     id:"start", title:["Initiation à MIZANE","التعريف بميزان"], description:["Comprendre l'environnement, la navigation et les principes de travail.","فهم بيئة العمل والتنقل ومبادئ الاستخدام."],
@@ -294,9 +295,10 @@ export function initAcademy() {
       return labels.analysis;
     };
     const developed=paragraphs.map(paragraph=>section(classify(paragraph),paragraph)).join("");
+    const caseStudy=index===2?ACADEMY_CASE_STUDIES[course.id]?.[lang]:"";
     return '<div class="academy-lesson-content">'+
       section(labels.objective,objective)+section(labels.prerequisite,prerequisite)+
-      section(labels.explanation,base)+developed+
+      section(labels.explanation,base)+developed+(caseStudy?section(lang==="ar"?"دراسة حالة ختامية":lang==="en"?"Capstone case study":"Étude de cas de synthèse",caseStudy):"")+
       '</div>';
   };
   const labels = () => LABELS[locale()];
@@ -330,7 +332,7 @@ export function initAcademy() {
     if(view==="catalog"){
       body.innerHTML=tabs+'<p>'+escapeHtml(l.intro)+'</p><input class="academy-search" type="search" aria-label="'+escapeHtml(l.search)+'" placeholder="'+escapeHtml(l.search)+'" value="'+escapeHtml(catalogQuery)+'" autocomplete="off" style="box-sizing:border-box;width:100%;max-width:560px;padding:11px;margin:8px 0 16px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);font:inherit"><p class="academy-no-results" hidden>'+escapeHtml(l.noResults)+'</p><div class="academy-grid">'+COURSES.map(course=>{
         const item=entry(course),done=isAcademyCourseCompleted(course,item),percent=Math.round((item.completedLessons.length/course.lessons.length)*100);
-        const searchable=[...course.title,...course.description,...course.lessons.flat(),...course.quiz.flatMap(question=>[question[0],question[1],...question[2].flat(),...question[4]]),JSON.stringify(ACADEMY_EN[course.id]),JSON.stringify(ACADEMY_DEEP_CONTENT[course.id])].join(" ");
+        const searchable=[...course.title,...course.description,...course.lessons.flat(),...course.quiz.flatMap(question=>[question[0],question[1],...question[2].flat(),...question[4]]),JSON.stringify(ACADEMY_EN[course.id]),JSON.stringify(ACADEMY_DEEP_CONTENT[course.id]),JSON.stringify(ACADEMY_CASE_STUDIES[course.id])].join(" ");
         return '<article class="academy-card" data-academy-search="'+escapeHtml(normalizeBoussoleQuery(searchable))+'"><h3>'+escapeHtml(courseText(course,"title"))+'</h3><p>'+escapeHtml(courseText(course,"description"))+'</p><div class="academy-meta">'+item.completedLessons.length+'/'+course.lessons.length+' '+escapeHtml(l.lessons)+(done?' · '+escapeHtml(l.completed):'')+'</div><div class="academy-progress"><span style="width:'+percent+'%"></span></div><button type="button" data-academy-course="'+course.id+'">'+escapeHtml(l.start)+'</button></article>';
       }).join("")+'</div>';
       return;

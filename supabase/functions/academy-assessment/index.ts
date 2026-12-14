@@ -32,8 +32,6 @@ Deno.serve(async (req:Request) => {
   let body:Record<string,unknown>;
   try{const raw=await req.text();if(raw.length>12000)return json(413,{error:"Requête trop volumineuse."});const parsed=JSON.parse(raw);if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))return json(400,{error:"Requête invalide."});body=parsed as Record<string,unknown>;}
   catch{return json(400,{error:"JSON invalide."});}
-  const course=typeof body.course_id==="string"?body.course_id:"";
-  if(!courses.has(course))return json(400,{error:"Parcours inconnu."});
   const userId=authData.user.id;
   if(body.action==="reset_all"){
     const {error:lessonError}=await admin.from("academy_lesson_completions").delete().eq("user_id",userId);
@@ -42,6 +40,8 @@ Deno.serve(async (req:Request) => {
     if(attemptError){console.error("academy reset attempts:",attemptError.code);return json(500,{error:"Réinitialisation des évaluations impossible."});}
     return json(200,{reset:true});
   }
+  const course=typeof body.course_id==="string"?body.course_id:"";
+  if(!courses.has(course))return json(400,{error:"Parcours inconnu."});
   if(body.action==="complete_lesson"){
     const lesson=body.lesson_index;
     if(!Number.isInteger(lesson)||Number(lesson)<0||Number(lesson)>2)return json(400,{error:"Leçon invalide."});

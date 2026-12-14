@@ -14,8 +14,8 @@ const COURSES = [
       ["Adopter une méthode fiable","اتباع منهج عمل موثوق","Travaillez dans l'ordre : préparer les pièces, saisir, contrôler, valider puis consulter les états. Ne confondez jamais une démonstration fictive avec les données réelles.","اعمل بالترتيب: جهز المستندات، ثم أدخل البيانات وراجعها واعتمدها وبعد ذلك افحص القوائم. لا تخلط أبداً بين بيانات العرض الافتراضية والبيانات الحقيقية."]
     ],
     quiz:[
-      ["Que faut-il vérifier avant une première saisie ?","ما الذي ينبغي التحقق منه قبل أول إدخال؟",[["L'entreprise, le pays, la devise et l'exercice","المؤسسة والبلد والعملة والسنة المالية"],["La couleur de l'écran","لون الشاشة"],["Le nombre d'onglets ouverts","عدد علامات التبويب المفتوحة"]],0,["Ces paramètres déterminent le contexte de travail et les règles proposées.","تحدد هذه الإعدادات سياق العمل والقواعد المقترحة."]],
-      ["Quel ordre de travail est le plus sûr ?","ما الترتيب الأكثر أماناً للعمل؟",[["Valider puis chercher les pièces","الاعتماد ثم البحث عن المستندات"],["Préparer, saisir, contrôler, valider","التحضير ثم الإدخال والمراجعة والاعتماد"],["Exporter sans vérifier","التصدير دون مراجعة"]],1,["La préparation et le contrôle précèdent la validation.","يسبق التحضير والمراجعة عملية الاعتماد."]]
+      ["Que faut-il vérifier avant une première saisie ?","ما الذي ينبغي التحقق منه قبل أول إدخال؟",[["L'entreprise, le pays, la devise et l'exercice","المؤسسة والبلد والعملة والسنة المالية"],["La couleur de l'écran","لون الشاشة"],["Le nombre d'onglets ouverts","عدد علامات التبويب المفتوحة"]],["Ces paramètres déterminent le contexte de travail et les règles proposées.","تحدد هذه الإعدادات سياق العمل والقواعد المقترحة."]],
+      ["Quel ordre de travail est le plus sûr ?","ما الترتيب الأكثر أماناً للعمل؟",[["Valider puis chercher les pièces","الاعتماد ثم البحث عن المستندات"],["Préparer, saisir, contrôler, valider","التحضير ثم الإدخال والمراجعة والاعتماد"],["Exporter sans vérifier","التصدير دون مراجعة"]],["La préparation et le contrôle précèdent la validation.","يسبق التحضير والمراجعة عملية الاعتماد."]]
     ]
   },
   {
@@ -26,8 +26,8 @@ const COURSES = [
       ["Accès et responsabilités","الصلاحيات والمسؤوليات","Attribuez les rôles selon les responsabilités réelles. Le principe du moindre privilège limite chaque utilisateur aux actions nécessaires ; un profil de lecture ne doit pas recevoir des droits de saisie.","امنح الأدوار وفق المسؤوليات الفعلية. يحد مبدأ الحد الأدنى من الصلاحيات كل مستخدم في الأعمال اللازمة، ولا ينبغي منح ملف القراءة صلاحيات الإدخال."]
     ],
     quiz:[
-      ["Le pays configuré sert principalement à…","يستخدم البلد المحدد أساساً من أجل…",[["Orienter le référentiel et le contexte réglementaire","توجيه الدليل والسياق التنظيمي"],["Déterminer la couleur du tableau de bord","تحديد لون لوحة التحكم"],["Créer automatiquement des écritures","إنشاء قيود تلقائياً"]],0,["Le pays aide à proposer le cadre adapté, qui doit être vérifié.","يساعد البلد في اقتراح الإطار المناسب الذي يجب التحقق منه."]],
-      ["Quel principe doit guider l'attribution des rôles ?","ما المبدأ الذي ينبغي أن يحكم منح الأدوار؟",[["Tous les droits pour tous","منح جميع الصلاحيات للجميع"],["Le moindre privilège","الحد الأدنى من الصلاحيات"],["Un seul compte partagé","حساب واحد مشترك"]],1,["Chaque profil reçoit uniquement les droits nécessaires à sa mission.","يحصل كل ملف على الصلاحيات اللازمة لمهمته فقط."]]
+      ["Le pays configuré sert principalement à…","يستخدم البلد المحدد أساساً من أجل…",[["Orienter le référentiel et le contexte réglementaire","توجيه الدليل والسياق التنظيمي"],["Déterminer la couleur du tableau de bord","تحديد لون لوحة التحكم"],["Créer automatiquement des écritures","إنشاء قيود تلقائياً"]],["Le pays aide à proposer le cadre adapté, qui doit être vérifié.","يساعد البلد في اقتراح الإطار المناسب الذي يجب التحقق منه."]],
+      ["Quel principe doit guider l'attribution des rôles ?","ما المبدأ الذي ينبغي أن يحكم منح الأدوار؟",[["Tous les droits pour tous","منح جميع الصلاحيات للجميع"],["Le moindre privilège","الحد الأدنى من الصلاحيات"],["Un seul compte partagé","حساب واحد مشترك"]],["Chaque profil reçoit uniquement les droits nécessaires à sa mission.","يحصل كل ملف على الصلاحيات اللازمة لمهمته فقط."]]
     ]
   },
   {
@@ -38,8 +38,8 @@ const COURSES = [
       ["Contrôler et consulter","المراجعة والاستعلام","Après validation, consultez le journal, le grand livre et la balance. Recherchez les comptes d'attente, les soldes inhabituels, les doublons et les pièces manquantes avant de produire les états.","بعد الاعتماد، راجع اليومية ودفتر الأستاذ وميزان المراجعة. ابحث عن الحسابات المؤقتة والأرصدة غير المعتادة والتكرار والمستندات الناقصة قبل إعداد القوائم."]
     ],
     quiz:[
-      ["Quelle égalité doit respecter une écriture équilibrée ?","ما المساواة التي يجب أن يحترمها القيد المتوازن؟",[["Débit = crédit","المدين = الدائن"],["Actif = chiffre d'affaires","الأصول = رقم المعاملات"],["TVA = résultat","الضريبة = النتيجة"]],0,["L'égalité des débits et des crédits est le contrôle élémentaire d'équilibre.","تساوي المدين والدائن هو الضابط الأساسي لتوازن القيد."]],
-      ["Quel document justifie normalement une opération ?","ما الوثيقة التي تبرر العملية عادة؟",[["Une pièce identifiable","مستند محدد"],["Une supposition","افتراض"],["Un commentaire oral non tracé","تعليق شفهي غير موثق"]],0,["La traçabilité exige une pièce conservée et identifiable.","تتطلب إمكانية التتبع مستنداً محفوظاً وقابلاً للتحديد."]]
+      ["Quelle égalité doit respecter une écriture équilibrée ?","ما المساواة التي يجب أن يحترمها القيد المتوازن؟",[["Débit = crédit","المدين = الدائن"],["Actif = chiffre d'affaires","الأصول = رقم المعاملات"],["TVA = résultat","الضريبة = النتيجة"]],["L'égalité des débits et des crédits est le contrôle élémentaire d'équilibre.","تساوي المدين والدائن هو الضابط الأساسي لتوازن القيد."]],
+      ["Quel document justifie normalement une opération ?","ما الوثيقة التي تبرر العملية عادة؟",[["Une pièce identifiable","مستند محدد"],["Une supposition","افتراض"],["Un commentaire oral non tracé","تعليق شفهي غير موثق"]],["La traçabilité exige une pièce conservée et identifiable.","تتطلب إمكانية التتبع مستنداً محفوظاً وقابلاً للتحديد."]]
     ]
   },
   {
@@ -50,8 +50,8 @@ const COURSES = [
       ["Relier commerce et comptabilité","ربط التجارة بالمحاسبة","Contrôlez les écritures générées, les comptes de tiers et les éventuels mouvements de stock. Une facture commerciale ne prouve pas à elle seule le paiement ni la livraison.","راجع القيود الناتجة وحسابات الأطراف وحركات المخزون المحتملة. لا تثبت الفاتورة التجارية وحدها الدفع أو التسليم."]
     ],
     quiz:[
-      ["Avant de valider une facture, il faut notamment vérifier…","قبل اعتماد الفاتورة ينبغي خصوصاً مراجعة…",[["Les quantités et prix unitaires","الكميات والأسعار الفردية"],["Uniquement le titre","العنوان فقط"],["Seulement la couleur du document","لون المستند فقط"]],0,["Les lignes et leurs paramètres conditionnent les montants et taxes.","تحدد البنود وإعداداتها المبالغ والضرائب."]],
-      ["Une facture émise prouve-t-elle automatiquement le paiement ?","هل تثبت الفاتورة الصادرة الدفع تلقائياً؟",[["Oui, toujours","نعم دائماً"],["Non, le règlement doit être suivi séparément","لا، يجب تتبع التسوية بشكل مستقل"],["Seulement si elle est imprimée","فقط إذا طبعت"]],1,["Facturation et encaissement sont deux événements distincts.","الفوترة والتحصيل حدثان منفصلان."]
+      ["Avant de valider une facture, il faut notamment vérifier…","قبل اعتماد الفاتورة ينبغي خصوصاً مراجعة…",[["Les quantités et prix unitaires","الكميات والأسعار الفردية"],["Uniquement le titre","العنوان فقط"],["Seulement la couleur du document","لون المستند فقط"]],["Les lignes et leurs paramètres conditionnent les montants et taxes.","تحدد البنود وإعداداتها المبالغ والضرائب."]],
+      ["Une facture émise prouve-t-elle automatiquement le paiement ?","هل تثبت الفاتورة الصادرة الدفع تلقائياً؟",[["Oui, toujours","نعم دائماً"],["Non, le règlement doit être suivi séparément","لا، يجب تتبع التسوية بشكل مستقل"],["Seulement si elle est imprimée","فقط إذا طبعت"]],["Facturation et encaissement sont deux événements distincts.","الفوترة والتحصيل حدثان منفصلان."]
       ]
     ]
   },
@@ -63,8 +63,8 @@ const COURSES = [
       ["Inventorier et valoriser","الجرد والتقييم","Comparez le comptage physique au stock théorique, expliquez chaque écart et faites approuver les ajustements. Vérifiez la méthode de valorisation et les couches FIFO ou le coût moyen selon le paramétrage.","قارن الجرد الفعلي بالمخزون النظري، وفسر كل فرق واعتمد التسويات. تحقق من طريقة التقييم وطبقات الوارد أولاً صادر أولاً أو متوسط التكلفة وفق الإعداد."]
     ],
     quiz:[
-      ["Un article suivi par numéro de série exige…","الصنف المتتبع بالرقم التسلسلي يتطلب…",[["Un identifiant individuel traçable","معرفاً فردياً قابلاً للتتبع"],["Une quantité globale uniquement","كمية إجمالية فقط"],["Aucun contrôle supplémentaire","دون أي مراقبة إضافية"]],0,["Chaque unité suivie doit conserver son identité et son historique.","يجب أن تحتفظ كل وحدة متتبعة بهويتها وسجلها."]],
-      ["Que faire d'un écart d'inventaire ?","ماذا نفعل عند وجود فرق في الجرد؟",[["Le corriger sans justificatif","تصحيحه دون مستند"],["L'expliquer et le faire approuver","تفسيره واعتماده"],["L'ignorer systématiquement","تجاهله دائماً"]],1,["Un écart doit être documenté avant tout ajustement.","يجب توثيق الفرق قبل أي تسوية."]
+      ["Un article suivi par numéro de série exige…","الصنف المتتبع بالرقم التسلسلي يتطلب…",[["Un identifiant individuel traçable","معرفاً فردياً قابلاً للتتبع"],["Une quantité globale uniquement","كمية إجمالية فقط"],["Aucun contrôle supplémentaire","دون أي مراقبة إضافية"]],["Chaque unité suivie doit conserver son identité et son historique.","يجب أن تحتفظ كل وحدة متتبعة بهويتها وسجلها."]],
+      ["Que faire d'un écart d'inventaire ?","ماذا نفعل عند وجود فرق في الجرد؟",[["Le corriger sans justificatif","تصحيحه دون مستند"],["L'expliquer et le faire approuver","تفسيره واعتماده"],["L'ignorer systématiquement","تجاهله دائماً"]],["Un écart doit être documenté avant tout ajustement.","يجب توثيق الفرق قبل أي تسوية."]
       ]
     ]
   },
@@ -76,8 +76,8 @@ const COURSES = [
       ["Prévoir les flux","توقع التدفقات","Construisez une prévision à partir des soldes disponibles, créances, dettes et échéances probables. Séparez les flux certains des estimations et mettez à jour les hypothèses.","أنشئ توقعاً انطلاقاً من الأرصدة المتاحة والذمم والديون والاستحقاقات المحتملة. افصل التدفقات المؤكدة عن التقديرات وحدّث الافتراضات."]
     ],
     quiz:[
-      ["Un rapprochement bancaire doit reposer sur…","ينبغي أن تستند المطابقة البنكية إلى…",[["Des mouvements et références vérifiables","حركات ومراجع قابلة للتحقق"],["Une égalité supposée","تساوٍ مفترض"],["La date du jour uniquement","تاريخ اليوم فقط"]],0,["Le rapprochement relie les opérations comptables aux mouvements du relevé.","تربط المطابقة العمليات المحاسبية بحركات الكشف."]],
-      ["Une prévision de trésorerie doit distinguer…","ينبغي أن يميز توقع الخزينة بين…",[["Les flux certains et les estimations","التدفقات المؤكدة والتقديرات"],["Les clients et les couleurs","العملاء والألوان"],["Les écritures et les utilisateurs","القيود والمستخدمين"]],0,["Les hypothèses doivent rester visibles et révisables.","يجب أن تبقى الافتراضات واضحة وقابلة للمراجعة."]
+      ["Un rapprochement bancaire doit reposer sur…","ينبغي أن تستند المطابقة البنكية إلى…",[["Des mouvements et références vérifiables","حركات ومراجع قابلة للتحقق"],["Une égalité supposée","تساوٍ مفترض"],["La date du jour uniquement","تاريخ اليوم فقط"]],["Le rapprochement relie les opérations comptables aux mouvements du relevé.","تربط المطابقة العمليات المحاسبية بحركات الكشف."]],
+      ["Une prévision de trésorerie doit distinguer…","ينبغي أن يميز توقع الخزينة بين…",[["Les flux certains et les estimations","التدفقات المؤكدة والتقديرات"],["Les clients et les couleurs","العملاء والألوان"],["Les écritures et les utilisateurs","القيود والمستخدمين"]],["Les hypothèses doivent rester visibles et révisables.","يجب أن تبقى الافتراضات واضحة وقابلة للمراجعة."]
       ]
     ]
   },
@@ -89,8 +89,8 @@ const COURSES = [
       ["Comparer budget et réalisé","مقارنة الميزانية بالمنجز","Analysez les écarts en valeur et en pourcentage, recherchez leurs causes et distinguez effet volume, prix et calendrier. Une variation doit conduire à une explication, pas à une conclusion automatique.","حلل الفروق بالقيمة والنسبة، وابحث عن أسبابها وميز أثر الحجم والسعر والتوقيت. ينبغي أن يؤدي التغير إلى تفسير لا إلى استنتاج آلي."]
     ],
     quiz:[
-      ["Un axe analytique doit être choisi selon…","ينبغي اختيار المحور التحليلي وفقاً لـ…",[["Un besoin réel de pilotage","حاجة فعلية للقيادة"],["Le nombre maximal de champs","أقصى عدد من الحقول"],["Une préférence esthétique","تفضيل شكلي"]],0,["Un axe utile éclaire une décision ou une responsabilité.","يساعد المحور المفيد على توضيح قرار أو مسؤولية."]],
-      ["L'analyse d'un écart doit commencer par…","ينبغي أن يبدأ تحليل الفرق بـ…",[["La recherche de ses causes","البحث عن أسبابه"],["Une sanction immédiate","عقوبة فورية"],["La suppression de la donnée","حذف البيانات"]],0,["Il faut comprendre les facteurs avant de conclure.","يجب فهم العوامل قبل الاستنتاج."]
+      ["Un axe analytique doit être choisi selon…","ينبغي اختيار المحور التحليلي وفقاً لـ…",[["Un besoin réel de pilotage","حاجة فعلية للقيادة"],["Le nombre maximal de champs","أقصى عدد من الحقول"],["Une préférence esthétique","تفضيل شكلي"]],["Un axe utile éclaire une décision ou une responsabilité.","يساعد المحور المفيد على توضيح قرار أو مسؤولية."]],
+      ["L'analyse d'un écart doit commencer par…","ينبغي أن يبدأ تحليل الفرق بـ…",[["La recherche de ses causes","البحث عن أسبابه"],["Une sanction immédiate","عقوبة فورية"],["La suppression de la donnée","حذف البيانات"]],["Il faut comprendre les facteurs avant de conclure.","يجب فهم العوامل قبل الاستنتاج."]
       ]
     ]
   },
@@ -102,8 +102,8 @@ const COURSES = [
       ["Transformer les chiffres en décisions","تحويل الأرقام إلى قرارات","Reliez les indicateurs à des actions : recouvrement, délais fournisseurs, maîtrise des charges, stocks ou investissements. Documentez les hypothèses et suivez les résultats.","اربط المؤشرات بإجراءات مثل التحصيل وآجال الموردين وضبط المصاريف والمخزون والاستثمارات. وثق الافتراضات وتابع النتائج."]
     ],
     quiz:[
-      ["Le bilan décrit principalement…","تعرض الميزانية أساساً…",[["Une situation à une date donnée","وضعاً في تاريخ محدد"],["Les flux de toute l'année sans date","تدفقات السنة كلها دون تاريخ"],["Uniquement les ventes","المبيعات فقط"]],0,["Le bilan est un état de situation à une date de clôture ou d'arrêté.","الميزانية قائمة وضعية في تاريخ الإقفال أو التوقف."]],
-      ["FR, BFR et trésorerie nette doivent être…","ينبغي أن تكون مؤشرات رأس المال العامل والاحتياج وصافي الخزينة…",[["Interprétés ensemble","مفسرة مجتمعة"],["Ignorés séparément","متجاهلة بشكل منفصل"],["Remplacés par le chiffre d'affaires","مستبدلة برقم المعاملات"]],0,["Ces indicateurs sont complémentaires pour comprendre les équilibres.","هذه المؤشرات متكاملة لفهم التوازنات."]
+      ["Le bilan décrit principalement…","تعرض الميزانية أساساً…",[["Une situation à une date donnée","وضعاً في تاريخ محدد"],["Les flux de toute l'année sans date","تدفقات السنة كلها دون تاريخ"],["Uniquement les ventes","المبيعات فقط"]],["Le bilan est un état de situation à une date de clôture ou d'arrêté.","الميزانية قائمة وضعية في تاريخ الإقفال أو التوقف."]],
+      ["FR, BFR et trésorerie nette doivent être…","ينبغي أن تكون مؤشرات رأس المال العامل والاحتياج وصافي الخزينة…",[["Interprétés ensemble","مفسرة مجتمعة"],["Ignorés séparément","متجاهلة بشكل منفصل"],["Remplacés par le chiffre d'affaires","مستبدلة برقم المعاملات"]],["Ces indicateurs sont complémentaires pour comprendre les équilibres.","هذه المؤشرات متكاملة لفهم التوازنات."]
       ]
     ]
   },
@@ -115,8 +115,8 @@ const COURSES = [
       ["Vérifier les résultats","التحقق من النتائج","Une réponse IA peut être incomplète ou erronée. Exigez des références vérifiables, confrontez les textes applicables et faites valider les décisions sensibles par une personne compétente.","قد تكون إجابة الذكاء الاصطناعي ناقصة أو خاطئة. اطلب مراجع قابلة للتحقق وقارن النصوص المعمول بها واعرض القرارات الحساسة على مختص."]
     ],
     quiz:[
-      ["Le guide local nécessite-t-il un fournisseur IA ?","هل يحتاج الدليل المحلي إلى مزود ذكاء اصطناعي؟",[["Non, il peut fonctionner sans IA","لا، يمكنه العمل دون ذكاء اصطناعي"],["Oui, obligatoirement","نعم، بالضرورة"],["Uniquement la nuit","فقط ليلاً"]],0,["Le guide local et l'assistant IA sont deux fonctions distinctes.","الدليل المحلي والمساعد الذكي وظيفتان منفصلتان."]],
-      ["Comment traiter une réponse IA sensible ?","كيف نتعامل مع إجابة ذكية حساسة؟",[["La vérifier avec des sources et une personne compétente","التحقق منها بالمصادر وبواسطة مختص"],["La considérer comme une décision officielle","اعتبارها قراراً رسمياً"],["La diffuser sans contrôle","نشرها دون مراجعة"]],0,["L'IA assiste ; elle ne remplace pas la vérification ni la responsabilité.","يساعد الذكاء الاصطناعي لكنه لا يعوض التحقق والمسؤولية."]
+      ["Le guide local nécessite-t-il un fournisseur IA ?","هل يحتاج الدليل المحلي إلى مزود ذكاء اصطناعي؟",[["Non, il peut fonctionner sans IA","لا، يمكنه العمل دون ذكاء اصطناعي"],["Oui, obligatoirement","نعم، بالضرورة"],["Uniquement la nuit","فقط ليلاً"]],["Le guide local et l'assistant IA sont deux fonctions distinctes.","الدليل المحلي والمساعد الذكي وظيفتان منفصلتان."]],
+      ["Comment traiter une réponse IA sensible ?","كيف نتعامل مع إجابة ذكية حساسة؟",[["La vérifier avec des sources et une personne compétente","التحقق منها بالمصادر وبواسطة مختص"],["La considérer comme une décision officielle","اعتبارها قراراً رسمياً"],["La diffuser sans contrôle","نشرها دون مراجعة"]],["L'IA assiste ; elle ne remplace pas la vérification ni la responsabilité.","يساعد الذكاء الاصطناعي لكنه لا يعوض التحقق والمسؤولية."]
       ]
     ]
   },
@@ -128,8 +128,8 @@ const COURSES = [
       ["Sécuriser et sauvegarder","تأمين المستندات ونسخها","Limitez les accès, chiffrez les sauvegardes lorsque cela est prévu et testez régulièrement la restauration. Ne supprimez pas un ancien coffre avant inventaire et rapprochement.","حدد صلاحيات الوصول وشفر النسخ الاحتياطية عند توفر ذلك واختبر الاستعادة بانتظام. لا تحذف خزنة قديمة قبل جردها ومطابقتها."]
     ],
     quiz:[
-      ["Une pièce justificative doit être…","ينبغي أن يكون المستند المؤيد…",[["Identifiable et reliée à l'opération","محدداً ومرتبطاً بالعملية"],["Nommée au hasard","مسمى عشوائياً"],["Stockée sans contrôle","مخزناً دون مراجعة"]],0,["Un classement stable facilite la preuve et la recherche.","يسهل التصنيف الثابت الإثبات والبحث."]],
-      ["Avant de supprimer un ancien coffre, il faut…","قبل حذف خزنة قديمة ينبغي…",[["L'inventorier et rapprocher son contenu","جرد محتواها ومطابقته"],["Supprimer d'abord puis chercher","الحذف أولاً ثم البحث"],["Renommer les fichiers uniquement","إعادة تسمية الملفات فقط"]],0,["La récupération et la vérification précèdent toute suppression.","تسبق الاستعادة والمراجعة أي عملية حذف."]
+      ["Une pièce justificative doit être…","ينبغي أن يكون المستند المؤيد…",[["Identifiable et reliée à l'opération","محدداً ومرتبطاً بالعملية"],["Nommée au hasard","مسمى عشوائياً"],["Stockée sans contrôle","مخزناً دون مراجعة"]],["Un classement stable facilite la preuve et la recherche.","يسهل التصنيف الثابت الإثبات والبحث."]],
+      ["Avant de supprimer un ancien coffre, il faut…","قبل حذف خزنة قديمة ينبغي…",[["L'inventorier et rapprocher son contenu","جرد محتواها ومطابقته"],["Supprimer d'abord puis chercher","الحذف أولاً ثم البحث"],["Renommer les fichiers uniquement","إعادة تسمية الملفات فقط"]],["La récupération et la vérification précèdent toute suppression.","تسبق الاستعادة والمراجعة أي عملية حذف."]
       ]
     ]
   },
@@ -141,8 +141,8 @@ const COURSES = [
       ["Valider, payer et comptabiliser","اعتماد الرواتب ودفعها وتسجيلها محاسبياً","Après les contrôles et autorisations requis, validez la période, consultez les bulletins et suivez le paiement. Utilisez les exports et l'intégration comptable disponibles en vérifiant le journal, les comptes et la période. Un profil juridique marqué comme recherche requise ne constitue pas un barème certifié : n'appliquez aucun taux légal ou social sans source officielle à jour et validation compétente.","بعد المراجعات والتراخيص اللازمة، اعتمد الفترة وراجع كشوف الرواتب وتابع الدفع. استخدم عمليات التصدير والربط المحاسبي المتاحة مع التحقق من اليومية والحسابات والفترة. الملف القانوني الذي يحمل حالة «يتطلب البحث» ليس جدولاً معتمداً؛ فلا تطبق أي نسبة قانونية أو اجتماعية دون مصدر رسمي حديث ومراجعة مختصة."]
     ],
     quiz:[
-      ["Avant de calculer la paie, il faut notamment…","قبل حساب الرواتب ينبغي خصوصاً…",[["Vérifier les éléments fixes, variables et justificatifs","مراجعة العناصر الثابتة والمتغيرة والمستندات"],["Appliquer un taux supposé","تطبيق نسبة مفترضة"],["Ignorer les absences","تجاهل الغياب"]],0,["Le calcul dépend des données du salarié et des éléments de la période, qui doivent être contrôlés.","يعتمد الحساب على بيانات الموظف وعناصر الفترة، ويجب مراجعتها." ]],
-      ["Un profil légal marqué « recherche requise » signifie…","ماذا تعني حالة الملف القانوني «يتطلب البحث»؟",[["Que les taux sont certifiés","أن النسب معتمدة"],["Que les règles doivent être vérifiées auprès de sources officielles","أن القواعد يجب التحقق منها عبر مصادر رسمية"],["Que la paie peut être validée sans contrôle","أن الرواتب يمكن اعتمادها دون مراجعة"]],1,["Une donnée non vérifiée ne doit jamais être présentée comme une règle légale certifiée.","لا يجوز أبداً عرض معلومة غير متحقق منها على أنها قاعدة قانونية معتمدة."]]
+      ["Avant de calculer la paie, il faut notamment…","قبل حساب الرواتب ينبغي خصوصاً…",[["Vérifier les éléments fixes, variables et justificatifs","مراجعة العناصر الثابتة والمتغيرة والمستندات"],["Appliquer un taux supposé","تطبيق نسبة مفترضة"],["Ignorer les absences","تجاهل الغياب"]],["Le calcul dépend des données du salarié et des éléments de la période, qui doivent être contrôlés.","يعتمد الحساب على بيانات الموظف وعناصر الفترة، ويجب مراجعتها." ]],
+      ["Un profil légal marqué « recherche requise » signifie…","ماذا تعني حالة الملف القانوني «يتطلب البحث»؟",[["Que les taux sont certifiés","أن النسب معتمدة"],["Que les règles doivent être vérifiées auprès de sources officielles","أن القواعد يجب التحقق منها عبر مصادر رسمية"],["Que la paie peut être validée sans contrôle","أن الرواتب يمكن اعتمادها دون مراجعة"]],["Une donnée non vérifiée ne doit jamais être présentée comme une règle légale certifiée.","لا يجوز أبداً عرض معلومة غير متحقق منها على أنها قاعدة قانونية معتمدة."]]
     ]
   },
   {
@@ -153,8 +153,8 @@ const COURSES = [
       ["Dialoguer avec l'assistant en gardant le contrôle","التفاعل مع المساعد مع الحفاظ على الرقابة","Posez une question précise, indiquez la période et demandez les éléments qui justifient la réponse. Vérifiez les chiffres dans les états MIZANE et les pièces sources. L'assistant aide à comprendre ; il ne remplace pas le jugement professionnel et ne doit ni créer ni modifier des écritures, des paies ou des opérations. Les droits de configuration sont distincts des droits de consultation.","اطرح سؤالاً محدداً وحدد الفترة واطلب العناصر التي تسند الإجابة. تحقق من الأرقام في تقارير ميزان والمستندات الأصلية. يساعد المساعد على الفهم ولا يحل محل الحكم المهني، ولا ينبغي له إنشاء القيود أو الرواتب أو العمليات أو تعديلها. صلاحيات الإعداد منفصلة عن صلاحيات الاستعلام."]
     ],
     quiz:[
-      ["Que représente un graphique des mouvements de trésorerie sur une période ?","ماذا يمثل رسم حركات الخزينة خلال فترة؟",[["Des mouvements sur la période, pas automatiquement un solde à une date","حركات خلال الفترة، وليس بالضرورة رصيداً في تاريخ معين"],["Un solde bancaire certifié","رصيداً بنكياً معتمداً"],["Une prévision garantie","توقعاً مضموناً"]],0,["Un flux cumulé sur une période ne doit pas être présenté comme un solde de bilan ou bancaire.","لا يجوز عرض التدفق المتراكم خلال فترة على أنه رصيد ميزانية أو رصيد بنكي." ]],
-      ["Quelle est la bonne manière d'utiliser l'assistant financier ?","ما الطريقة الصحيحة لاستخدام المساعد المالي؟",[["Accepter toute réponse sans vérification","قبول كل إجابة دون تحقق"],["Lui demander de modifier les écritures","مطالبته بتعديل القيود"],["Poser une question précise puis vérifier les sources et les chiffres","طرح سؤال محدد ثم التحقق من المصادر والأرقام"]],2,["L'assistant explique et oriente ; les données et les décisions doivent être vérifiées par l'utilisateur habilité.","المساعد يشرح ويوجه، ويجب على المستخدم المخول التحقق من البيانات والقرارات."]]
+      ["Que représente un graphique des mouvements de trésorerie sur une période ?","ماذا يمثل رسم حركات الخزينة خلال فترة؟",[["Des mouvements sur la période, pas automatiquement un solde à une date","حركات خلال الفترة، وليس بالضرورة رصيداً في تاريخ معين"],["Un solde bancaire certifié","رصيداً بنكياً معتمداً"],["Une prévision garantie","توقعاً مضموناً"]],["Un flux cumulé sur une période ne doit pas être présenté comme un solde de bilan ou bancaire.","لا يجوز عرض التدفق المتراكم خلال فترة على أنه رصيد ميزانية أو رصيد بنكي." ]],
+      ["Quelle est la bonne manière d'utiliser l'assistant financier ?","ما الطريقة الصحيحة لاستخدام المساعد المالي؟",[["Accepter toute réponse sans vérification","قبول كل إجابة دون تحقق"],["Lui demander de modifier les écritures","مطالبته بتعديل القيود"],["Poser une question précise puis vérifier les sources et les chiffres","طرح سؤال محدد ثم التحقق من المصادر والأرقام"]],["L'assistant explique et oriente ; les données et les décisions doivent être vérifiées par l'utilisateur habilité.","المساعد يشرح ويوجه، ويجب على المستخدم المخول التحقق من البيانات والقرارات."]]
     ]
   },
 ];
@@ -174,7 +174,7 @@ export function searchAcademyCourses(query) {
   return COURSES.filter(course => {
     const searchable = [
       ...course.title, ...course.description, ...course.lessons.flat(),
-      ...course.quiz.flatMap(question => [question[0], question[1], ...question[2].flat(), ...question[4]]), JSON.stringify(ACADEMY_EN[course.id]), JSON.stringify(ACADEMY_DEEP_CONTENT[course.id]),JSON.stringify(ACADEMY_EXTRA_QUESTIONS[course.id]), JSON.stringify(ACADEMY_CASE_STUDIES[course.id]), JSON.stringify(ACADEMY_LESSON_PRACTICE[course.id])
+      ...course.quiz.flatMap(question => [question[0], question[1], ...question[2].flat(), ...question[3]]), JSON.stringify(ACADEMY_EN[course.id]), JSON.stringify(ACADEMY_DEEP_CONTENT[course.id]),JSON.stringify(ACADEMY_EXTRA_QUESTIONS[course.id]), JSON.stringify(ACADEMY_CASE_STUDIES[course.id]), JSON.stringify(ACADEMY_LESSON_PRACTICE[course.id])
     ].join(" ");
     return matchesBoussoleQuery(searchable, value);
   });
@@ -312,9 +312,9 @@ export function initAcademy() {
   };
   const labels = () => LABELS[locale()];
   const quizQuestions = (course) => {
-    const base=course.quiz.map((item,index)=>({question:locale()==="en"?ACADEMY_EN[course.id].quiz[index].question:text([item[0],item[1]]),options:locale()==="en"?ACADEMY_EN[course.id].quiz[index].options:item[2].map(text),correct:item[3],explanation:locale()==="en"?ACADEMY_EN[course.id].quiz[index].explanation:text(item[4]),level:index===0?"beginner":"intermediate",sourceIndex:index}));
+    const base=course.quiz.map((item,index)=>({question:locale()==="en"?ACADEMY_EN[course.id].quiz[index].question:text([item[0],item[1]]),options:locale()==="en"?ACADEMY_EN[course.id].quiz[index].options:item[2].map(text),explanation:locale()==="en"?ACADEMY_EN[course.id].quiz[index].explanation:text(item[3]),level:index===0?"beginner":"intermediate",sourceIndex:index}));
     const extra=ACADEMY_EXTRA_QUESTIONS[course.id];
-    if(extra){const lang=locale(),suffix=lang==="fr"?"Fr":lang==="ar"?"Ar":"En";base.push({question:extra[lang],options:extra["options"+suffix],correct:extra.correct,explanation:extra[lang==="fr"?"frWhy":lang==="ar"?"arWhy":"enWhy"],level:"advanced",sourceIndex:base.length});}
+    if(extra){const lang=locale(),suffix=lang==="fr"?"Fr":lang==="ar"?"Ar":"En";base.push({question:extra[lang],options:extra["options"+suffix],explanation:extra[lang==="fr"?"frWhy":lang==="ar"?"arWhy":"enWhy"],level:"advanced",sourceIndex:base.length});}
     const previous=entry(course).attempts||[];
     const last=previous[previous.length-1];
     if(last?.missed?.length){const missed=new Set(last.missed);base.sort((a,b)=>Number(missed.has(b.sourceIndex))-Number(missed.has(a.sourceIndex))||a.sourceIndex-b.sourceIndex);}
@@ -467,20 +467,15 @@ export function initAcademy() {
     const submitted=questions.map((question,index)=>({question_index:question.sourceIndex,selected_option:Number(form.get("q"+index))}));
     let score=0,passed=false,missed=[];
     const answers=[];
-    if(activeAttemptId){
-      const submitButton=event.target.querySelector('button[type="submit"]');if(submitButton)submitButton.disabled=true;
-      try{
-        const client=await getAcademyCertificateClient();
-        const {data,error}=await client.functions.invoke("academy-assessment",{body:{action:"submit",course_id:activeCourse.id,attempt_id:activeAttemptId,answers:submitted}});
-        if(error||!Number.isInteger(data?.score))throw new Error(data?.error||error?.message||"La correction côté serveur a échoué.");
-        score=data.score;passed=Boolean(data.passed);missed=Array.isArray(data.missed_indexes)?data.missed_indexes:[];
-      }catch(error){if(submitButton)submitButton.disabled=false;window.alert(error?.message||"Impossible de corriger l’évaluation.");return;}
-      activeAttemptId=null;
-    }else{
-      for(let i=0;i<questions.length;i++)if(submitted[i].selected_option===questions[i].correct)score++;
-      missed=questions.filter((question,index)=>submitted[index].selected_option!==question.correct).map(question=>question.sourceIndex);
-      passed=entry(activeCourse).completedLessons.length===activeCourse.lessons.length&&score>=Math.floor(questions.length*.7);
-    }
+    if(!activeAttemptId){window.alert(locale()==="ar"?"يلزم تسجيل الدخول والاتصال بالإنترنت لتصحيح التقييم.":locale()==="en"?"Sign in and connect to the internet to submit this assessment.":"Connectez-vous et rétablissez la connexion pour corriger cette évaluation.");return;}
+    const submitButton=event.target.querySelector('button[type="submit"]');if(submitButton)submitButton.disabled=true;
+    try{
+      const client=await getAcademyCertificateClient();
+      const {data,error}=await client.functions.invoke("academy-assessment",{body:{action:"submit",course_id:activeCourse.id,attempt_id:activeAttemptId,answers:submitted}});
+      if(error||!Number.isInteger(data?.score))throw new Error(data?.error||error?.message||"La correction côté serveur a échoué.");
+      score=data.score;passed=Boolean(data.passed);missed=Array.isArray(data.missed_indexes)?data.missed_indexes:[];
+    }catch(error){if(submitButton)submitButton.disabled=false;window.alert(error?.message||"Impossible de corriger l’évaluation.");return;}
+    activeAttemptId=null;
     for(const question of questions){
       const correct=!missed.includes(question.sourceIndex);
       answers.push({correct,index:question.sourceIndex,explanation:question.explanation,levelLabel:locale()==="ar"?(question.level==="beginner"?"مبتدئ":question.level==="intermediate"?"متوسط":"متقدم"):locale()==="en"?(question.level==="beginner"?"Beginner":question.level==="intermediate"?"Intermediate":"Advanced"):(question.level==="beginner"?"Débutant":question.level==="intermediate"?"Intermédiaire":"Avancé"),sourceIndex:question.sourceIndex});

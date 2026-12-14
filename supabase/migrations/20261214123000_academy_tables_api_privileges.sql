@@ -1,0 +1,11 @@
+alter table private.academy_certificates set schema public;
+alter table private.academy_lesson_completions set schema public;
+alter table private.academy_assessment_attempts set schema public;
+alter table public.academy_certificates enable row level security;
+alter table public.academy_lesson_completions enable row level security;
+alter table public.academy_assessment_attempts enable row level security;
+revoke all on public.academy_certificates, public.academy_lesson_completions, public.academy_assessment_attempts from public, anon, authenticated;
+grant all on public.academy_certificates, public.academy_lesson_completions, public.academy_assessment_attempts to service_role;
+comment on table public.academy_certificates is 'Registre privé des attestations MIZANE ; accès API réservé au serveur service_role.';
+comment on table public.academy_lesson_completions is 'Progression pédagogique vérifiée côté serveur ; accès API réservé au serveur service_role.';
+comment on table public.academy_assessment_attempts is 'Tentatives d’évaluation corrigées côté serveur ; accès API réservé au serveur service_role.';

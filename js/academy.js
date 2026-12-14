@@ -192,7 +192,7 @@ export function normalizeAcademyProgress(value) {
     const completedLessons = Array.isArray(entry.completedLessons) ? [...new Set(entry.completedLessons.filter(id => course.lessons.some((lesson,index)=>String(index)===id)).map(String))] : [];
     const quizScore = Number.isInteger(entry.quizScore) && entry.quizScore >= 0 && entry.quizScore <= course.quiz.length + (ACADEMY_EXTRA_QUESTIONS[course.id] ? 1 : 0) ? entry.quizScore : null;
     const attempts=Array.isArray(entry.attempts)?entry.attempts.filter(attempt=>attempt&&Number.isInteger(attempt.score)&&attempt.score>=0&&attempt.score<=course.quiz.length+(ACADEMY_EXTRA_QUESTIONS[course.id]?1:0)&&typeof attempt.at==="string").slice(-20).map(attempt=>({score:attempt.score,passed:Boolean(attempt.passed),at:attempt.at,missed:Array.isArray(attempt.missed)?attempt.missed.filter(index=>Number.isInteger(index)&&index>=0&&index<course.quiz.length+1):[]})):[];
-    courses[course.id] = {completedLessons,quizScore,completedAt:typeof entry.completedAt==="string"?entry.completedAt:null,attempts,certificateId:typeof entry.certificateId==="string"&&/^MIZ-[A-F0-9]{12}$/.test(entry.certificateId)?entry.certificateId:null};
+    courses[course.id] = {completedLessons,quizScore,completedAt:typeof entry.completedAt==="string"?entry.completedAt:null,attempts,certificateId:typeof entry.certificateId==="string"&&/^MIZ-[A-F0-9]{32}$/.test(entry.certificateId)?entry.certificateId:null};
   }
   return {version:1,courses};
 }
@@ -213,6 +213,12 @@ function writeProgress(key, progress) {
   try { localStorage.setItem(key,JSON.stringify(progress)); return true; }
   catch { return false; }
 }
+let academyCertificateClientPromise;
+async function getAcademyCertificateClient(){
+ if(!academyCertificateClientPromise)academyCertificateClientPromise=Promise.all([import("https://esm.sh/@supabase/supabase-js@2"),import("./supabase-config.js")]).then(([sdk,config])=>sdk.createClient(config.SUPABASE_URL,config.SUPABASE_ANON_KEY));
+ return academyCertificateClientPromise;
+}
+
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 }
@@ -391,6 +397,8 @@ export function initAcademy() {
       return;
     }
     if(button.dataset.academyCertificate){
+      const originalLabel=button.textContent;button.disabled=true;
+      try {
       const course=COURSES.find(item=>item.id===button.dataset.academyCertificate);
       const record=course&&entry(course);
       if(!course||!isAcademyCourseCompleted(course,record))return;
@@ -398,13 +406,25 @@ export function initAcademy() {
       const heading=lang==="ar"?"شهادة إتمام المسار":lang==="en"?"Certificate of completion":"Attestation de réussite";
       const statement=lang==="ar"?"تشهد أكاديمية ميزان بأن المتعلم قد أتم هذا المسار بنجاح.":lang==="en"?"This certifies that the learner has successfully completed this learning path.":"L’Académie MIZANE atteste que l’apprenant a terminé ce parcours avec succès.";
       const learner=String(safeGet("mizane_profile_name_v1")||safeGet("mizane_user_name_v1")||"");
-      const date=new Date(record.completedAt||Date.now()).toLocaleDateString(lang==="ar"?"ar":lang==="en"?"en":"fr");
-      const certificateId=record.certificateId||"MIZ-IDENTIFIANT-INDISPONIBLE";
-      const verificationNote=lang==="ar"?"رمز محلي محفوظ على هذا الجهاز؛ لا يمثل تحققاً عاماً عبر الإنترنت.":lang==="en"?"Local code stored on this device; it is not a public online verification.":"Code local enregistré sur cet appareil ; il ne constitue pas une vérification publique en ligne.";
+      if(!record.certificateId){
+        const client=await getAcademyCertificateClient();
+        const {data:sessionData,error:sessionError}=await client.auth.getSession();
+        if(sessionError||!sessionData.session)throw new Error("Connectez-vous pour émettre une attestation vérifiable.");
+        const {data,error}=await client.functions.invoke("academy-certificate",{body:{action:"issue",course_id:course.id,score:record.quizScore,total:quizQuestions(course).length,completed_lessons:record.completedLessons}});
+        if(error||!data?.code)throw new Error(data?.error||error?.message||"L’émission de l’attestation a échoué.");
+        record.certificateId=data.code;record.certificateIssuedAt=data.issued_at||new Date().toISOString();progress.courses[course.id]=record;save();
+      }
+      const date=new Date(record.certificateIssuedAt||record.completedAt||Date.now()).toLocaleDateString(lang==="ar"?"ar":lang==="en"?"en":"fr");
+      const certificateId=record.certificateId;
+      const verificationUrl="https://mounzirgampene-dot.github.io/Mizane/academy-verification.html?code="+encodeURIComponent(certificateId);
+      const verificationNote=lang==="ar"?"يمكن التحقق من صحة هذه الشهادة عبر صفحة التحقق الرسمية.":lang==="en"?"Verify this certificate using the official verification page.":"Vérifiez cette attestation sur la page officielle de vérification.";
       const win=window.open("","_blank");
       if(!win)return;
-      win.document.write('<!doctype html><html lang="'+lang+'"><meta charset="utf-8"><title>'+escapeHtml(heading)+'</title><style>body{font-family:Arial,sans-serif;margin:0;padding:48px;color:#172b35;text-align:center}.sheet{border:8px double #287c78;padding:56px 32px;min-height:480px;display:flex;flex-direction:column;justify-content:center}h1{font-size:30px;color:#236b68}h2{font-size:25px;margin:28px}p{font-size:17px;line-height:1.7}.name{font-size:24px;font-weight:bold;border-bottom:1px solid #777;display:inline-block;padding:12px 36px}@media print{button{display:none}}</style><main class="sheet"><h1>MIZANE — '+escapeHtml(heading)+'</h1><p>'+escapeHtml(statement)+'</p><div class="name">'+escapeHtml(learner||"________________")+'</div><h2>'+escapeHtml(title)+'</h2><p>'+escapeHtml(lang==="ar"?"النتيجة":lang==="en"?"Score":"Résultat")+': '+record.quizScore+'/'+quizQuestions(course).length+'</p><p>'+escapeHtml(date)+'</p><p><strong>'+escapeHtml(lang==="ar"?"رمز الشهادة":lang==="en"?"Certificate ID":"Identifiant de l’attestation")+': '+escapeHtml(certificateId)+'</strong></p><p style="font-size:12px;color:#6b7280">'+escapeHtml(verificationNote)+'</p><p>MIZANE Academy</p><button onclick="window.print()">Print</button></main></html>');
+      win.document.write('<!doctype html><html lang="'+lang+'"><meta charset="utf-8"><title>'+escapeHtml(heading)+'</title><style>body{font-family:Arial,sans-serif;margin:0;padding:48px;color:#172b35;text-align:center}.sheet{border:8px double #287c78;padding:56px 32px;min-height:480px;display:flex;flex-direction:column;justify-content:center}h1{font-size:30px;color:#236b68}h2{font-size:25px;margin:28px}p{font-size:17px;line-height:1.7}.name{font-size:24px;font-weight:bold;border-bottom:1px solid #777;display:inline-block;padding:12px 36px}@media print{button{display:none}}</style><main class="sheet"><h1>MIZANE — '+escapeHtml(heading)+'</h1><p>'+escapeHtml(statement)+'</p><div class="name">'+escapeHtml(learner||"________________")+'</div><h2>'+escapeHtml(title)+'</h2><p>'+escapeHtml(lang==="ar"?"النتيجة":lang==="en"?"Score":"Résultat")+': '+record.quizScore+'/'+quizQuestions(course).length+'</p><p>'+escapeHtml(date)+'</p><p><strong>'+escapeHtml(lang==="ar"?"رمز الشهادة":lang==="en"?"Certificate ID":"Identifiant de l’attestation")+': '+escapeHtml(certificateId)+'</strong></p><p style="font-size:12px;color:#6b7280">'+escapeHtml(verificationNote)+'</p><p><a href="'+escapeHtml(verificationUrl)+'">Vérifier en ligne</a></p><p>MIZANE Academy</p><button onclick="window.print()">Print</button></main></html>');
       win.document.close();return;
+      }catch(error){window.alert(error?.message||"Impossible de préparer l’attestation.");}
+      finally{button.disabled=false;button.textContent=originalLabel;}
+      return;
     }
     if(button.dataset.academyView){view=button.dataset.academyView;lastResult=null;render();return;}
     if(button.dataset.academyCourse){activeCourse=COURSES.find(course=>course.id===button.dataset.academyCourse)||null;view="course";lastResult=null;render();return;}
@@ -429,7 +449,7 @@ export function initAcademy() {
     const missed=answers.filter(answer=>!answer.correct).map(answer=>answer.sourceIndex);
     item.attempts=[...(item.attempts||[]),{score,passed,at:new Date().toISOString(),missed}].slice(-20);
     item.completedAt=passed?(item.completedAt||new Date().toISOString()):null;
-    if(passed&&!item.certificateId){const bytes=new Uint8Array(6);if(globalThis.crypto?.getRandomValues)globalThis.crypto.getRandomValues(bytes);else for(let i=0;i<bytes.length;i++)bytes[i]=Math.floor(Math.random()*256);item.certificateId="MIZ-"+Array.from(bytes,value=>value.toString(16).padStart(2,"0")).join("").toUpperCase();}
+    
     progress.courses[activeCourse.id]=item;save();
     lastResult={score,passed,answers};render();
   });

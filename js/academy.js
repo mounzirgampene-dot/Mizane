@@ -4,6 +4,7 @@ import { ACADEMY_EN } from "./academy-en.js";
 import { ACADEMY_DEEP_CONTENT } from "./academy-deep-content.js";
 import { ACADEMY_EXTRA_QUESTIONS } from "./academy-assessments.js";
 import { ACADEMY_CASE_STUDIES } from "./academy-case-studies.js";
+import { ACADEMY_LESSON_PRACTICE } from "./academy-lesson-practice.js";
 const COURSES = [
   {
     id:"start", title:["Initiation à MIZANE","التعريف بميزان"], description:["Comprendre l'environnement, la navigation et les principes de travail.","فهم بيئة العمل والتنقل ومبادئ الاستخدام."],
@@ -173,7 +174,7 @@ export function searchAcademyCourses(query) {
   return COURSES.filter(course => {
     const searchable = [
       ...course.title, ...course.description, ...course.lessons.flat(),
-      ...course.quiz.flatMap(question => [question[0], question[1], ...question[2].flat(), ...question[4]]), JSON.stringify(ACADEMY_EN[course.id]), JSON.stringify(ACADEMY_DEEP_CONTENT[course.id]),JSON.stringify(ACADEMY_EXTRA_QUESTIONS[course.id]), JSON.stringify(ACADEMY_CASE_STUDIES[course.id])
+      ...course.quiz.flatMap(question => [question[0], question[1], ...question[2].flat(), ...question[4]]), JSON.stringify(ACADEMY_EN[course.id]), JSON.stringify(ACADEMY_DEEP_CONTENT[course.id]),JSON.stringify(ACADEMY_EXTRA_QUESTIONS[course.id]), JSON.stringify(ACADEMY_CASE_STUDIES[course.id]), JSON.stringify(ACADEMY_LESSON_PRACTICE[course.id])
     ].join(" ");
     return matchesBoussoleQuery(searchable, value);
   });
@@ -341,7 +342,7 @@ export function initAcademy() {
       const course=activeCourse,item=entry(course);
       body.innerHTML=tabs+'<div class="academy-actions"><button type="button" class="secondary small" data-academy-view="catalog">'+escapeHtml(l.back)+'</button><button type="button" data-academy-quiz>'+escapeHtml(l.quiz)+'</button></div><h2>'+escapeHtml(courseText(course,"title"))+'</h2><div class="academy-meta">'+item.completedLessons.length+'/'+course.lessons.length+' '+escapeHtml(l.lessons)+'</div>'+course.lessons.map((lesson,index)=>{
         const done=item.completedLessons.includes(String(index));
-        return '<article class="academy-lesson"><h3>'+(index+1)+'. '+escapeHtml(courseText(course,"lessonTitle",index))+'</h3>'+renderLessonContent(course,index)+'<button type="button" class="'+(done?'secondary small':'')+'" data-academy-lesson="'+index+'">'+escapeHtml(done?l.completed:l.done)+'</button></article>';
+        const practice=ACADEMY_LESSON_PRACTICE[course.id]?.[index];const lang=locale();const answer=practice?practice[lang==="ar"?4:lang==="en"?5:3]:"";const prompt=practice?practice[lang==="ar"?1:lang==="en"?2:0]:"";return '<article class="academy-lesson"><h3>'+(index+1)+'. '+escapeHtml(courseText(course,"lessonTitle",index))+'</h3>'+renderLessonContent(course,index)+(practice?'<section class="academy-practice"><h4>'+escapeHtml(lang==="ar"?"تمرين تطبيقي":lang==="en"?"Practice exercise":"Exercice d’application")+'</h4><p>'+escapeHtml(prompt)+'</p><button type="button" class="secondary small" data-academy-practice="'+index+'">'+escapeHtml(lang==="ar"?"عرض التصحيح":lang==="en"?"Show guidance":"Voir la correction")+'</button><p hidden data-academy-practice-answer="'+index+'">'+escapeHtml(answer)+'</p></section>':"")+'<button type="button" class="'+(done?'secondary small':'')+'" data-academy-lesson="'+index+'">'+escapeHtml(done?l.completed:l.done)+'</button></article>';
       }).join("");
       return;
     }
@@ -377,6 +378,12 @@ export function initAcademy() {
     if(event.target===dialog)dialog.close();
     const button=event.target.closest("button");
     if(!button)return;
+    if(button.dataset.academyPractice!==undefined){
+      const index=button.dataset.academyPractice;
+      const answer=dialog.querySelector('[data-academy-practice-answer="'+index+'"]');
+      if(answer){answer.hidden=!answer.hidden;button.textContent=answer.hidden?(locale()==="ar"?"عرض التصحيح":locale()==="en"?"Show guidance":"Voir la correction"):(locale()==="ar"?"إخفاء التصحيح":locale()==="en"?"Hide guidance":"Masquer la correction");}
+      return;
+    }
     if(button.dataset.academyCertificate){
       const course=COURSES.find(item=>item.id===button.dataset.academyCertificate);
       const record=course&&entry(course);

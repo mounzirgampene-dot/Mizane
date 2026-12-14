@@ -2,7 +2,7 @@
 
 **Date :** 12 décembre 2026  
 **Statut :** curriculum et approfondissements trilingues intégrés dans la branche de travail ; validation CI et aperçu de test en cours.  
-**Volume :** 12 parcours · 4 domaines pédagogiques transversaux · 36 leçons · 36 questions corrigées (12 mises en situation supplémentaires).  
+**Volume :** 12 parcours · 4 domaines pédagogiques transversaux · 36 leçons · 36 questions corrigées (12 mises en situation supplémentaires) · 12 études de cas intégratrices.  
 **Langues :** français, arabe et anglais.
 
 ## 1. Finalité et principes

@@ -386,7 +386,7 @@ export function initAcademy() {
   });
   toggle.addEventListener("click",open);
   dialog.querySelector("[data-academy-close]").addEventListener("click",()=>dialog.close());
-  dialog.addEventListener("click",event=>{
+  dialog.addEventListener("click",async event=>{
     if(event.target===dialog)dialog.close();
     const button=event.target.closest("button");
     if(!button)return;

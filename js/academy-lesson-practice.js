@@ -19,7 +19,7 @@ export const ACADEMY_LESSON_PRACTICE = {
     ],
     [
       "Établissez une séquence de travail fiable pour traiter une facture.",
-      "ضع تسلسلاً موثوقاً لمعالجة فاتورة.",
+      "ضع تسلسلاً عملياً وموثوقاً لمعالجة فاتورة تجارية.",
       "Set out a reliable sequence for processing an invoice.",
       "Préparer et vérifier la pièce, saisir les données, contrôler, valider puis consulter le résultat.",
       "إعداد المستند والتحقق منه، ثم إدخال البيانات ومراجعتها واعتمادها وفحص النتيجة.",

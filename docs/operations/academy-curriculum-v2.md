@@ -248,3 +248,8 @@ Une mise à jour de l'Académie n'est acceptée que si :
 ## Exercices d'application par leçon
 
 Chaque leçon propose désormais un exercice contextualisé et une correction-guidance révélable à la demande. Les 36 exercices couvrent les 12 parcours et sont disponibles en français, arabe et anglais. Ils sont utilisables hors connexion et vérifiés par les tests de contenu.
+
+
+## Historique et indicateurs de progression
+
+Le suivi individuel conserve jusqu'à 20 tentatives d'évaluation par parcours, avec score, date et statut de réussite. Les données antérieures restent compatibles : les anciennes progressions sans historique sont chargées avec un historique vide. Le tableau de progression présente le nombre total de tentatives et la moyenne des scores enregistrés, en plus des leçons terminées et parcours validés.

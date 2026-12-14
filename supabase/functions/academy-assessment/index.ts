@@ -24,7 +24,7 @@ Deno.serve(async (req:Request) => {
   if(req.method!=="POST")return json(405,{error:"Méthode non autorisée."});
   const url=Deno.env.get("SUPABASE_URL"),serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if(!url||!serviceKey)return json(500,{error:"Configuration serveur incomplète."});
-  const auth=req.headers.get("Authorization")??"",jwt=auth.replace(/^Bearer\\s+/i,"");
+  const auth=req.headers.get("Authorization")??"",jwt=auth.replace(/^Bearer\s+/i,"");
   if(!jwt||jwt===auth)return json(401,{error:"Connexion requise."});
   const admin=createClient(url,serviceKey,{auth:{autoRefreshToken:false,persistSession:false}});
   const {data:authData,error:authError}=await admin.auth.getUser(jwt);

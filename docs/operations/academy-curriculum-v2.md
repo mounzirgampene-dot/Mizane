@@ -260,3 +260,10 @@ Le suivi individuel conserve jusqu'à 20 tentatives d'évaluation par parcours, 
 Les trois questions sont désormais identifiées par niveau progressif : débutant, intermédiaire et avancé. Lors d'une nouvelle tentative, les questions manquées à la tentative précédente sont présentées en priorité, sans modifier leur correction ni le seuil de réussite. L'historique conserve le score, la date, le statut et les identifiants des questions à retravailler.
 
 Une attestation obtenue reçoit un identifiant unique de type `MIZ-XXXXXXXXXXXX`, conservé avec la progression et imprimé sur le document. **Limite actuelle :** la progression et cet identifiant restent stockés localement dans le navigateur. Le code ne constitue donc pas une vérification publique en ligne ni une signature anti-fraude. Un registre serveur et un point de vérification public sont nécessaires pour garantir cette propriété ; ils ne sont pas activés dans cette livraison.
+
+
+## 5. Registre serveur des attestations
+
+L'environnement Supabase DEV dispose d'un registre privé `private.academy_certificates`. Une Edge Function dédiée émet des identifiants aléatoires et ne conserve en base que leur empreinte SHA-256 ; la vérification publique ne révèle ni nom ni identifiant du titulaire. L'émission exige une session authentifiée et contrôle le parcours, les trois leçons, le score et le seuil minimal. Le code en clair est conservé dans la progression locale pour permettre la réimpression ; la base ne permet pas de le récupérer après perte de cet appareil.
+
+La page `academy-verification.html` permet de vérifier un code depuis un navigateur public. Le registre est activé uniquement sur DEV à ce stade. La validation pédagogique reste fondée sur les données de réussite transmises par le client : une évolution ultérieure devra déplacer également la validation des tentatives côté serveur pour empêcher toute falsification par modification du navigateur.

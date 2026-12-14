@@ -108,3 +108,6 @@ const assessmentSource = (await import('node:fs')).readFileSync(new URL('../supa
 assert.ok(assessmentSource.includes('answerKey'));
 assert.ok(assessmentSource.includes('status:"submitted"'));
 assert.ok(assessmentSource.includes('score>=2'));
+
+assert.ok(academySource.includes('action:"reset_all"'));
+assert.ok(assessmentSource.includes('body.action==="reset_all"'));

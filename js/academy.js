@@ -269,6 +269,7 @@ export function initAcademy() {
   const localNote = dialog.querySelector(".academy-local");
   let view = "catalog";
   let activeCourse = null;
+  let activeAttemptId = null;
   let lastResult = null;
   let catalogQuery = "";
   let progress = createEmptyAcademyProgress();
@@ -410,7 +411,7 @@ export function initAcademy() {
         const client=await getAcademyCertificateClient();
         const {data:sessionData,error:sessionError}=await client.auth.getSession();
         if(sessionError||!sessionData.session)throw new Error("Connectez-vous pour émettre une attestation vérifiable.");
-        const {data,error}=await client.functions.invoke("academy-certificate",{body:{action:"issue",course_id:course.id,score:record.quizScore,total:quizQuestions(course).length,completed_lessons:record.completedLessons}});
+        const {data,error}=await client.functions.invoke("academy-certificate",{body:{action:"issue",course_id:course.id}});
         if(error||!data?.code)throw new Error(data?.error||error?.message||"L’émission de l’attestation a échoué.");
         record.certificateId=data.code;record.certificateIssuedAt=data.issued_at||new Date().toISOString();progress.courses[course.id]=record;save();
       }
@@ -429,27 +430,64 @@ export function initAcademy() {
     if(button.dataset.academyView){view=button.dataset.academyView;lastResult=null;render();return;}
     if(button.dataset.academyCourse){activeCourse=COURSES.find(course=>course.id===button.dataset.academyCourse)||null;view="course";lastResult=null;render();return;}
     if(button.dataset.academyLesson!==undefined&&activeCourse){
-      const item=entry(activeCourse),id=String(button.dataset.academyLesson);
-      if(!item.completedLessons.includes(id))item.completedLessons.push(id);
-      progress.courses[activeCourse.id]=item;save();render();return;
+      const item=entry(activeCourse),id=String(button.dataset.academyLesson),lessonIndex=Number(id);
+      try{
+        const client=await getAcademyCertificateClient();
+        const {data:sessionData,error:sessionError}=await client.auth.getSession();
+        if(!sessionError&&sessionData.session){
+          const {data,error}=await client.functions.invoke("academy-assessment",{body:{action:"complete_lesson",course_id:activeCourse.id,lesson_index:lessonIndex}});
+          if(error||!data?.completed)throw new Error(data?.error||error?.message||"Impossible d’enregistrer cette leçon côté serveur.");
+        }
+        if(!item.completedLessons.includes(id))item.completedLessons.push(id);
+        progress.courses[activeCourse.id]=item;save();render();
+      }catch(error){window.alert(error?.message||"Impossible d’enregistrer la leçon.");}
+      return;
     }
-    if(button.hasAttribute("data-academy-quiz")&&activeCourse){view="quiz";lastResult=null;render();return;}
+    if(button.hasAttribute("data-academy-quiz")&&activeCourse){
+      activeAttemptId=null;
+      try{
+        const client=await getAcademyCertificateClient();
+        const {data:sessionData,error:sessionError}=await client.auth.getSession();
+        if(!sessionError&&sessionData.session){
+          const {data,error}=await client.functions.invoke("academy-assessment",{body:{action:"start",course_id:activeCourse.id}});
+          if(error||!data?.attempt_id)throw new Error(data?.error||error?.message||"Impossible de démarrer l’évaluation côté serveur.");
+          activeAttemptId=data.attempt_id;
+        }
+      }catch(error){window.alert(error?.message||"Impossible de démarrer l’évaluation.");return;}
+      view="quiz";lastResult=null;render();return;
+    }
     if(button.hasAttribute("data-academy-reset")){
       if(window.confirm(labels().confirm)){progress=createEmptyAcademyProgress();save();view="progress";render();}
     }
   });
-  dialog.addEventListener("submit",event=>{
+  dialog.addEventListener("submit",async event=>{
     if(event.target.id!=="academy-quiz-form"||!activeCourse)return;
     event.preventDefault();
     const form=new FormData(event.target),questions=quizQuestions(activeCourse);
-    let score=0;
-    const answers=questions.map((question,index)=>{const correct=Number(form.get("q"+index))===question.correct;if(correct)score++;return {correct,index,explanation:question.explanation,levelLabel:locale()==="ar"?(question.level==="beginner"?"مبتدئ":question.level==="intermediate"?"متوسط":"متقدم"):locale()==="en"?(question.level==="beginner"?"Beginner":question.level==="intermediate"?"Intermediate":"Advanced"):(question.level==="beginner"?"Débutant":question.level==="intermediate"?"Intermédiaire":"Avancé"),sourceIndex:question.sourceIndex};});
+    const submitted=questions.map((question,index)=>({question_index:question.sourceIndex,selected_option:Number(form.get("q"+index))}));
+    let score=0,passed=false,missed=[];
+    const answers=[];
+    if(activeAttemptId){
+      const submitButton=event.target.querySelector('button[type="submit"]');if(submitButton)submitButton.disabled=true;
+      try{
+        const client=await getAcademyCertificateClient();
+        const {data,error}=await client.functions.invoke("academy-assessment",{body:{action:"submit",course_id:activeCourse.id,attempt_id:activeAttemptId,answers:submitted}});
+        if(error||!Number.isInteger(data?.score))throw new Error(data?.error||error?.message||"La correction côté serveur a échoué.");
+        score=data.score;passed=Boolean(data.passed);missed=Array.isArray(data.missed_indexes)?data.missed_indexes:[];
+      }catch(error){if(submitButton)submitButton.disabled=false;window.alert(error?.message||"Impossible de corriger l’évaluation.");return;}
+      activeAttemptId=null;
+    }else{
+      for(let i=0;i<questions.length;i++)if(submitted[i].selected_option===questions[i].correct)score++;
+      missed=questions.filter((question,index)=>submitted[index].selected_option!==question.correct).map(question=>question.sourceIndex);
+      passed=entry(activeCourse).completedLessons.length===activeCourse.lessons.length&&score>=Math.floor(questions.length*.7);
+    }
+    for(const question of questions){
+      const correct=!missed.includes(question.sourceIndex);
+      answers.push({correct,index:question.sourceIndex,explanation:question.explanation,levelLabel:locale()==="ar"?(question.level==="beginner"?"مبتدئ":question.level==="intermediate"?"متوسط":"متقدم"):locale()==="en"?(question.level==="beginner"?"Beginner":question.level==="intermediate"?"Intermediate":"Advanced"):(question.level==="beginner"?"Débutant":question.level==="intermediate"?"Intermédiaire":"Avancé"),sourceIndex:question.sourceIndex});
+    }
     const item=entry(activeCourse);item.quizScore=score;
-    const passed=item.completedLessons.length===activeCourse.lessons.length&&score>=Math.floor(questions.length*.7);
-    const missed=answers.filter(answer=>!answer.correct).map(answer=>answer.sourceIndex);
     item.attempts=[...(item.attempts||[]),{score,passed,at:new Date().toISOString(),missed}].slice(-20);
     item.completedAt=passed?(item.completedAt||new Date().toISOString()):null;
-    
     progress.courses[activeCourse.id]=item;save();
     lastResult={score,passed,answers};render();
   });

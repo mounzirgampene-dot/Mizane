@@ -12,6 +12,7 @@ import { ACADEMY_EN } from "../js/academy-en.js";
 import { ACADEMY_DEEP_CONTENT } from "../js/academy-deep-content.js";
 import { ACADEMY_EXTRA_QUESTIONS } from "../js/academy-assessments.js";
 import { ACADEMY_CASE_STUDIES } from "../js/academy-case-studies.js";
+import { ACADEMY_LESSON_PRACTICE } from "../js/academy-lesson-practice.js";
 
 assert.equal(ACADEMY_COURSE_COUNT,12);
 assert.equal(ACADEMY_COURSES.length,12);
@@ -35,6 +36,8 @@ for(const course of ACADEMY_COURSES){
   assert.ok(ACADEMY_EN[course.id], "traduction anglaise présente");
   assert.ok(ACADEMY_DEEP_CONTENT[course.id], "approfondissement présent");
   assert.ok(ACADEMY_CASE_STUDIES[course.id], "étude de cas présente");
+  assert.equal(ACADEMY_LESSON_PRACTICE[course.id].length,3,"un exercice par leçon");
+  for(const exercise of ACADEMY_LESSON_PRACTICE[course.id]) assert.ok(exercise.every(value=>typeof value==="string"&&value.length>35),"énoncé et correction trilingues");
   for (const lang of ["fr","ar","en"]) assert.ok(ACADEMY_CASE_STUDIES[course.id][lang].length>80, "étude de cas trilingue");
   const applied=ACADEMY_EXTRA_QUESTIONS[course.id];
   assert.ok(applied, "question d’application présente");
@@ -82,4 +85,5 @@ assert.notEqual(getAcademyScopeKey("user-a","company-a"),getAcademyScopeKey("use
 assert.notEqual(getAcademyScopeKey(null,null),getAcademyScopeKey("user-a",null));
 assert.equal(Object.keys(ACADEMY_EXTRA_QUESTIONS).length,12);
 assert.equal(Object.keys(ACADEMY_CASE_STUDIES).length,12);
+assert.equal(Object.keys(ACADEMY_LESSON_PRACTICE).length,12);
 console.log("Académie MIZANE : 12 parcours, 36 questions dont 12 mises en situation trilingues, progression et cloisonnement local vérifiés.");

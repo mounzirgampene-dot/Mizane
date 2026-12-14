@@ -96,3 +96,15 @@ assert.equal(Object.keys(ACADEMY_EXTRA_QUESTIONS).length,12);
 assert.equal(Object.keys(ACADEMY_CASE_STUDIES).length,12);
 assert.equal(Object.keys(ACADEMY_LESSON_PRACTICE).length,12);
 console.log("Académie MIZANE : 12 parcours, 36 questions dont 12 mises en situation trilingues, progression et cloisonnement local vérifiés.");
+
+// Server-side integrity: the browser starts and submits a server attempt; it never sends a score to certificate issuance.
+const academySource = (await import('node:fs')).readFileSync(new URL('../js/academy.js', import.meta.url), 'utf8');
+assert.ok(academySource.includes('functions.invoke("academy-assessment"'));
+assert.ok(academySource.includes('action:"submit"'));
+assert.ok(academySource.includes('action:"complete_lesson"'));
+assert.ok(academySource.includes('functions.invoke("academy-certificate",{body:{action:"issue",course_id:course.id}})'));
+assert.ok(!academySource.includes('action:"issue",course_id:course.id,score:record.quizScore'));
+const assessmentSource = (await import('node:fs')).readFileSync(new URL('../supabase/functions/academy-assessment/index.ts', import.meta.url), 'utf8');
+assert.ok(assessmentSource.includes('answerKey'));
+assert.ok(assessmentSource.includes('status:"submitted"'));
+assert.ok(assessmentSource.includes('score>=2'));

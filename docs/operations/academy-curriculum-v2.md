@@ -253,3 +253,10 @@ Chaque leçon propose désormais un exercice contextualisé et une correction-gu
 ## Historique et indicateurs de progression
 
 Le suivi individuel conserve jusqu'à 20 tentatives d'évaluation par parcours, avec score, date et statut de réussite. Les données antérieures restent compatibles : les anciennes progressions sans historique sont chargées avec un historique vide. Le tableau de progression présente le nombre total de tentatives et la moyenne des scores enregistrés, en plus des leçons terminées et parcours validés.
+
+
+## 4. Évaluations adaptatives et attestations locales
+
+Les trois questions sont désormais identifiées par niveau progressif : débutant, intermédiaire et avancé. Lors d'une nouvelle tentative, les questions manquées à la tentative précédente sont présentées en priorité, sans modifier leur correction ni le seuil de réussite. L'historique conserve le score, la date, le statut et les identifiants des questions à retravailler.
+
+Une attestation obtenue reçoit un identifiant unique de type `MIZ-XXXXXXXXXXXX`, conservé avec la progression et imprimé sur le document. **Limite actuelle :** la progression et cet identifiant restent stockés localement dans le navigateur. Le code ne constitue donc pas une vérification publique en ligne ni une signature anti-fraude. Un registre serveur et un point de vérification public sont nécessaires pour garantir cette propriété ; ils ne sont pas activés dans cette livraison.

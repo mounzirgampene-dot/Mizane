@@ -20,7 +20,6 @@ export const ACADEMY_EXTRA_QUESTIONS = {
       "Enter the invoice and correct it later",
       "Use a colleague’s account"
     ],
-    "correct": 0,
     "frWhy": "La société active détermine l’espace de travail et le cloisonnement des opérations. Il faut corriger le contexte avant toute saisie.",
     "arWhy": "تحدد المؤسسة النشطة مساحة العمل وعزل العمليات. يجب تصحيح السياق قبل أي إدخال.",
     "enWhy": "The active company determines the workspace and transaction isolation. The context must be corrected before any entry."
@@ -44,7 +43,6 @@ export const ACADEMY_EXTRA_QUESTIONS = {
       "Leave the account active just in case",
       "Share the password with the replacement"
     ],
-    "correct": 0,
     "frWhy": "Le départ doit déclencher une revue des accès selon le principe du moindre privilège, sans partage d’identifiants.",
     "arWhy": "ينبغي أن يؤدي المغادرة إلى مراجعة الصلاحيات وفق مبدأ الحد الأدنى، دون مشاركة بيانات الدخول.",
     "enWhy": "Departure should trigger an access review under least privilege; credentials must never be shared."
@@ -68,7 +66,6 @@ export const ACADEMY_EXTRA_QUESTIONS = {
       "Add an arbitrary amount to any account",
       "Approve and hide the difference"
     ],
-    "correct": 0,
     "frWhy": "L’égalité débit-crédit est un contrôle fondamental. Toute différence doit être expliquée et corrigée à partir de la pièce justificative.",
     "arWhy": "تساوي المدين والدائن ضابط أساسي. يجب تفسير أي فرق وتصحيحه بالرجوع إلى المستند المؤيد.",
     "enWhy": "Debit-credit equality is a fundamental control. Any difference must be explained and corrected against supporting evidence."
@@ -92,7 +89,6 @@ export const ACADEMY_EXTRA_QUESTIONS = {
       "Mark the invoice as fully paid",
       "Create a second invoice for the remainder without checking"
     ],
-    "correct": 0,
     "frWhy": "La facture, les règlements reçus et le reste à recouvrer sont des éléments distincts qui doivent rester traçables.",
     "arWhy": "الفاتورة والمبالغ المحصلة والمتبقي للتحصيل عناصر مستقلة يجب الحفاظ على إمكانية تتبعها.",
     "enWhy": "The invoice, receipts and remaining amount due are distinct items and must remain traceable."
@@ -116,7 +112,6 @@ export const ACADEMY_EXTRA_QUESTIONS = {
       "Reduce stock immediately without evidence",
       "Ignore the discrepancy"
     ],
-    "correct": 0,
     "frWhy": "Un écart peut provenir d’une erreur de saisie, d’un mouvement non enregistré ou d’une perte. Il faut en rechercher la cause et faire approuver la correction.",
     "arWhy": "قد ينتج الفرق عن خطأ إدخال أو حركة غير مسجلة أو فقد. يجب تحديد السبب واعتماد التصحيح.",
     "enWhy": "A discrepancy may result from an entry error, an unrecorded movement or a loss. Its cause must be investigated and the correction approved."
@@ -140,7 +135,6 @@ export const ACADEMY_EXTRA_QUESTIONS = {
       "Treat the forecast deficit automatically as the current bank balance",
       "Remove planned payments from the schedule"
     ],
-    "correct": 0,
     "frWhy": "Une prévision dépend d’hypothèses et de dates. Il faut contrôler les flux attendus et distinguer projection et solde constaté.",
     "arWhy": "يعتمد التوقع على افتراضات وتواريخ. يجب مراجعة التدفقات المنتظرة والتمييز بين التوقع والرصيد الفعلي.",
     "enWhy": "A forecast depends on assumptions and dates. Expected flows must be checked and projections distinguished from observed balances."
@@ -164,7 +158,6 @@ export const ACADEMY_EXTRA_QUESTIONS = {
       "Split it equally across all projects",
       "Exclude it from analysis without disclosure"
     ],
-    "correct": 0,
     "frWhy": "Une ventilation arbitraire crée une information trompeuse. L’absence d’affectation doit rester visible jusqu’à justification.",
     "arWhy": "يؤدي التوزيع الاعتباطي إلى معلومات مضللة. يجب إظهار عدم التخصيص إلى حين وجود مبرر.",
     "enWhy": "Arbitrary allocation creates misleading information. The unallocated status should remain visible until justified."
@@ -188,7 +181,6 @@ export const ACADEMY_EXTRA_QUESTIONS = {
       "Immediately conclude that management failed",
       "Change the data to restore the previous level"
     ],
-    "correct": 0,
     "frWhy": "Un indicateur est un signal à expliquer. La comparabilité des périodes et la qualité des données doivent être vérifiées avant toute conclusion.",
     "arWhy": "المؤشر إشارة تحتاج إلى تفسير. يجب التحقق من قابلية مقارنة الفترات وجودة البيانات قبل الاستنتاج.",
     "enWhy": "An indicator is a signal to investigate. Period comparability and data quality must be checked before drawing conclusions."
@@ -212,7 +204,6 @@ export const ACADEMY_EXTRA_QUESTIONS = {
       "Assume it is correct because it came from AI",
       "Publish it immediately"
     ],
-    "correct": 0,
     "frWhy": "Une réponse générée n’est pas une preuve. Les chiffres doivent être rapprochés de sources vérifiables et les limites signalées.",
     "arWhy": "الإجابة المولدة ليست دليلاً. يجب مطابقة الأرقام مع مصادر قابلة للتحقق وبيان الحدود.",
     "enWhy": "A generated answer is not evidence. Figures must be reconciled with verifiable sources and limitations disclosed."
@@ -236,7 +227,6 @@ export const ACADEMY_EXTRA_QUESTIONS = {
       "Approve the transaction without usable evidence",
       "Replace the document with an unchecked note"
     ],
-    "correct": 0,
     "frWhy": "La traçabilité suppose une pièce exploitable, identifiable et liée à la bonne opération.",
     "arWhy": "تتطلب إمكانية التتبع مستنداً صالحاً للاستعمال ومحدداً ومرتبطاً بالعملية الصحيحة.",
     "enWhy": "Traceability requires usable, identifiable evidence linked to the correct transaction."
@@ -260,7 +250,6 @@ export const ACADEMY_EXTRA_QUESTIONS = {
       "Approve based only on the grand total",
       "Apply an unverified legal rate"
     ],
-    "correct": 0,
     "frWhy": "La validation exige des contrôles individuels et documentés. Les paramètres légaux doivent provenir de sources officielles à jour.",
     "arWhy": "يتطلب الاعتماد مراجعات فردية موثقة. ويجب أن تستند الإعدادات القانونية إلى مصادر رسمية محينة.",
     "enWhy": "Approval requires documented individual checks. Legal parameters must come from current official sources."
@@ -284,7 +273,6 @@ export const ACADEMY_EXTRA_QUESTIONS = {
       "Yes; net flows are always the final balance",
       "Yes, if the period covers one month"
     ],
-    "correct": 0,
     "frWhy": "Un flux mesure une variation sur une période. Un solde à une date exige un point de départ et la prise en compte des mouvements pertinents.",
     "arWhy": "يقيس التدفق تغيراً خلال فترة. أما الرصيد في تاريخ معين فيتطلب نقطة انطلاق واحتساب الحركات ذات الصلة.",
     "enWhy": "A flow measures a change over a period. A balance at a date requires an opening point and the relevant movements."

@@ -191,8 +191,8 @@ export function normalizeAcademyProgress(value) {
     if (!entry || typeof entry !== "object") continue;
     const completedLessons = Array.isArray(entry.completedLessons) ? [...new Set(entry.completedLessons.filter(id => course.lessons.some((lesson,index)=>String(index)===id)).map(String))] : [];
     const quizScore = Number.isInteger(entry.quizScore) && entry.quizScore >= 0 && entry.quizScore <= course.quiz.length + (ACADEMY_EXTRA_QUESTIONS[course.id] ? 1 : 0) ? entry.quizScore : null;
-    const attempts=Array.isArray(entry.attempts)?entry.attempts.filter(attempt=>attempt&&Number.isInteger(attempt.score)&&attempt.score>=0&&attempt.score<=course.quiz.length+(ACADEMY_EXTRA_QUESTIONS[course.id]?1:0)&&typeof attempt.at==="string").slice(-20).map(attempt=>({score:attempt.score,passed:Boolean(attempt.passed),at:attempt.at})):[];
-    courses[course.id] = {completedLessons,quizScore,completedAt:typeof entry.completedAt==="string"?entry.completedAt:null,attempts};
+    const attempts=Array.isArray(entry.attempts)?entry.attempts.filter(attempt=>attempt&&Number.isInteger(attempt.score)&&attempt.score>=0&&attempt.score<=course.quiz.length+(ACADEMY_EXTRA_QUESTIONS[course.id]?1:0)&&typeof attempt.at==="string").slice(-20).map(attempt=>({score:attempt.score,passed:Boolean(attempt.passed),at:attempt.at,missed:Array.isArray(attempt.missed)?attempt.missed.filter(index=>Number.isInteger(index)&&index>=0&&index<course.quiz.length+1):[]})):[];
+    courses[course.id] = {completedLessons,quizScore,completedAt:typeof entry.completedAt==="string"?entry.completedAt:null,attempts,certificateId:typeof entry.certificateId==="string"&&/^MIZ-[A-F0-9]{12}$/.test(entry.certificateId)?entry.certificateId:null};
   }
   return {version:1,courses};
 }
@@ -305,9 +305,12 @@ export function initAcademy() {
   };
   const labels = () => LABELS[locale()];
   const quizQuestions = (course) => {
-    const base=course.quiz.map((item,index)=>({question:locale()==="en"?ACADEMY_EN[course.id].quiz[index].question:text([item[0],item[1]]),options:locale()==="en"?ACADEMY_EN[course.id].quiz[index].options:item[2].map(text),correct:item[3],explanation:locale()==="en"?ACADEMY_EN[course.id].quiz[index].explanation:text(item[4])}));
+    const base=course.quiz.map((item,index)=>({question:locale()==="en"?ACADEMY_EN[course.id].quiz[index].question:text([item[0],item[1]]),options:locale()==="en"?ACADEMY_EN[course.id].quiz[index].options:item[2].map(text),correct:item[3],explanation:locale()==="en"?ACADEMY_EN[course.id].quiz[index].explanation:text(item[4]),level:index===0?"beginner":"intermediate",sourceIndex:index}));
     const extra=ACADEMY_EXTRA_QUESTIONS[course.id];
-    if(extra){const lang=locale(),suffix=lang==="fr"?"Fr":lang==="ar"?"Ar":"En";base.push({question:extra[lang],options:extra["options"+suffix],correct:extra.correct,explanation:extra[lang==="fr"?"frWhy":lang==="ar"?"arWhy":"enWhy"]});}
+    if(extra){const lang=locale(),suffix=lang==="fr"?"Fr":lang==="ar"?"Ar":"En";base.push({question:extra[lang],options:extra["options"+suffix],correct:extra.correct,explanation:extra[lang==="fr"?"frWhy":lang==="ar"?"arWhy":"enWhy"],level:"advanced",sourceIndex:base.length});}
+    const previous=entry(course).attempts||[];
+    const last=previous[previous.length-1];
+    if(last?.missed?.length){const missed=new Set(last.missed);base.sort((a,b)=>Number(missed.has(b.sourceIndex))-Number(missed.has(a.sourceIndex))||a.sourceIndex-b.sourceIndex);}
     return base;
   };
   const entry = (course) => progress.courses[course.id] || {completedLessons:[],quizScore:null,completedAt:null,attempts:[]};
@@ -351,8 +354,8 @@ export function initAcademy() {
     }
     if(view==="quiz"&&activeCourse){
       const course=activeCourse,questions=quizQuestions(course);
-      const corrections=lastResult?'<div class="academy-result" role="status">'+escapeHtml(l.score)+': '+lastResult.score+'/'+questions.length+' — '+escapeHtml(lastResult.passed?l.passed:l.notPassed)+'</div>'+lastResult.answers.map(answer=>'<article class="academy-lesson"><strong>'+escapeHtml(answer.correct?l.right:l.wrong)+'</strong><p>'+escapeHtml(answer.explanation)+'</p></article>').join(""):'';
-      body.innerHTML=tabs+'<div class="academy-actions"><button type="button" class="secondary small" data-academy-view="course">'+escapeHtml(l.back)+'</button></div><h2>'+escapeHtml(courseText(course,"title"))+' — '+escapeHtml(l.quiz)+'</h2><p>'+escapeHtml(locale()==="ar"?"تتضمن هذه المرحلة أسئلة تطبيقية مرتبطة بمواقف عملية.":locale()==="en"?"This assessment includes applied questions based on practical situations.":"Cette évaluation comprend des questions d’application fondées sur des situations concrètes.")+'</p><form id="academy-quiz-form">'+questions.map((q,index)=>'<fieldset class="academy-quiz-question"><legend>'+escapeHtml(l.question)+' '+(index+1)+' — '+escapeHtml(q.question)+'</legend>'+q.options.map((option,optionIndex)=>'<label class="academy-quiz-option"><input type="radio" name="q'+index+'" value="'+optionIndex+'" required><span>'+escapeHtml(option)+'</span></label>').join("")+'</fieldset>').join("")+'<button type="submit">'+escapeHtml(lastResult?l.retry:l.validate)+'</button></form>'+corrections;
+      const corrections=lastResult?'<div class="academy-result" role="status">'+escapeHtml(l.score)+': '+lastResult.score+'/'+questions.length+' — '+escapeHtml(lastResult.passed?l.passed:l.notPassed)+'</div>'+lastResult.answers.map(answer=>'<article class="academy-lesson"><strong>'+escapeHtml(answer.correct?l.right:l.wrong)+' · '+escapeHtml(answer.levelLabel)+'</strong><p>'+escapeHtml(answer.explanation)+'</p></article>').join(""):'';
+      body.innerHTML=tabs+'<div class="academy-actions"><button type="button" class="secondary small" data-academy-view="course">'+escapeHtml(l.back)+'</button></div><h2>'+escapeHtml(courseText(course,"title"))+' — '+escapeHtml(l.quiz)+'</h2><p>'+escapeHtml(locale()==="ar"?"تتضمن هذه المرحلة أسئلة تطبيقية مرتبطة بمواقف عملية.":locale()==="en"?"This assessment includes applied questions based on practical situations.":"Cette évaluation comprend des questions d’application fondées sur des situations concrètes.")+'</p><form id="academy-quiz-form">'+questions.map((q,index)=>'<fieldset class="academy-quiz-question"><legend>'+escapeHtml(l.question)+' '+(index+1)+' · '+escapeHtml(locale()==="ar"?(q.level==="beginner"?"مبتدئ":q.level==="intermediate"?"متوسط":"متقدم"):locale()==="en"?(q.level==="beginner"?"Beginner":q.level==="intermediate"?"Intermediate":"Advanced"):(q.level==="beginner"?"Débutant":q.level==="intermediate"?"Intermédiaire":"Avancé"))+' — '+escapeHtml(q.question)+'</legend>'+q.options.map((option,optionIndex)=>'<label class="academy-quiz-option"><input type="radio" name="q'+index+'" value="'+optionIndex+'" required><span>'+escapeHtml(option)+'</span></label>').join("")+'</fieldset>').join("")+'<button type="submit">'+escapeHtml(lastResult?l.retry:l.validate)+'</button></form>'+corrections;
       return;
     }
     if(view==="progress"){
@@ -396,9 +399,11 @@ export function initAcademy() {
       const statement=lang==="ar"?"تشهد أكاديمية ميزان بأن المتعلم قد أتم هذا المسار بنجاح.":lang==="en"?"This certifies that the learner has successfully completed this learning path.":"L’Académie MIZANE atteste que l’apprenant a terminé ce parcours avec succès.";
       const learner=String(safeGet("mizane_profile_name_v1")||safeGet("mizane_user_name_v1")||"");
       const date=new Date(record.completedAt||Date.now()).toLocaleDateString(lang==="ar"?"ar":lang==="en"?"en":"fr");
+      const certificateId=record.certificateId||"MIZ-IDENTIFIANT-INDISPONIBLE";
+      const verificationNote=lang==="ar"?"رمز محلي محفوظ على هذا الجهاز؛ لا يمثل تحققاً عاماً عبر الإنترنت.":lang==="en"?"Local code stored on this device; it is not a public online verification.":"Code local enregistré sur cet appareil ; il ne constitue pas une vérification publique en ligne.";
       const win=window.open("","_blank");
       if(!win)return;
-      win.document.write('<!doctype html><html lang="'+lang+'"><meta charset="utf-8"><title>'+escapeHtml(heading)+'</title><style>body{font-family:Arial,sans-serif;margin:0;padding:48px;color:#172b35;text-align:center}.sheet{border:8px double #287c78;padding:56px 32px;min-height:480px;display:flex;flex-direction:column;justify-content:center}h1{font-size:30px;color:#236b68}h2{font-size:25px;margin:28px}p{font-size:17px;line-height:1.7}.name{font-size:24px;font-weight:bold;border-bottom:1px solid #777;display:inline-block;padding:12px 36px}@media print{button{display:none}}</style><main class="sheet"><h1>MIZANE — '+escapeHtml(heading)+'</h1><p>'+escapeHtml(statement)+'</p><div class="name">'+escapeHtml(learner||"________________")+'</div><h2>'+escapeHtml(title)+'</h2><p>'+escapeHtml(lang==="ar"?"النتيجة":lang==="en"?"Score":"Résultat")+': '+record.quizScore+'/'+quizQuestions(course).length+'</p><p>'+escapeHtml(date)+'</p><p>MIZANE Academy</p><button onclick="window.print()">Print</button></main></html>');
+      win.document.write('<!doctype html><html lang="'+lang+'"><meta charset="utf-8"><title>'+escapeHtml(heading)+'</title><style>body{font-family:Arial,sans-serif;margin:0;padding:48px;color:#172b35;text-align:center}.sheet{border:8px double #287c78;padding:56px 32px;min-height:480px;display:flex;flex-direction:column;justify-content:center}h1{font-size:30px;color:#236b68}h2{font-size:25px;margin:28px}p{font-size:17px;line-height:1.7}.name{font-size:24px;font-weight:bold;border-bottom:1px solid #777;display:inline-block;padding:12px 36px}@media print{button{display:none}}</style><main class="sheet"><h1>MIZANE — '+escapeHtml(heading)+'</h1><p>'+escapeHtml(statement)+'</p><div class="name">'+escapeHtml(learner||"________________")+'</div><h2>'+escapeHtml(title)+'</h2><p>'+escapeHtml(lang==="ar"?"النتيجة":lang==="en"?"Score":"Résultat")+': '+record.quizScore+'/'+quizQuestions(course).length+'</p><p>'+escapeHtml(date)+'</p><p><strong>'+escapeHtml(lang==="ar"?"رمز الشهادة":lang==="en"?"Certificate ID":"Identifiant de l’attestation")+': '+escapeHtml(certificateId)+'</strong></p><p style="font-size:12px;color:#6b7280">'+escapeHtml(verificationNote)+'</p><p>MIZANE Academy</p><button onclick="window.print()">Print</button></main></html>');
       win.document.close();return;
     }
     if(button.dataset.academyView){view=button.dataset.academyView;lastResult=null;render();return;}
@@ -418,12 +423,13 @@ export function initAcademy() {
     event.preventDefault();
     const form=new FormData(event.target),questions=quizQuestions(activeCourse);
     let score=0;
-    const answers=questions.map((question,index)=>{const correct=Number(form.get("q"+index))===question.correct;if(correct)score++;return {correct,index,explanation:question.explanation};});
+    const answers=questions.map((question,index)=>{const correct=Number(form.get("q"+index))===question.correct;if(correct)score++;return {correct,index,explanation:question.explanation,levelLabel:locale()==="ar"?(question.level==="beginner"?"مبتدئ":question.level==="intermediate"?"متوسط":"متقدم"):locale()==="en"?(question.level==="beginner"?"Beginner":question.level==="intermediate"?"Intermediate":"Advanced"):(question.level==="beginner"?"Débutant":question.level==="intermediate"?"Intermédiaire":"Avancé"),sourceIndex:question.sourceIndex};});
     const item=entry(activeCourse);item.quizScore=score;
-    item.attempts=[...(item.attempts||[]),{score,passed:false,at:new Date().toISOString()}].slice(-20);
     const passed=item.completedLessons.length===activeCourse.lessons.length&&score>=Math.floor(questions.length*.7);
-    item.attempts[item.attempts.length-1].passed=passed;
-    item.completedAt=passed?new Date().toISOString():null;
+    const missed=answers.filter(answer=>!answer.correct).map(answer=>answer.sourceIndex);
+    item.attempts=[...(item.attempts||[]),{score,passed,at:new Date().toISOString(),missed}].slice(-20);
+    item.completedAt=passed?(item.completedAt||new Date().toISOString()):null;
+    if(passed&&!item.certificateId){const bytes=new Uint8Array(6);if(globalThis.crypto?.getRandomValues)globalThis.crypto.getRandomValues(bytes);else for(let i=0;i<bytes.length;i++)bytes[i]=Math.floor(Math.random()*256);item.certificateId="MIZ-"+Array.from(bytes,value=>value.toString(16).padStart(2,"0")).join("").toUpperCase();}
     progress.courses[activeCourse.id]=item;save();
     lastResult={score,passed,answers};render();
   });

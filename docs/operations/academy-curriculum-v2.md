@@ -243,3 +243,8 @@ Une mise à jour de l'Académie n'est acceptée que si :
 - `tests/boussole-academy.test.js` : tests du catalogue, des évaluations, de la recherche et de la progression.
 - `docs/operations/boussole-academy-mvp.md` : état fonctionnel et limites réellement intégrées.
 - `docs/architecture/boussole-mizane-reference.md` : cahier des charges général Boussole et Académie.
+
+
+## Exercices d'application par leçon
+
+Chaque leçon propose désormais un exercice contextualisé et une correction-guidance révélable à la demande. Les 36 exercices couvrent les 12 parcours et sont disponibles en français, arabe et anglais. Ils sont utilisables hors connexion et vérifiés par les tests de contenu.

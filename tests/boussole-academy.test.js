@@ -45,7 +45,7 @@ for(const course of ACADEMY_COURSES){
     assert.ok(applied[lang].length>25 && applied[lang==="fr"?"frWhy":lang==="ar"?"arWhy":"enWhy"].length>30);
     assert.equal(applied[lang+"Options"].length,3);
   }
-  assert.ok(applied.correct>=0 && applied.correct<3);
+  assert.ok(!("correct" in applied), "answer key is not shipped to the browser");
   assert.equal(ACADEMY_DEEP_CONTENT[course.id].length,3);
   for (const lesson of ACADEMY_DEEP_CONTENT[course.id]) {
     for (const locale of ["fr","ar","en"]) assert.ok(typeof lesson[locale]==="string" && lesson[locale].length>180, "contenu approfondi trilingue");

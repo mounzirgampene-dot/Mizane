@@ -26,18 +26,22 @@ Deno.serve(async(request:Request)=>{
  const authorization=request.headers.get("Authorization")??"",jwt=authorization.replace(/^Bearer\s+/i,"");
  if(!jwt||jwt===authorization)return json(401,{error:"Connexion requise pour émettre une attestation."});
  const {data:authData,error:authError}=await admin.auth.getUser(jwt);if(authError||!authData.user)return json(401,{error:"Session invalide ou expirée."});
- const courseId=typeof body.course_id==="string"?body.course_id:"";if(!courses.has(courseId))return json(400,{error:"Parcours inconnu."});
+ const courseId=typeof body.course_id==="string"?body.course_id:"";if(courseId!=="academy-global")return json(400,{error:"Une attestation unique est délivrée à la fin de l’Académie."});
  const userId=authData.user.id;
- const {count:completed,error:lessonError}=await admin.from("academy_lesson_completions").select("lesson_index",{count:"exact",head:true}).eq("user_id",userId).eq("course_id",courseId);
- if(lessonError){console.error("academy certificate lesson check:",lessonError.code);return json(500,{error:"Vérification des leçons impossible."});}
- const {data:attempt,error:attemptError}=await admin.from("academy_assessment_attempts").select("score,total,passed,submitted_at").eq("user_id",userId).eq("course_id",courseId).eq("status","submitted").order("submitted_at",{ascending:false}).limit(1).maybeSingle();
- if(attemptError){console.error("academy certificate attempt check:",attemptError.code);return json(500,{error:"Vérification de l’évaluation impossible."});}
- if((completed??0)!==3||!attempt||attempt.passed!==true||attempt.score<2||attempt.total!==3)return json(403,{error:"Le parcours doit comporter trois leçons validées et une évaluation réussie côté serveur."});
- const {error:revokeError}=await admin.from("academy_certificates").update({revoked_at:new Date().toISOString()}).eq("user_id",userId).eq("course_id",courseId).is("revoked_at",null);
+ let aggregateScore=0,aggregateTotal=0;
+ for(const requiredCourse of courses){
+  const {count:completed,error:lessonError}=await admin.from("academy_lesson_completions").select("lesson_index",{count:"exact",head:true}).eq("user_id",userId).eq("course_id",requiredCourse);
+  if(lessonError){console.error("academy final certificate lesson check:",lessonError.code);return json(500,{error:"Vérification des leçons impossible."});}
+  const {data:attempt,error:attemptError}=await admin.from("academy_assessment_attempts").select("score,total,passed,submitted_at").eq("user_id",userId).eq("course_id",requiredCourse).eq("status","submitted").order("submitted_at",{ascending:false}).limit(1).maybeSingle();
+  if(attemptError){console.error("academy final certificate attempt check:",attemptError.code);return json(500,{error:"Vérification des évaluations impossible."});}
+  if((completed??0)!==3||!attempt||attempt.passed!==true||attempt.score<2||attempt.total!==3)return json(403,{error:"Les 12 parcours, les 36 leçons et toutes les évaluations doivent être validés avant la délivrance."});
+  aggregateScore+=attempt.score;aggregateTotal+=attempt.total;
+ }
+ const {error:revokeError}=await admin.from("academy_certificates").update({revoked_at:new Date().toISOString()}).eq("user_id",userId).is("revoked_at",null);
  if(revokeError)return json(500,{error:"Mise à jour du registre impossible."});
  const random=crypto.getRandomValues(new Uint8Array(16)),code="MIZ-"+Array.from(random,b=>b.toString(16).padStart(2,"0")).join("").toUpperCase();
  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(code)),codeHash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
- const {data:inserted,error:insertError}=await admin.from("academy_certificates").insert({code_hash:codeHash,user_id:userId,course_id:courseId,score:attempt.score,total:attempt.total}).select("course_id,score,total,issued_at").single();
+ const {data:inserted,error:insertError}=await admin.from("academy_certificates").insert({code_hash:codeHash,user_id:userId,course_id:"academy-global",score:aggregateScore,total:aggregateTotal}).select("course_id,score,total,issued_at").single();
  if(insertError){console.error("academy certificate issuance:",insertError.code);return json(500,{error:"Enregistrement sécurisé de l’attestation impossible."});}
  return json(201,{code,course_id:inserted.course_id,score:inserted.score,total:inserted.total,issued_at:inserted.issued_at});
 });

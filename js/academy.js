@@ -370,7 +370,7 @@ export function initAcademy() {
       const finalReady=stats.completed===COURSES.length&&stats.lessons===stats.totalLessons;
       const finalLabel=locale()==="ar"?"الحصول على الشهادة النهائية":locale()==="en"?"Get final certificate":"Obtenir l’attestation finale";
       const finalMessage=finalReady?(locale()==="ar"?"اكتملت جميع المسارات الاثني عشر والدروس الستة والثلاثون.":locale()==="en"?"All 12 learning paths and 36 lessons are complete.":"Les 12 parcours et les 36 leçons sont validés."):(locale()==="ar"?"أكمل جميع المسارات والدروس والتقييمات للحصول على الشهادة النهائية.":locale()==="en"?"Complete all 12 paths, 36 lessons and assessments to unlock the final certificate.":"Terminez les 12 parcours, les 36 leçons et les évaluations pour débloquer l’attestation finale.");
-      body.innerHTML=tabs+'<div class="academy-card"><h3>'+stats.completed+'/'+COURSES.length+' — '+escapeHtml(l.total)+'</h3><p>'+stats.lessons+'/'+stats.totalLessons+' '+escapeHtml(l.lessonTotal)+'</p><div class="academy-progress"><span style="width:'+percent+'%"></span></div><div class="academy-grid"><div><strong>'+stats.attempts+'</strong><p>'+escapeHtml(locale()==="ar"?"محاولات التقييم":locale()==="en"?"Assessment attempts":"Tentatives d’évaluation")+'</p></div><div><strong>'+stats.average+'%</strong><p>'+escapeHtml(locale()==="ar"?"متوسط النتائج":locale()==="en"?"Average score":"Moyenne des résultats")+'</p></div></div><p>'+escapeHtml(finalMessage)+'</p><button type="button" data-academy-final-certificate '+(finalReady?'':'disabled')+'>'+escapeHtml(finalLabel)+'</button></div><div class="academy-grid">'+COURSES.map(course=>{
+      body.innerHTML=tabs+'<div class="academy-card"><h3>'+stats.completed+'/'+COURSES.length+' — '+escapeHtml(l.total)+'</h3><p>'+stats.lessons+'/'+stats.totalLessons+' '+escapeHtml(l.lessonTotal)+'</p><div class="academy-progress"><span style="width:'+percent+'%"></span></div><div class="academy-grid"><div><strong>'+stats.attempts+'</strong><p>'+escapeHtml(locale()==="ar"?"محاولات التقييم":locale()==="en"?"Assessment attempts":"Tentatives d’évaluation")+'</p></div><div><strong>'+stats.average+'%</strong><p>'+escapeHtml(locale()==="ar"?"متوسط النتائج":locale()==="en"?"Average score":"Moyenne des résultats")+'</p></div></div><p>'+escapeHtml(finalMessage)+'</p><button type="button" data-academy-final-certificate>'+escapeHtml(finalLabel)+'</button></div><div class="academy-grid">'+COURSES.map(course=>{
         const item=entry(course),done=isAcademyCourseCompleted(course,item);
         return '<article class="academy-card"><h3>'+escapeHtml(courseText(course,"title"))+'</h3><p>'+item.completedLessons.length+'/'+course.lessons.length+' '+escapeHtml(l.lessons)+' · '+(done?escapeHtml(l.completed):escapeHtml(l.notPassed))+'</p><p>'+escapeHtml(l.score)+': '+(item.quizScore===null?"—":item.quizScore+'/'+quizQuestions(course).length)+'</p><button type="button" data-academy-course="'+course.id+'">'+escapeHtml(l.start)+'</button></article>';
       }).join("")+'</div><div class="academy-actions" style="margin-top:16px"><button type="button" class="danger small" data-academy-reset>'+escapeHtml(l.reset)+'</button></div>';
@@ -401,11 +401,16 @@ export function initAcademy() {
       return;
     }
     if(button.hasAttribute("data-academy-final-certificate")){
+      const ready=COURSES.every(course=>isAcademyCourseCompleted(course,entry(course)))&&progressStats().lessons===36;
+      if(!ready){
+        const stats=progressStats();
+        const missing=COURSES.filter(course=>!isAcademyCourseCompleted(course,entry(course))).length;
+        const message="Attestation non encore disponible : "+stats.lessons+"/36 leçons terminées, "+stats.completed+"/12 parcours validés. Il reste "+missing+" évaluation(s) de parcours à réussir.";
+        localNote.textContent=message;window.alert(message);return;
+      }
       const originalLabel=button.textContent;button.disabled=true;localNote.textContent="Préparation de votre attestation…";
       const certificateWindow=window.open("about:blank","_blank");
       try {
-      const ready=COURSES.every(course=>isAcademyCourseCompleted(course,entry(course)))&&progressStats().lessons===36;
-      if(!ready)throw new Error("Les 12 parcours, les 36 leçons et toutes les évaluations doivent être validés.");
       const lang=locale();
       const heading=lang==="ar"?"الشهادة النهائية لإتمام أكاديمية ميزان":lang==="en"?"MIZANE Academy — Final Certificate":"Attestation finale de l’Académie MIZANE";
       const statement=lang==="ar"?"تشهد أكاديمية ميزان بأن المتعلم قد أتم بنجاح جميع المسارات التعليمية الاثني عشر والدروس الستة والثلاثين والتقييمات المرتبطة بها.":lang==="en"?"This certifies that the learner has successfully completed all 12 learning paths, all 36 lessons and their assessments.":"L’Académie MIZANE atteste que l’apprenant a achevé avec succès les 12 parcours, les 36 leçons et les évaluations correspondantes.";

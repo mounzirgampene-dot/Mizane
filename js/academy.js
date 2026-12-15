@@ -401,7 +401,8 @@ export function initAcademy() {
       return;
     }
     if(button.hasAttribute("data-academy-final-certificate")){
-      const originalLabel=button.textContent;button.disabled=true;
+      const originalLabel=button.textContent;button.disabled=true;localNote.textContent="Préparation de votre attestation…";
+      const certificateWindow=window.open("about:blank","_blank");
       try {
       const ready=COURSES.every(course=>isAcademyCourseCompleted(course,entry(course)))&&progressStats().lessons===36;
       if(!ready)throw new Error("Les 12 parcours, les 36 leçons et toutes les évaluations doivent être validés.");
@@ -417,11 +418,12 @@ export function initAcademy() {
       const date=new Date(data.issued_at||Date.now()).toLocaleDateString(lang==="ar"?"ar":lang==="en"?"en":"fr");
       const verificationUrl="https://mounzirgampene-dot.github.io/Mizane/academy-verification.html?code="+encodeURIComponent(data.code);
       const verificationNote=lang==="ar"?"يمكن التحقق من صحة هذه الشهادة عبر صفحة التحقق الرسمية.":lang==="en"?"Verify this certificate using the official verification page.":"Vérifiez cette attestation sur la page officielle de vérification.";
-      const win=window.open("","_blank");
-      if(!win)throw new Error("Autorisez l’ouverture d’un nouvel onglet pour afficher l’attestation.");
+      const win=certificateWindow;
+      if(!win)throw new Error("Le navigateur a bloqué le nouvel onglet. Autorisez les fenêtres contextuelles pour ce site puis réessayez.");
       win.document.write('<!doctype html><html lang="'+lang+'"><meta charset="utf-8"><title>'+escapeHtml(heading)+'</title><style>body{font-family:Arial,sans-serif;margin:0;padding:48px;color:#172b35;text-align:center}.sheet{border:8px double #287c78;padding:56px 32px;min-height:480px;display:flex;flex-direction:column;justify-content:center}h1{font-size:30px;color:#236b68}p{font-size:17px;line-height:1.7}.name{font-size:24px;font-weight:bold;border-bottom:1px solid #777;display:inline-block;padding:12px 36px}@media print{button{display:none}}</style><main class="sheet"><h1>'+escapeHtml(heading)+'</h1><p>'+escapeHtml(statement)+'</p><div class="name">'+escapeHtml(learner||"________________")+'</div><h2>12 parcours · 36 leçons</h2><p>'+escapeHtml(lang==="ar"?"تاريخ الإصدار":lang==="en"?"Issue date":"Date de délivrance")+': '+escapeHtml(date)+'</p><p><strong>'+escapeHtml(data.score+'/'+data.total)+'</strong></p><p>'+escapeHtml(verificationNote)+'</p><p>'+escapeHtml(data.code)+'</p><p><a href="'+escapeHtml(verificationUrl)+'">'+escapeHtml(verificationUrl)+'</a></p><button onclick="window.print()">'+escapeHtml(lang==="ar"?"طباعة":lang==="en"?"Print":"Imprimer")+'</button></main></html>');
       win.document.close();
-      }catch(error){window.alert(error?.message||"Impossible de préparer l’attestation finale.");}
+      localNote.textContent="Attestation finale créée. Vous pouvez l’imprimer ou l’enregistrer en PDF depuis le nouvel onglet.";
+      }catch(error){if(certificateWindow&&!certificateWindow.closed)certificateWindow.close();localNote.textContent=error?.message||"Impossible de préparer l’attestation finale.";window.alert(localNote.textContent);}
       finally{button.disabled=false;button.textContent=originalLabel;}
       return;
     }

@@ -119,3 +119,8 @@ const finalCertificateHandler = academySource.slice(academySource.indexOf('data-
 assert.ok(finalCertificateHandler.includes('window.open("about:blank","_blank")'));
 assert.ok(finalCertificateHandler.indexOf('window.open("about:blank","_blank")') < finalCertificateHandler.indexOf('await getAcademyCertificateClient'));
 assert.ok(finalCertificateHandler.includes('Le navigateur a bloqué le nouvel onglet'));
+
+// The final certificate control remains clickable when requirements are incomplete and explains what is missing.
+assert.ok(academySource.includes('<button type="button" data-academy-final-certificate>'));
+assert.ok(!academySource.includes("data-academy-final-certificate '+(finalReady?'':'disabled')"));
+assert.ok(academySource.includes('Attestation non encore disponible'));

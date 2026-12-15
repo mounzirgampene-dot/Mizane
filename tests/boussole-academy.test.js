@@ -102,7 +102,9 @@ const academySource = (await import('node:fs')).readFileSync(new URL('../js/acad
 assert.ok(academySource.includes('functions.invoke("academy-assessment"'));
 assert.ok(academySource.includes('action:"submit"'));
 assert.ok(academySource.includes('action:"complete_lesson"'));
-assert.ok(academySource.includes('functions.invoke("academy-certificate",{body:{action:"issue",course_id:course.id}})'));
+assert.ok(academySource.includes('functions.invoke("academy-certificate",{body:{action:"issue",course_id:"academy-global"}})'));
+assert.ok(academySource.includes("data-academy-final-certificate"));
+assert.ok(!academySource.includes("data-academy-certificate="));
 assert.ok(!academySource.includes('action:"issue",course_id:course.id,score:record.quizScore'));
 const assessmentSource = (await import('node:fs')).readFileSync(new URL('../supabase/functions/academy-assessment/index.ts', import.meta.url), 'utf8');
 assert.ok(assessmentSource.includes('answerKey'));

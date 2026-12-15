@@ -367,9 +367,12 @@ export function initAcademy() {
     }
     if(view==="progress"){
       const percent=Math.round((stats.lessons/Math.max(1,stats.totalLessons))*100);
-      body.innerHTML=tabs+'<div class="academy-card"><h3>'+stats.completed+'/'+COURSES.length+' — '+escapeHtml(l.total)+'</h3><p>'+stats.lessons+'/'+stats.totalLessons+' '+escapeHtml(l.lessonTotal)+'</p><div class="academy-progress"><span style="width:'+percent+'%"></span></div><div class="academy-grid"><div><strong>'+stats.attempts+'</strong><p>'+escapeHtml(locale()==="ar"?"محاولات التقييم":locale()==="en"?"Assessment attempts":"Tentatives d’évaluation")+'</p></div><div><strong>'+stats.average+'%</strong><p>'+escapeHtml(locale()==="ar"?"متوسط النتائج":locale()==="en"?"Average score":"Moyenne des résultats")+'</p></div></div></div><div class="academy-grid">'+COURSES.map(course=>{
+      const finalReady=stats.completed===COURSES.length&&stats.lessons===stats.totalLessons;
+      const finalLabel=locale()==="ar"?"الحصول على الشهادة النهائية":locale()==="en"?"Get final certificate":"Obtenir l’attestation finale";
+      const finalMessage=finalReady?(locale()==="ar"?"اكتملت جميع المسارات الاثني عشر والدروس الستة والثلاثون.":locale()==="en"?"All 12 learning paths and 36 lessons are complete.":"Les 12 parcours et les 36 leçons sont validés."):(locale()==="ar"?"أكمل جميع المسارات والدروس والتقييمات للحصول على الشهادة النهائية.":locale()==="en"?"Complete all 12 paths, 36 lessons and assessments to unlock the final certificate.":"Terminez les 12 parcours, les 36 leçons et les évaluations pour débloquer l’attestation finale.");
+      body.innerHTML=tabs+'<div class="academy-card"><h3>'+stats.completed+'/'+COURSES.length+' — '+escapeHtml(l.total)+'</h3><p>'+stats.lessons+'/'+stats.totalLessons+' '+escapeHtml(l.lessonTotal)+'</p><div class="academy-progress"><span style="width:'+percent+'%"></span></div><div class="academy-grid"><div><strong>'+stats.attempts+'</strong><p>'+escapeHtml(locale()==="ar"?"محاولات التقييم":locale()==="en"?"Assessment attempts":"Tentatives d’évaluation")+'</p></div><div><strong>'+stats.average+'%</strong><p>'+escapeHtml(locale()==="ar"?"متوسط النتائج":locale()==="en"?"Average score":"Moyenne des résultats")+'</p></div></div><p>'+escapeHtml(finalMessage)+'</p><button type="button" data-academy-final-certificate '+(finalReady?'':'disabled')+'>'+escapeHtml(finalLabel)+'</button></div><div class="academy-grid">'+COURSES.map(course=>{
         const item=entry(course),done=isAcademyCourseCompleted(course,item);
-        return '<article class="academy-card"><h3>'+escapeHtml(courseText(course,"title"))+'</h3><p>'+item.completedLessons.length+'/'+course.lessons.length+' '+escapeHtml(l.lessons)+' · '+(done?escapeHtml(l.completed):escapeHtml(l.notPassed))+'</p><p>'+escapeHtml(l.score)+': '+(item.quizScore===null?"—":item.quizScore+'/'+quizQuestions(course).length)+'</p><div class="academy-actions"><button type="button" data-academy-course="'+course.id+'">'+escapeHtml(l.start)+'</button>'+'<button type="button" class="secondary small" data-academy-certificate="'+course.id+'" '+(done?'':'disabled')+'>'+escapeHtml(locale()==="ar"?"الشهادة":locale()==="en"?"Certificate":"Attestation")+'</button>'+'</div></article>';
+        return '<article class="academy-card"><h3>'+escapeHtml(courseText(course,"title"))+'</h3><p>'+item.completedLessons.length+'/'+course.lessons.length+' '+escapeHtml(l.lessons)+' · '+(done?escapeHtml(l.completed):escapeHtml(l.notPassed))+'</p><p>'+escapeHtml(l.score)+': '+(item.quizScore===null?"—":item.quizScore+'/'+quizQuestions(course).length)+'</p><button type="button" data-academy-course="'+course.id+'">'+escapeHtml(l.start)+'</button></article>';
       }).join("")+'</div><div class="academy-actions" style="margin-top:16px"><button type="button" class="danger small" data-academy-reset>'+escapeHtml(l.reset)+'</button></div>';
       return;
     }
@@ -397,33 +400,28 @@ export function initAcademy() {
       if(answer){answer.hidden=!answer.hidden;button.textContent=answer.hidden?(locale()==="ar"?"عرض التصحيح":locale()==="en"?"Show guidance":"Voir la correction"):(locale()==="ar"?"إخفاء التصحيح":locale()==="en"?"Hide guidance":"Masquer la correction");}
       return;
     }
-    if(button.dataset.academyCertificate){
+    if(button.hasAttribute("data-academy-final-certificate")){
       const originalLabel=button.textContent;button.disabled=true;
       try {
-      const course=COURSES.find(item=>item.id===button.dataset.academyCertificate);
-      const record=course&&entry(course);
-      if(!course||!isAcademyCourseCompleted(course,record))return;
-      const lang=locale(),title=courseText(course,"title");
-      const heading=lang==="ar"?"شهادة إتمام المسار":lang==="en"?"Certificate of completion":"Attestation de réussite";
-      const statement=lang==="ar"?"تشهد أكاديمية ميزان بأن المتعلم قد أتم هذا المسار بنجاح.":lang==="en"?"This certifies that the learner has successfully completed this learning path.":"L’Académie MIZANE atteste que l’apprenant a terminé ce parcours avec succès.";
+      const ready=COURSES.every(course=>isAcademyCourseCompleted(course,entry(course)))&&progressStats().lessons===36;
+      if(!ready)throw new Error("Les 12 parcours, les 36 leçons et toutes les évaluations doivent être validés.");
+      const lang=locale();
+      const heading=lang==="ar"?"الشهادة النهائية لإتمام أكاديمية ميزان":lang==="en"?"MIZANE Academy — Final Certificate":"Attestation finale de l’Académie MIZANE";
+      const statement=lang==="ar"?"تشهد أكاديمية ميزان بأن المتعلم قد أتم بنجاح جميع المسارات التعليمية الاثني عشر والدروس الستة والثلاثين والتقييمات المرتبطة بها.":lang==="en"?"This certifies that the learner has successfully completed all 12 learning paths, all 36 lessons and their assessments.":"L’Académie MIZANE atteste que l’apprenant a achevé avec succès les 12 parcours, les 36 leçons et les évaluations correspondantes.";
       const learner=String(safeGet("mizane_profile_name_v1")||safeGet("mizane_user_name_v1")||"");
-      if(!record.certificateId){
-        const client=await getAcademyCertificateClient();
-        const {data:sessionData,error:sessionError}=await client.auth.getSession();
-        if(sessionError||!sessionData.session)throw new Error("Connectez-vous pour émettre une attestation vérifiable.");
-        const {data,error}=await client.functions.invoke("academy-certificate",{body:{action:"issue",course_id:course.id}});
-        if(error||!data?.code)throw new Error(data?.error||error?.message||"L’émission de l’attestation a échoué.");
-        record.certificateId=data.code;record.certificateIssuedAt=data.issued_at||new Date().toISOString();progress.courses[course.id]=record;save();
-      }
-      const date=new Date(record.certificateIssuedAt||record.completedAt||Date.now()).toLocaleDateString(lang==="ar"?"ar":lang==="en"?"en":"fr");
-      const certificateId=record.certificateId;
-      const verificationUrl="https://mounzirgampene-dot.github.io/Mizane/academy-verification.html?code="+encodeURIComponent(certificateId);
+      const client=await getAcademyCertificateClient();
+      const {data:sessionData,error:sessionError}=await client.auth.getSession();
+      if(sessionError||!sessionData.session)throw new Error("Connectez-vous pour émettre une attestation vérifiable.");
+      const {data,error}=await client.functions.invoke("academy-certificate",{body:{action:"issue",course_id:"academy-global"}});
+      if(error||!data?.code)throw new Error(data?.error||error?.message||"L’émission de l’attestation finale a échoué.");
+      const date=new Date(data.issued_at||Date.now()).toLocaleDateString(lang==="ar"?"ar":lang==="en"?"en":"fr");
+      const verificationUrl="https://mounzirgampene-dot.github.io/Mizane/academy-verification.html?code="+encodeURIComponent(data.code);
       const verificationNote=lang==="ar"?"يمكن التحقق من صحة هذه الشهادة عبر صفحة التحقق الرسمية.":lang==="en"?"Verify this certificate using the official verification page.":"Vérifiez cette attestation sur la page officielle de vérification.";
       const win=window.open("","_blank");
-      if(!win)return;
-      win.document.write('<!doctype html><html lang="'+lang+'"><meta charset="utf-8"><title>'+escapeHtml(heading)+'</title><style>body{font-family:Arial,sans-serif;margin:0;padding:48px;color:#172b35;text-align:center}.sheet{border:8px double #287c78;padding:56px 32px;min-height:480px;display:flex;flex-direction:column;justify-content:center}h1{font-size:30px;color:#236b68}h2{font-size:25px;margin:28px}p{font-size:17px;line-height:1.7}.name{font-size:24px;font-weight:bold;border-bottom:1px solid #777;display:inline-block;padding:12px 36px}@media print{button{display:none}}</style><main class="sheet"><h1>MIZANE — '+escapeHtml(heading)+'</h1><p>'+escapeHtml(statement)+'</p><div class="name">'+escapeHtml(learner||"________________")+'</div><h2>'+escapeHtml(title)+'</h2><p>'+escapeHtml(lang==="ar"?"النتيجة":lang==="en"?"Score":"Résultat")+': '+record.quizScore+'/'+quizQuestions(course).length+'</p><p>'+escapeHtml(date)+'</p><p><strong>'+escapeHtml(lang==="ar"?"رمز الشهادة":lang==="en"?"Certificate ID":"Identifiant de l’attestation")+': '+escapeHtml(certificateId)+'</strong></p><p style="font-size:12px;color:#6b7280">'+escapeHtml(verificationNote)+'</p><p><a href="'+escapeHtml(verificationUrl)+'">Vérifier en ligne</a></p><p>MIZANE Academy</p><button onclick="window.print()">Print</button></main></html>');
-      win.document.close();return;
-      }catch(error){window.alert(error?.message||"Impossible de préparer l’attestation.");}
+      if(!win)throw new Error("Autorisez l’ouverture d’un nouvel onglet pour afficher l’attestation.");
+      win.document.write('<!doctype html><html lang="'+lang+'"><meta charset="utf-8"><title>'+escapeHtml(heading)+'</title><style>body{font-family:Arial,sans-serif;margin:0;padding:48px;color:#172b35;text-align:center}.sheet{border:8px double #287c78;padding:56px 32px;min-height:480px;display:flex;flex-direction:column;justify-content:center}h1{font-size:30px;color:#236b68}p{font-size:17px;line-height:1.7}.name{font-size:24px;font-weight:bold;border-bottom:1px solid #777;display:inline-block;padding:12px 36px}@media print{button{display:none}}</style><main class="sheet"><h1>'+escapeHtml(heading)+'</h1><p>'+escapeHtml(statement)+'</p><div class="name">'+escapeHtml(learner||"________________")+'</div><h2>12 parcours · 36 leçons</h2><p>'+escapeHtml(lang==="ar"?"تاريخ الإصدار":lang==="en"?"Issue date":"Date de délivrance")+': '+escapeHtml(date)+'</p><p><strong>'+escapeHtml(data.score+'/'+data.total)+'</strong></p><p>'+escapeHtml(verificationNote)+'</p><p>'+escapeHtml(data.code)+'</p><p><a href="'+escapeHtml(verificationUrl)+'">'+escapeHtml(verificationUrl)+'</a></p><button onclick="window.print()">'+escapeHtml(lang==="ar"?"طباعة":lang==="en"?"Print":"Imprimer")+'</button></main></html>');
+      win.document.close();
+      }catch(error){window.alert(error?.message||"Impossible de préparer l’attestation finale.");}
       finally{button.disabled=false;button.textContent=originalLabel;}
       return;
     }

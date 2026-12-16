@@ -466,17 +466,27 @@ export function initAcademy() {
       return;
     }
     if(button.hasAttribute("data-academy-quiz")&&activeCourse){
+      // Afficher immédiatement l'écran d'évaluation : la navigation ne doit pas dépendre du réseau.
+      const courseId=activeCourse.id;
       activeAttemptId=null;
+      view="quiz";
+      lastResult=null;
+      render();
       try{
         const client=await getAcademyCertificateClient();
         const {data:sessionData,error:sessionError}=await client.auth.getSession();
-        if(!sessionError&&sessionData.session){
-          const {data,error}=await client.functions.invoke("academy-assessment",{body:{action:"start",course_id:activeCourse.id}});
-          if(error||!data?.attempt_id)throw new Error(data?.error||error?.message||"Impossible de démarrer l’évaluation côté serveur.");
-          activeAttemptId=data.attempt_id;
+        if(sessionError)throw sessionError;
+        if(!sessionData?.session){
+          window.alert(locale()==="ar"?"سجّل الدخول لبدء التقييم وحفظ نتيجته.":locale()==="en"?"Sign in to start the assessment and save your result.":"Connecte-toi à ton compte pour démarrer l’évaluation et enregistrer ton résultat.");
+          return;
         }
-      }catch(error){window.alert(error?.message||"Impossible de démarrer l’évaluation.");return;}
-      view="quiz";lastResult=null;render();return;
+        const {data,error}=await client.functions.invoke("academy-assessment",{body:{action:"start",course_id:courseId}});
+        if(error||!data?.attempt_id)throw new Error(data?.error||error?.message||"Impossible de démarrer l’évaluation côté serveur.");
+        activeAttemptId=data.attempt_id;
+      }catch(error){
+        window.alert(error?.message||"Impossible de préparer l’évaluation. Vérifie ta connexion puis reviens à ce parcours pour réessayer.");
+      }
+      return;
     }
     if(button.hasAttribute("data-academy-reset")){
       if(window.confirm(labels().confirm)){

@@ -505,7 +505,6 @@ export function initAcademy() {
       return;
     }
     if(event.target.id!=="academy-quiz-form"||!activeCourse)return;
-||!activeCourse)return;
     event.preventDefault();
     const form=new FormData(event.target),questions=quizQuestions(activeCourse);
     const submitted=questions.map((question,index)=>({question_index:question.sourceIndex,selected_option:Number(form.get("q"+index))}));

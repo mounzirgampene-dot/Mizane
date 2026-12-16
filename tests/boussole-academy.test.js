@@ -131,3 +131,6 @@ assert.ok(academySource.includes('data-academy-practice-validate'));
 assert.ok(academySource.includes('practiceCompleted'));
 assert.ok(academySource.includes('Soumettre mon évaluation'));
 assert.ok(academySource.includes('au moins 2 bonnes réponses sur 3'));
+
+assert.ok(academySource.includes('data-academy-retry-quiz'));
+assert.ok(academySource.includes('Retake assessment'));

@@ -124,3 +124,10 @@ assert.ok(finalCertificateHandler.includes('Le navigateur a bloqué le nouvel on
 assert.ok(academySource.includes('<button type="button" data-academy-final-certificate>'));
 assert.ok(!academySource.includes("data-academy-final-certificate '+(finalReady?'':'disabled')"));
 assert.ok(academySource.includes('Attestation non encore disponible'));
+
+// Practice exercises require a written response, guidance review, then explicit completion.
+assert.ok(academySource.includes('data-academy-practice-form'));
+assert.ok(academySource.includes('data-academy-practice-validate'));
+assert.ok(academySource.includes('practiceCompleted'));
+assert.ok(academySource.includes('Soumettre mon évaluation'));
+assert.ok(academySource.includes('au moins 2 bonnes réponses sur 3'));

@@ -192,7 +192,9 @@ export function normalizeAcademyProgress(value) {
     const completedLessons = Array.isArray(entry.completedLessons) ? [...new Set(entry.completedLessons.filter(id => course.lessons.some((lesson,index)=>String(index)===id)).map(String))] : [];
     const quizScore = Number.isInteger(entry.quizScore) && entry.quizScore >= 0 && entry.quizScore <= course.quiz.length + (ACADEMY_EXTRA_QUESTIONS[course.id] ? 1 : 0) ? entry.quizScore : null;
     const attempts=Array.isArray(entry.attempts)?entry.attempts.filter(attempt=>attempt&&Number.isInteger(attempt.score)&&attempt.score>=0&&attempt.score<=course.quiz.length+(ACADEMY_EXTRA_QUESTIONS[course.id]?1:0)&&typeof attempt.at==="string").slice(-20).map(attempt=>({score:attempt.score,passed:Boolean(attempt.passed),at:attempt.at,missed:Array.isArray(attempt.missed)?attempt.missed.filter(index=>Number.isInteger(index)&&index>=0&&index<course.quiz.length+1):[]})):[];
-    courses[course.id] = {completedLessons,quizScore,completedAt:typeof entry.completedAt==="string"?entry.completedAt:null,attempts,certificateId:typeof entry.certificateId==="string"&&/^MIZ-[A-F0-9]{32}$/.test(entry.certificateId)?entry.certificateId:null};
+    const practiceCompleted=Array.isArray(entry.practiceCompleted)?[...new Set(entry.practiceCompleted.filter(index=>Number.isInteger(index)&&index>=0&&index<course.lessons.length))]:[];
+    const practiceReviewed=Array.isArray(entry.practiceReviewed)?[...new Set(entry.practiceReviewed.filter(index=>Number.isInteger(index)&&index>=0&&index<course.lessons.length))]:[];
+    courses[course.id] = {completedLessons,practiceCompleted,practiceReviewed,quizScore,completedAt:typeof entry.completedAt==="string"?entry.completedAt:null,attempts,certificateId:typeof entry.certificateId==="string"&&/^MIZ-[A-F0-9]{32}$/.test(entry.certificateId)?entry.certificateId:null};
   }
   return {version:1,courses};
 }
@@ -320,7 +322,7 @@ export function initAcademy() {
     if(last?.missed?.length){const missed=new Set(last.missed);base.sort((a,b)=>Number(missed.has(b.sourceIndex))-Number(missed.has(a.sourceIndex))||a.sourceIndex-b.sourceIndex);}
     return base;
   };
-  const entry = (course) => progress.courses[course.id] || {completedLessons:[],quizScore:null,completedAt:null,attempts:[]};
+  const entry = (course) => progress.courses[course.id] || {completedLessons:[],practiceCompleted:[],practiceReviewed:[],quizScore:null,completedAt:null,attempts:[]};
   const save = () => { if (!writeProgress(storageKey,progress)) localNote.textContent=labels().storage; };
   const open = () => {
     storageKey=getAcademyScopeKey(safeGet("mizane_active_user_v1"),safeGet("mizane_active_company_v1"));
@@ -352,17 +354,32 @@ export function initAcademy() {
       return;
     }
     if(view==="course"&&activeCourse){
-      const course=activeCourse,item=entry(course);
-      body.innerHTML=tabs+'<div class="academy-actions"><button type="button" class="secondary small" data-academy-view="catalog">'+escapeHtml(l.back)+'</button><button type="button" data-academy-quiz>'+escapeHtml(l.quiz)+'</button></div><h2>'+escapeHtml(courseText(course,"title"))+'</h2><div class="academy-meta">'+item.completedLessons.length+'/'+course.lessons.length+' '+escapeHtml(l.lessons)+'</div>'+course.lessons.map((lesson,index)=>{
+      const course=activeCourse,item=entry(course),lang=locale();
+      const practiceDone=(item.practiceCompleted||[]).length;
+      const quizStatus=item.attempts?.some(attempt=>attempt.passed)
+        ? (lang==="ar"?"ناجح":lang==="en"?"Passed":"Réussie")
+        : (lang==="ar"?"لم يجتز بعد":lang==="en"?"Not passed yet":"À réussir");
+      const quizButton=lang==="ar"?"ابدأ التقييم النهائي (3 أسئلة)":lang==="en"?"Start final assessment (3 questions)":"Commencer l’évaluation finale (3 questions)";
+      body.innerHTML=tabs+'<div class="academy-actions"><button type="button" class="secondary small" data-academy-view="catalog">'+escapeHtml(l.back)+'</button><button type="button" data-academy-quiz>'+escapeHtml(quizButton)+'</button></div><h2>'+escapeHtml(courseText(course,"title"))+'</h2><div class="academy-meta">'+item.completedLessons.length+'/'+course.lessons.length+' '+escapeHtml(l.lessons)+' · '+practiceDone+'/3 '+escapeHtml(lang==="ar"?"تمارين منجزة":lang==="en"?"exercises completed":"exercices réalisés")+'</div><p class="academy-meta">'+escapeHtml(lang==="ar"?"حالة التقييم: ":lang==="en"?"Assessment status: ":"Évaluation du parcours : ")+escapeHtml(quizStatus)+'</p>'+course.lessons.map((lesson,index)=>{
         const done=item.completedLessons.includes(String(index));
-        const practice=ACADEMY_LESSON_PRACTICE[course.id]?.[index];const lang=locale();const answer=practice?practice[lang==="ar"?4:lang==="en"?5:3]:"";const prompt=practice?practice[lang==="ar"?1:lang==="en"?2:0]:"";return '<article class="academy-lesson"><h3>'+(index+1)+'. '+escapeHtml(courseText(course,"lessonTitle",index))+'</h3>'+renderLessonContent(course,index)+(practice?'<section class="academy-practice"><h4>'+escapeHtml(lang==="ar"?"تمرين تطبيقي":lang==="en"?"Practice exercise":"Exercice d’application")+'</h4><p>'+escapeHtml(prompt)+'</p><button type="button" class="secondary small" data-academy-practice="'+index+'">'+escapeHtml(lang==="ar"?"عرض التصحيح":lang==="en"?"Show guidance":"Voir la correction")+'</button><p hidden data-academy-practice-answer="'+index+'">'+escapeHtml(answer)+'</p></section>':"")+'<button type="button" class="'+(done?'secondary small':'')+'" data-academy-lesson="'+index+'">'+escapeHtml(done?l.completed:l.done)+'</button></article>';
+        const practice=ACADEMY_LESSON_PRACTICE[course.id]?.[index];
+        const answer=practice?practice[lang==="ar"?4:lang==="en"?5:3]:"";
+        const prompt=practice?practice[lang==="ar"?1:lang==="en"?2:0]:"";
+        const reviewed=(item.practiceReviewed||[]).includes(index),practiceValidated=(item.practiceCompleted||[]).includes(index);
+        const exerciseTitle=lang==="ar"?"تمرين تطبيقي":lang==="en"?"Practice exercise":"Exercice d’application";
+        const responseLabel=lang==="ar"?"اكتب إجابتك هنا قبل الاطلاع على التصحيح":lang==="en"?"Write your answer before viewing the guidance":"Rédige ta réponse avant de consulter la correction";
+        const compareLabel=lang==="ar"?"Comparer ma réponse à la correction":lang==="en"?"Compare my answer with the guidance":"Comparer ma réponse à la correction";
+        const validateLabel=lang==="ar"?"اعتماد التمرين":lang==="en"?"Mark exercise as completed":"Valider mon exercice";
+        const validatedLabel=lang==="ar"?"تم إنجاز التمرين":lang==="en"?"Exercise completed":"Exercice validé";
+        const guidanceLabel=lang==="ar"?"التصحيح المقترح":lang==="en"?"Suggested guidance":"Correction proposée";
+        return '<article class="academy-lesson"><h3>'+(index+1)+'. '+escapeHtml(courseText(course,"lessonTitle",index))+'</h3>'+renderLessonContent(course,index)+(practice?'<section class="academy-practice"><h4>'+escapeHtml(exerciseTitle)+'</h4><p>'+escapeHtml(prompt)+'</p><form data-academy-practice-form="'+index+'"><label>'+escapeHtml(responseLabel)+'</label><textarea name="practice-response" rows="3" required style="box-sizing:border-box;width:100%;max-width:100%;margin:8px 0;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font:inherit"></textarea><button type="submit" class="secondary small">'+escapeHtml(compareLabel)+'</button></form><div '+(reviewed?'':'hidden')+' data-academy-practice-review="'+index+'"><h5>'+escapeHtml(guidanceLabel)+'</h5><p>'+escapeHtml(answer)+'</p><button type="button" class="secondary small" data-academy-practice-validate="'+index+'" '+(practiceValidated?'disabled':'')+'>'+escapeHtml(practiceValidated?validatedLabel:validateLabel)+'</button></div><p role="status" data-academy-practice-status="'+index+'">'+(practiceValidated?escapeHtml(validatedLabel):"")+'</p></section>':"")+'<button type="button" class="'+(done?'secondary small':'')+'" data-academy-lesson="'+index+'">'+escapeHtml(done?l.completed:l.done)+'</button></article>';
       }).join("");
       return;
     }
     if(view==="quiz"&&activeCourse){
       const course=activeCourse,questions=quizQuestions(course);
       const corrections=lastResult?'<div class="academy-result" role="status">'+escapeHtml(l.score)+': '+lastResult.score+'/'+questions.length+' — '+escapeHtml(lastResult.passed?l.passed:l.notPassed)+'</div>'+lastResult.answers.map(answer=>'<article class="academy-lesson"><strong>'+escapeHtml(answer.correct?l.right:l.wrong)+' · '+escapeHtml(answer.levelLabel)+'</strong><p>'+escapeHtml(answer.explanation)+'</p></article>').join(""):'';
-      body.innerHTML=tabs+'<div class="academy-actions"><button type="button" class="secondary small" data-academy-view="course">'+escapeHtml(l.back)+'</button></div><h2>'+escapeHtml(courseText(course,"title"))+' — '+escapeHtml(l.quiz)+'</h2><p>'+escapeHtml(locale()==="ar"?"تتضمن هذه المرحلة أسئلة تطبيقية مرتبطة بمواقف عملية.":locale()==="en"?"This assessment includes applied questions based on practical situations.":"Cette évaluation comprend des questions d’application fondées sur des situations concrètes.")+'</p><form id="academy-quiz-form">'+questions.map((q,index)=>'<fieldset class="academy-quiz-question"><legend>'+escapeHtml(l.question)+' '+(index+1)+' · '+escapeHtml(locale()==="ar"?(q.level==="beginner"?"مبتدئ":q.level==="intermediate"?"متوسط":"متقدم"):locale()==="en"?(q.level==="beginner"?"Beginner":q.level==="intermediate"?"Intermediate":"Advanced"):(q.level==="beginner"?"Débutant":q.level==="intermediate"?"Intermédiaire":"Avancé"))+' — '+escapeHtml(q.question)+'</legend>'+q.options.map((option,optionIndex)=>'<label class="academy-quiz-option"><input type="radio" name="q'+index+'" value="'+optionIndex+'" required><span>'+escapeHtml(option)+'</span></label>').join("")+'</fieldset>').join("")+'<button type="submit">'+escapeHtml(lastResult?l.retry:l.validate)+'</button></form>'+corrections;
+      body.innerHTML=tabs+'<div class="academy-actions"><button type="button" class="secondary small" data-academy-view="course">'+escapeHtml(l.back)+'</button></div><h2>'+escapeHtml(courseText(course,"title"))+' — '+escapeHtml(l.quiz)+'</h2><p>'+escapeHtml(locale()==="ar"?"تتضمن هذه المرحلة أسئلة تطبيقية مرتبطة بمواقف عملية.":locale()==="en"?"This assessment includes applied questions based on practical situations.":"Cette évaluation comprend des questions d’application fondées sur des situations concrètes.")+'</p><form id="academy-quiz-form">'+questions.map((q,index)=>'<fieldset class="academy-quiz-question"><legend>'+escapeHtml(l.question)+' '+(index+1)+' · '+escapeHtml(locale()==="ar"?(q.level==="beginner"?"مبتدئ":q.level==="intermediate"?"متوسط":"متقدم"):locale()==="en"?(q.level==="beginner"?"Beginner":q.level==="intermediate"?"Intermediate":"Advanced"):(q.level==="beginner"?"Débutant":q.level==="intermediate"?"Intermédiaire":"Avancé"))+' — '+escapeHtml(q.question)+'</legend>'+q.options.map((option,optionIndex)=>'<label class="academy-quiz-option"><input type="radio" name="q'+index+'" value="'+optionIndex+'" required><span>'+escapeHtml(option)+'</span></label>').join("")+'</fieldset>').join("")+'<button type="submit">'+escapeHtml(locale()==="ar"?"إرسال إجاباتي":locale()==="en"?"Submit my assessment": "Soumettre mon évaluation")+'</button></form>'+corrections;
       return;
     }
     if(view==="progress"){
@@ -394,11 +411,11 @@ export function initAcademy() {
     if(event.target===dialog)dialog.close();
     const button=event.target.closest("button");
     if(!button)return;
-    if(button.dataset.academyPractice!==undefined){
-      const index=button.dataset.academyPractice;
-      const answer=dialog.querySelector('[data-academy-practice-answer="'+index+'"]');
-      if(answer){answer.hidden=!answer.hidden;button.textContent=answer.hidden?(locale()==="ar"?"عرض التصحيح":locale()==="en"?"Show guidance":"Voir la correction"):(locale()==="ar"?"إخفاء التصحيح":locale()==="en"?"Hide guidance":"Masquer la correction");}
-      return;
+    if(button.dataset.academyPracticeValidate!==undefined&&activeCourse){
+      const index=Number(button.dataset.academyPracticeValidate),item=entry(activeCourse);
+      if(!Number.isInteger(index)||index<0||index>2)return;
+      item.practiceCompleted=[...new Set([...(item.practiceCompleted||[]),index])];
+      progress.courses[activeCourse.id]=item;save();render();return;
     }
     if(button.hasAttribute("data-academy-final-certificate")){
       const ready=COURSES.every(course=>isAcademyCourseCompleted(course,entry(course)))&&progressStats().lessons===36;
@@ -476,7 +493,19 @@ export function initAcademy() {
     }
   });
   dialog.addEventListener("submit",async event=>{
+    const practiceForm=event.target.closest("form[data-academy-practice-form]");
+    if(practiceForm&&activeCourse){
+      event.preventDefault();
+      const index=Number(practiceForm.dataset.academyPracticeForm),response=String(new FormData(practiceForm).get("practice-response")||"").trim();
+      if(!response){window.alert(locale()==="ar"?"اكتب إجابتك أولاً.":locale()==="en"?"Write your answer first.":"Rédige d’abord ta réponse.");return;}
+      const item=entry(activeCourse);item.practiceReviewed=[...new Set([...(item.practiceReviewed||[]),index])];progress.courses[activeCourse.id]=item;save();
+      const review=dialog.querySelector('[data-academy-practice-review="'+index+'"]');if(review)review.hidden=false;
+      const status=dialog.querySelector('[data-academy-practice-status="'+index+'"]');if(status)status.textContent=locale()==="ar"?"قارن إجابتك بالتصحيح ثم اعتمد إنجاز التمرين.":locale()==="en"?"Compare your answer with the guidance, then mark the exercise complete.":"Compare ta réponse à la correction, puis valide l’exercice.";
+      const button=review?.querySelector("button");if(button)button.focus();
+      return;
+    }
     if(event.target.id!=="academy-quiz-form"||!activeCourse)return;
+||!activeCourse)return;
     event.preventDefault();
     const form=new FormData(event.target),questions=quizQuestions(activeCourse);
     const submitted=questions.map((question,index)=>({question_index:question.sourceIndex,selected_option:Number(form.get("q"+index))}));

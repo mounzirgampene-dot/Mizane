@@ -1,6 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
-const courses=["start","company","accounting","commercial","stock","treasury","analytics","management","ai","documents","payroll","financial-intelligence"];
 const allowedOrigins=new Set(["https://mounzirgampene-dot.github.io","http://localhost:8000"]);
 const isAllowedOrigin=(origin:string)=>allowedOrigins.has(origin)||/^https:\/\/[a-z0-9-]+\.mizane-test-preview\.pages\.dev$/i.test(origin)||origin==="https://mizane-test-preview.pages.dev";
 Deno.serve(async(request:Request)=>{

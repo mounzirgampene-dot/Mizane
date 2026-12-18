@@ -1,6 +1,7 @@
 // MIZANE — Académie locale trilingue, utilisable hors connexion.
 import { matchesBoussoleQuery, normalizeBoussoleQuery } from "./boussole-search.js";
 import { ACADEMY_EN } from "./academy-en.js";
+import { ACADEMY_EXTRA_QUESTIONS } from "./academy-assessments.js";
 import { ACADEMY_DEEP_CONTENT } from "./academy-deep-content.js";
 import { ACADEMY_CASE_STUDIES } from "./academy-case-studies.js";
 import { ACADEMY_LESSON_PRACTICE } from "./academy-lesson-practice.js";

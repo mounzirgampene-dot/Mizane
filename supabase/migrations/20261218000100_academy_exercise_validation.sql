@@ -19,6 +19,11 @@ grant all on private.academy_exercise_completions to service_role;
 comment on table private.academy_exercise_completions is
   'Validation serveur des 36 exercices pratiques de l’Académie MIZANE ; seules les empreintes des réponses sont conservées, pas le texte libre.';
 
+-- Le registre historique autorisait au plus 20 questions par attestation ; la nouvelle attestation représente 36 exercices.
+alter table private.academy_certificates drop constraint if exists academy_certificates_total_check;
+alter table private.academy_certificates
+  add constraint academy_certificates_total_check check (total between 1 and 36 and score <= total);
+
 -- Les fonctions RPC publiques servent uniquement de passerelle contrôlée vers le schéma privé.
 create or replace function public.academy_mark_lesson_complete(p_user_id uuid,p_course_id text,p_lesson_index smallint)
 returns void
@@ -103,9 +108,9 @@ begin
     set revoked_at=now()
     where user_id=p_user_id and revoked_at is null;
   return query
-    insert into private.academy_certificates(code_hash,user_id,course_id,score,total)
+    insert into private.academy_certificates as issued_certificate(code_hash,user_id,course_id,score,total)
     values(p_code_hash,p_user_id,'academy-global',36,36)
-    returning private.academy_certificates.score,private.academy_certificates.total,private.academy_certificates.issued_at;
+    returning issued_certificate.score,issued_certificate.total,issued_certificate.issued_at;
 end;
 $$;
 

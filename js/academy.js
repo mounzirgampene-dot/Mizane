@@ -483,16 +483,6 @@ export function initAcademy() {
     }
   });
   dialog.addEventListener("submit",async event=>{
-    const startQuizForm=event.target.closest("form[data-academy-start-quiz]");
-    if(startQuizForm&&activeCourse){
-      event.preventDefault();
-      const startButton=startQuizForm.querySelector("button[type=submit]");
-      if(startButton?.dataset.busy==="true")return;
-      if(startButton){startButton.dataset.busy="true";startButton.disabled=true;}
-      try{await beginCourseQuiz();}
-      finally{if(startButton?.isConnected){startButton.dataset.busy="false";startButton.disabled=false;}}
-      return;
-    }
     const practiceForm=event.target.closest("form[data-academy-practice-form]");
     if(practiceForm&&activeCourse){
       event.preventDefault();

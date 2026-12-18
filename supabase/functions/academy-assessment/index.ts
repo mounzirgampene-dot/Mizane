@@ -32,15 +32,10 @@ Deno.serve(async (req:Request) => {
     if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))return json(400,{error:"Requête invalide."});
     body=parsed as Record<string,unknown>;
   }catch{return json(400,{error:"JSON invalide."});}
-  const db=admin.schema("private");
   const userId=authData.user.id;
   if(body.action==="reset_all"){
-    const {error:exerciseError}=await db.from("academy_exercise_completions").delete().eq("user_id",userId);
-    if(exerciseError){console.error("academy reset exercises:",exerciseError.code);return json(500,{error:"Réinitialisation des exercices impossible."});}
-    const {error:lessonError}=await db.from("academy_lesson_completions").delete().eq("user_id",userId);
-    if(lessonError){console.error("academy reset lessons:",lessonError.code);return json(500,{error:"Réinitialisation des leçons impossible."});}
-    const {error:attemptError}=await db.from("academy_assessment_attempts").delete().eq("user_id",userId);
-    if(attemptError){console.error("academy reset attempts:",attemptError.code);return json(500,{error:"Réinitialisation de l’historique impossible."});}
+    const {error}=await admin.rpc("academy_reset_progress",{p_user_id:userId});
+    if(error){console.error("academy reset progress:",error.code);return json(500,{error:"Réinitialisation de la progression impossible."});}
     return json(200,{reset:true});
   }
   const course=typeof body.course_id==="string"?body.course_id:"";
@@ -49,27 +44,24 @@ Deno.serve(async (req:Request) => {
   if(!Number.isInteger(lesson)||Number(lesson)<0||Number(lesson)>2)return json(400,{error:"Leçon ou exercice invalide."});
   const lessonIndex=Number(lesson);
   if(body.action==="complete_lesson"){
-    const {error}=await db.from("academy_lesson_completions").upsert(
-      {user_id:userId,course_id:course,lesson_index:lessonIndex},
-      {onConflict:"user_id,course_id,lesson_index"}
-    );
+    const {error}=await admin.rpc("academy_mark_lesson_complete",{p_user_id:userId,p_course_id:course,p_lesson_index:lessonIndex});
     if(error){console.error("academy lesson completion:",error.code);return json(500,{error:"Enregistrement de la leçon impossible."});}
     return json(200,{completed:true,lesson_index:lessonIndex});
   }
   if(body.action==="complete_exercise"){
     const response=typeof body.response==="string"?body.response.trim():"";
     if(response.length<20||response.length>5000)return json(400,{error:"La réponse doit contenir entre 20 et 5 000 caractères."});
-    const {data:lessonRow,error:lessonError}=await db.from("academy_lesson_completions")
-      .select("lesson_index").eq("user_id",userId).eq("course_id",course).eq("lesson_index",lessonIndex).maybeSingle();
-    if(lessonError)return json(500,{error:"Vérification de la leçon impossible."});
-    if(!lessonRow)return json(409,{error:"Terminez d’abord la leçon avant de valider son exercice."});
     const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(response));
     const responseHash=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,"0")).join("");
-    const {error}=await db.from("academy_exercise_completions").upsert(
-      {user_id:userId,course_id:course,lesson_index:lessonIndex,response_sha256:responseHash,response_length:response.length},
-      {onConflict:"user_id,course_id,lesson_index"}
-    );
-    if(error){console.error("academy exercise completion:",error.code);return json(500,{error:"Enregistrement de l’exercice impossible."});}
+    const {error}=await admin.rpc("academy_mark_exercise_complete",{
+      p_user_id:userId,p_course_id:course,p_lesson_index:lessonIndex,
+      p_response_sha256:responseHash,p_response_length:response.length
+    });
+    if(error){
+      if(String(error.message||"").includes("lesson_not_completed"))return json(409,{error:"Terminez d’abord la leçon avant de valider son exercice."});
+      console.error("academy exercise completion:",error.code);
+      return json(500,{error:"Enregistrement de l’exercice impossible."});
+    }
     return json(200,{completed:true,lesson_index:lessonIndex});
   }
   return json(400,{error:"Action inconnue."});

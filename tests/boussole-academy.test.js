@@ -78,7 +78,11 @@ assert.notEqual(getAcademyScopeKey(null,null),getAcademyScopeKey("user-a",null))
 const academySource=readFileSync(new URL("../js/academy.js",import.meta.url),"utf8");
 assert.ok(academySource.includes('action:"complete_lesson"'));
 assert.ok(academySource.includes('action:"complete_exercise"'));
-assert.ok(academySource.includes('functions.invoke("academy-certificate",{body:{action:"issue",course_id:"academy-global"}})'));
+assert.ok(academySource.includes('action:"issue",course_id:"academy-global",learner_name:learnerName'));
+assert.ok(academySource.includes("data-academy-certificate-form"));
+assert.ok(academySource.includes("academy-certificate-form"));
+assert.ok(academySource.includes("CERTIFICAT DE FORMATION"));
+assert.ok(academySource.includes("window.print()"));
 assert.ok(academySource.includes("data-academy-practice-form"));
 assert.ok(academySource.includes("data-academy-practice-validate"));
 assert.ok(academySource.includes("response.length<20"));
@@ -100,6 +104,8 @@ assert.ok(!assessmentSource.includes('body.action==="submit"'));
 const certificateSource=readFileSync(new URL("../supabase/functions/academy-certificate/index.ts",import.meta.url),"utf8");
 assert.ok(certificateSource.includes('admin.rpc("academy_can_issue_final_certificate"'));
 assert.ok(certificateSource.includes('admin.rpc("academy_issue_final_certificate"'));
+assert.ok(certificateSource.includes("p_learner_name:learnerName"));
+assert.ok(certificateSource.includes("learner_name:learnerName"));
 assert.ok(certificateSource.includes('admin.rpc("academy_find_certificate"'));
 assert.ok(certificateSource.includes("36 exercices"));
 assert.ok(!certificateSource.includes("academy_assessment_attempts"));
@@ -112,4 +118,12 @@ assert.ok(migration.includes("enable row level security"));
 assert.ok(migration.includes("revoke all on function public.academy_issue_final_certificate"));
 assert.ok(migration.includes("grant execute on function public.academy_issue_final_certificate(uuid,text) to service_role"));
 
-console.log("Académie MIZANE : 12 parcours, 36 leçons, 36 exercices trilingues, validation serveur et attestation finale vérifiés.");
+const personalisedMigration=readFileSync(new URL("../supabase/migrations/20261218000300_academy_personalized_certificate.sql",import.meta.url),"utf8");
+assert.ok(personalisedMigration.includes("learner_name text"));
+assert.ok(personalisedMigration.includes("organization text"));
+assert.ok(personalisedMigration.includes("learner_title text"));
+assert.ok(personalisedMigration.includes("country text"));
+assert.ok(personalisedMigration.includes("p_learner_name text"));
+assert.ok(personalisedMigration.includes("academy_find_certificate(text)"));
+
+console.log("Académie MIZANE : 12 parcours, 36 leçons, 36 exercices trilingues, validation serveur et attestation personnalisée vérifiés.");

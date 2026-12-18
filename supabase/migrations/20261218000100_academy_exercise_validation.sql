@@ -24,11 +24,12 @@ alter table private.academy_certificates drop constraint if exists academy_certi
 alter table private.academy_certificates
   add constraint academy_certificates_total_check check (total between 1 and 36 and score <= total);
 
--- Les fonctions RPC publiques servent uniquement de passerelle contrôlée vers le schéma privé.
+-- Les RPC sont invocables uniquement avec service_role ; elles s'exécutent avec ses privilèges.
+grant usage on schema private to service_role;
 create or replace function public.academy_mark_lesson_complete(p_user_id uuid,p_course_id text,p_lesson_index smallint)
 returns void
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $$
 begin
@@ -43,7 +44,7 @@ create or replace function public.academy_mark_exercise_complete(
 )
 returns void
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $$
 begin
@@ -65,7 +66,7 @@ $$;
 create or replace function public.academy_reset_progress(p_user_id uuid)
 returns void
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $$
 begin
@@ -79,7 +80,7 @@ create or replace function public.academy_can_issue_final_certificate(p_user_id 
 returns boolean
 language sql
 stable
-security definer
+security invoker
 set search_path = ''
 as $$
   select not exists (
@@ -97,7 +98,7 @@ $$;
 create or replace function public.academy_issue_final_certificate(p_user_id uuid,p_code_hash text)
 returns table(score smallint,total smallint,issued_at timestamptz)
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $$
 begin
@@ -118,7 +119,7 @@ create or replace function public.academy_find_certificate(p_code_hash text)
 returns table(course_id text,score smallint,total smallint,issued_at timestamptz,revoked_at timestamptz)
 language sql
 stable
-security definer
+security invoker
 set search_path = ''
 as $$
   select c.course_id,c.score,c.total,c.issued_at,c.revoked_at

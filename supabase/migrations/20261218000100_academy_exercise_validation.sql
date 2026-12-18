@@ -8,7 +8,7 @@ create table if not exists private.academy_exercise_completions (
   primary key (user_id, course_id, lesson_index),
   constraint academy_exercise_requires_lesson
     foreign key (user_id, course_id, lesson_index)
-    references private.academy_lesson_completions(user_id, course_id, lesson_index)
+    references public.academy_lesson_completions(user_id, course_id, lesson_index)
     on delete cascade
 );
 create index if not exists academy_exercise_user_course_idx
@@ -33,7 +33,7 @@ security invoker
 set search_path = ''
 as $$
 begin
-  insert into private.academy_lesson_completions(user_id,course_id,lesson_index)
+  insert into public.academy_lesson_completions(user_id,course_id,lesson_index)
   values(p_user_id,p_course_id,p_lesson_index)
   on conflict(user_id,course_id,lesson_index) do nothing;
 end;
@@ -49,7 +49,7 @@ set search_path = ''
 as $$
 begin
   if not exists (
-    select 1 from private.academy_lesson_completions
+    select 1 from public.academy_lesson_completions
     where user_id=p_user_id and course_id=p_course_id and lesson_index=p_lesson_index
   ) then
     raise exception 'lesson_not_completed';
@@ -71,8 +71,9 @@ set search_path = ''
 as $$
 begin
   delete from private.academy_exercise_completions where user_id=p_user_id;
-  delete from private.academy_lesson_completions where user_id=p_user_id;
-  delete from private.academy_assessment_attempts where user_id=p_user_id;
+  delete from public.academy_lesson_completions where user_id=p_user_id;
+  delete from public.academy_assessment_attempts where user_id=p_user_id;
+  update private.academy_certificates set revoked_at=now() where user_id=p_user_id and revoked_at is null;
 end;
 $$;
 
@@ -87,7 +88,7 @@ as $$
     select course_id
     from unnest(array['start','company','accounting','commercial','stock','treasury','analytics','management','ai','documents','payroll','financial-intelligence']::text[]) as required(course_id)
     where
-      (select count(*) from private.academy_lesson_completions l
+      (select count(*) from public.academy_lesson_completions l
        where l.user_id=p_user_id and l.course_id=required.course_id) <> 3
       or
       (select count(*) from private.academy_exercise_completions e

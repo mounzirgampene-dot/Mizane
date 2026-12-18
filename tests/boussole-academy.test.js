@@ -115,7 +115,7 @@ assert.ok(academySource.includes('action:"reset_all"'));
 assert.ok(assessmentSource.includes('body.action==="reset_all"'));
 
 // Final certificate window must be opened synchronously in the click event (mobile popup blockers).
-const finalCertificateHandler = academySource.slice(academySource.indexOf('data-academy-final-certificate'), academySource.indexOf('if(button.dataset.academyView)'));
+const finalCertificateHandler = academySource.slice(academySource.indexOf('if(button.hasAttribute("data-academy-final-certificate"))'), academySource.indexOf('if(button.dataset.academyView)'));
 assert.ok(finalCertificateHandler.includes('window.open("about:blank","_blank")'));
 assert.ok(finalCertificateHandler.indexOf('window.open("about:blank","_blank")') < finalCertificateHandler.indexOf('await getAcademyCertificateClient'));
 assert.ok(finalCertificateHandler.includes('Le navigateur a bloqué le nouvel onglet'));

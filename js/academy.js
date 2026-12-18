@@ -415,13 +415,13 @@ export function initAcademy() {
     const submitButton=form.querySelector('button[type="submit"]');
     submitButton.disabled=true;
     const certificateWindow=window.open("about:blank","_blank");
+    if(!certificateWindow){submitButton.disabled=false;window.alert("Autorisez les fenêtres contextuelles pour afficher votre attestation.");return;}
     try{
       const client=await getAcademyCertificateClient();
       const {data:sessionData,error:sessionError}=await client.auth.getSession();
       if(sessionError||!sessionData.session)throw new Error("Connectez-vous pour émettre une attestation vérifiable.");
       const {data,error}=await client.functions.invoke("academy-certificate",{body:{action:"issue",course_id:"academy-global",learner_name:learnerName,organization,learner_title:learnerTitle,country}});
       if(error||!data?.code)throw new Error(data?.error||error?.message||"L’émission de l’attestation a échoué.");
-      if(!certificateWindow)throw new Error("Le navigateur a bloqué le nouvel onglet. Autorisez les fenêtres contextuelles puis réessayez.");
       const lang=locale(),rtl=lang==="ar";
       const date=new Date(data.issued_at||Date.now()).toLocaleDateString(lang==="ar"?"ar":lang==="en"?"en":"fr",{day:"2-digit",month:"long",year:"numeric"});
       const heading=lang==="ar"?"شهادة إتمام أكاديمية ميزان":lang==="en"?"MIZANE Academy — Certificate of Completion":"Attestation de réussite — Académie MIZANE";

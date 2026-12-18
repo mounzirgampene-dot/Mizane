@@ -453,8 +453,8 @@ export function initAcademy() {
       }finally{button.disabled=false;button.textContent=originalLabel;}
       return;
     }
-    if(button.dataset.academyView){view=button.dataset.academyView;lastResult=null;render();return;}
-    if(button.dataset.academyCourse){activeCourse=COURSES.find(course=>course.id===button.dataset.academyCourse)||null;view="course";lastResult=null;render();return;}
+    if(button.dataset.academyView){view=button.dataset.academyView;render();return;}
+    if(button.dataset.academyCourse){activeCourse=COURSES.find(course=>course.id===button.dataset.academyCourse)||null;view="course";render();return;}
     if(button.dataset.academyLesson!==undefined&&activeCourse){
       const item=entry(activeCourse),id=String(button.dataset.academyLesson),lessonIndex=Number(id);
       try{

@@ -1,8 +1,10 @@
 // MIZANE — Service worker : cache hors-ligne.
-const CACHE = "mizane-v190";
+const CACHE = "mizane-v210";
 const ASSETS = [
   "./",
   "index.html",
+  "academy-verification.html",
+  "js/academy-verification.js",
   "css/style.css",
   "js/app.js",
   "js/payroll.js",
@@ -17,6 +19,9 @@ const ASSETS = [
   "js/supabase-config.js",
   "js/boussole-search.js",
   "js/academy.js",
+  "js/academy-deep-content.js",
+  "js/academy-case-studies.js",
+  "js/academy-lesson-practice.js",
   "js/academy-en.js",
   "js/state.js",
   "js/accounting.js",

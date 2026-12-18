@@ -129,5 +129,31 @@ export const ACADEMY_EN = {
       {question:"A supporting document should be…",options:["Identifiable and linked to the transaction","Named at random","Stored without controls"],explanation:"Consistent classification makes evidence easier to retrieve and verify."},
       {question:"Before deleting an old document vault, you should…",options:["Inventory it and reconcile its contents","Delete first and search later","Only rename the files"],explanation:"Recovery and verification must come before deletion."}
     ]
-  }
+  },
+  payroll: {
+    title:"Payroll management",
+    description:"Prepare, review, approve and track payroll in line with the company's jurisdiction and applicable rules.",
+    lessons:[
+      ["Prepare employee records","Maintain a reliable record for each employee: relevant identity, role, start date, status, compensation elements and company-specific settings. Check access rights before viewing records. Payroll information is confidential; collect and share only what authorized people need."],
+      ["Prepare and review a payroll period","Select the company, month and year. Review recurring compensation, absences, leave and other variable items before calculation. Compare results with available contracts and supporting records, investigate unusual values and correct discrepancies before approval. Legal and social rules must be confirmed for the relevant country."],
+      ["Approve, pay and post payroll","After required checks and authorizations, approve the period, review payslips and track payment. Use available exports and accounting integration while checking the journal, accounts and period. A legal profile marked research required is not a certified rate table: never apply a legal or social rate without a current official source and competent review."]
+    ],
+    quiz:[
+      {question:"What should be checked before calculating payroll?",options:["Fixed and variable items and supporting records","An assumed rate","Absences can be ignored"],explanation:"The calculation depends on employee data and period items, which must be reviewed."},
+      {question:"A legal profile marked research required means…",options:["Rates are certified","Rules must be verified against official sources","Payroll can be approved without review"],explanation:"Unverified information must never be presented as a certified legal rule."}
+    ]
+  },
+  "financial-intelligence": {
+    title:"MIZANE financial intelligence",
+    description:"Read automated analyses, understand alerts and interact with the financial assistant.",
+    lessons:[
+      ["Read automated analyses","First check the active company, period, currency and availability of accounting entries. Review revenue, expenses, result, margins and cash movements, then compare periods when the data is comparable. Movements over a period are not balance-sheet balances; missing or incomplete data must remain visible."],
+      ["Interpret profitability, alerts and projections","Analyze results by activity or project only when allocations exist and are sufficiently reliable. Read each alert together with its period, threshold and triggering data; distinguish a signal, an anomaly to investigate and a decision. Projections are indicative and depend on available history; they do not guarantee future results."],
+      ["Use the assistant while retaining control","Ask a precise question, specify the period and request the evidence supporting the answer. Verify figures in MIZANE reports and source records. The assistant helps explain; it does not replace professional judgment and must not create or modify entries, payroll or transactions. Configuration rights differ from consultation rights."]
+    ],
+    quiz:[
+      {question:"What does a cash-movement chart over a period represent?",options:["Movements during the period, not automatically a balance at a date","A certified bank balance","A guaranteed forecast"],explanation:"A cumulative flow over a period must not be presented as a balance-sheet or bank balance."},
+      {question:"What is the right way to use the financial assistant?",options:["Accept every answer without checking","Ask it to modify entries","Ask a precise question, then verify sources and figures"],explanation:"The assistant explains and guides; an authorized user must verify data and decisions."}
+    ]
+  },
 };

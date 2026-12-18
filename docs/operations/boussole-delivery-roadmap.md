@@ -153,3 +153,23 @@ Les contrôles du commit final de PR #176 et de son commit de fusion sont réuss
 3. Raccorder la lecture média côté lecteur documentaire.
 4. Préparer une migration de performance pour les index et politiques, avec tests transactionnels et Advisors.
 5. N'envisager Production qu'après validation explicite distincte et revue de sécurité complète.
+
+
+## 11. Mise à jour de l'Académie — 12 décembre 2026
+
+Le curriculum local a été élargi après l'intégration des modules Paie et Intelligence financière MIZANE.
+
+- Catalogue : 12 parcours.
+- Contenus : 36 leçons et 24 questions avec réponses et explications.
+- Langues : français, arabe et anglais.
+- Nouveaux parcours : Gestion de la paie ; Intelligence financière MIZANE.
+- Les contenus restent embarqués, précachés et utilisables hors connexion.
+- La progression reste locale et cloisonnée par utilisateur et entreprise ; la synchronisation cloud n'est pas déclarée disponible.
+
+Références de livraison :
+- `js/academy.js` : catalogue FR/AR.
+- `js/academy-en.js` : contenu anglais.
+- `tests/boussole-academy.test.js` : contrôles du curriculum.
+- `docs/operations/academy-curriculum-v2.md` : objectifs, séquences pédagogiques, limites et critères d'acceptation.
+
+Cette mise à jour du contenu ne livre pas les évolutions encore prévues : cours longs complets, exercices interactifs isolés, classes, suivi collectif, attestations ou synchronisation cloud.

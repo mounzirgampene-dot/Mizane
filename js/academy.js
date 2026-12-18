@@ -421,23 +421,25 @@ export function initAcademy() {
   }
   toggle.addEventListener("click",open);
   dialog.querySelector("[data-academy-close]").addEventListener("click",()=>dialog.close());
+  document.addEventListener("click",event=>{
+    const quizButton=event.composedPath().find(node=>node instanceof Element&&node.matches("button[data-academy-quiz]"));
+    if(!quizButton||!dialog.contains(quizButton))return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if(quizButton.dataset.busy==="true")return;
+    quizButton.dataset.busy="true";
+    quizButton.disabled=true;
+    void beginCourseQuiz().finally(()=>{
+      if(quizButton.isConnected){
+        quizButton.dataset.busy="false";
+        quizButton.disabled=false;
+      }
+    });
+  },true);
   dialog.addEventListener("click",async event=>{
     if(event.target===dialog)dialog.close();
-    const button=event.target.closest("button");
+    const button=event.target instanceof Element?event.target.closest("button"):null;
     if(!button)return;
-    if(button.hasAttribute("data-academy-quiz")){
-      event.preventDefault();
-      if(button.dataset.busy==="true")return;
-      button.dataset.busy="true";
-      button.disabled=true;
-      void beginCourseQuiz().finally(()=>{
-        if(button.isConnected){
-          button.dataset.busy="false";
-          button.disabled=false;
-        }
-      });
-      return;
-    }
     if(button.dataset.academyPracticeValidate!==undefined&&activeCourse){
       const index=Number(button.dataset.academyPracticeValidate),item=entry(activeCourse);
       if(!Number.isInteger(index)||index<0||index>2)return;

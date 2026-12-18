@@ -236,6 +236,15 @@ export function initAcademy() {
   document.body.append(dialog);
   const style = document.createElement("style");
   style.textContent = `
+    .academy-final-card{background:linear-gradient(135deg,#0b2530 0%,#123e46 58%,#14665f 100%);color:#f7fffd;border:1px solid #267c74;padding:22px;box-shadow:0 14px 36px #062c3326}
+    .academy-final-card h3{color:#b8fff0;font-size:1.2rem}.academy-final-card p{color:#e2f5f1}.academy-final-card .academy-progress{background:#ffffff30;height:9px}.academy-final-card .academy-progress span{background:#5eead4}
+    .academy-final-kicker{font-size:.68rem;letter-spacing:.16em;font-weight:800;color:#8cebd9;margin-bottom:10px}
+    .academy-certificate-form{margin:14px 0 20px;padding:20px;border:1px solid var(--border);border-radius:16px;background:var(--card);box-shadow:0 12px 32px #0000000c}
+    .academy-form-heading span{font-size:.68rem;letter-spacing:.15em;font-weight:800;color:var(--teal-dark)}.academy-form-heading h3{margin:6px 0;color:var(--text);font-size:1.15rem}.academy-form-heading p,.academy-form-privacy{font-size:.86rem;line-height:1.55;color:var(--muted)}
+    .academy-certificate-form label{display:flex;flex-direction:column;gap:6px;font-size:.86rem;font-weight:650;margin:12px 0}
+    .academy-certificate-form input{box-sizing:border-box;width:100%;padding:12px 13px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);font:inherit;min-height:46px}
+    .academy-certificate-form input:focus{outline:2px solid #14b8a6;outline-offset:1px}.academy-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px}
+    .academy-form-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:16px}
     .academy-dialog{border:0;border-radius:16px;padding:0;width:min(920px,94vw);max-width:920px;max-height:88vh;background:var(--card);color:var(--text);box-shadow:0 18px 60px rgba(0,0,0,.28)}
     .academy-dialog::backdrop{background:rgba(15,23,42,.62)}
     .academy-shell{display:flex;flex-direction:column;max-height:88vh}
@@ -263,7 +272,7 @@ export function initAcademy() {
     .academy-result{padding:12px;border-radius:10px;background:var(--th-bg);margin:12px 0}
     .academy-dialog [dir=rtl]{text-align:right}
     .academy-dialog button{white-space:normal}
-    @media(max-width:600px){.academy-dialog{width:96vw;max-height:92vh}.academy-header,.academy-body{padding:14px}.academy-shell{max-height:92vh}.academy-grid{grid-template-columns:1fr}}
+    @media(max-width:600px){.academy-form-grid{grid-template-columns:1fr}.academy-dialog{width:96vw;max-height:92vh}.academy-header,.academy-body{padding:14px}.academy-shell{max-height:92vh}.academy-grid{grid-template-columns:1fr}}
   `;
   document.head.append(style);
   const body = dialog.querySelector("#academy-body");
@@ -272,6 +281,7 @@ export function initAcademy() {
   let view = "catalog";
   let activeCourse = null;
   let catalogQuery = "";
+  let certificateFormOpen = false;
   let progress = createEmptyAcademyProgress();
   let storageKey = "";
   const locale = () => document.documentElement.lang === "ar" ? "ar" : document.documentElement.lang === "en" ? "en" : "fr";
@@ -316,7 +326,7 @@ export function initAcademy() {
   const open = () => {
     storageKey=getAcademyScopeKey(safeGet("mizane_active_user_v1"),safeGet("mizane_active_company_v1"));
     progress=readProgress(storageKey);
-    view="catalog";activeCourse=null;catalogQuery="";
+    view="catalog";activeCourse=null;catalogQuery="";certificateFormOpen=false;
     render();
     dialog.showModal();
   };
@@ -372,7 +382,7 @@ export function initAcademy() {
       const finalMessage=finalReady
         ? (locale()==="ar"?"اكتملت المسارات الاثنا عشر والدروس الستة والثلاثون والتمارين الستة والثلاثون.":locale()==="en"?"All 12 paths, 36 lessons and 36 practical exercises are complete.":"Les 12 parcours, les 36 leçons et les 36 exercices pratiques sont validés.")
         : (locale()==="ar"?"أكمل الدروس والتمارين التطبيقية في المسارات الاثني عشر للحصول على الشهادة النهائية.":locale()==="en"?"Complete the lessons and practical exercises in all 12 paths to unlock the final certificate.":"Terminez les 36 leçons et les 36 exercices pratiques des 12 parcours pour débloquer l’attestation finale.");
-      body.innerHTML=tabs+'<div class="academy-card"><h3>'+stats.completed+'/'+COURSES.length+' — '+escapeHtml(l.total)+'</h3><p>'+stats.lessons+'/36 '+escapeHtml(l.lessonTotal)+' · '+stats.exercises+'/36 '+escapeHtml(locale()==="ar"?"تمارين مكتملة":locale()==="en"?"exercises completed":"exercices validés")+'</p><div class="academy-progress"><span style="width:'+percent+'%"></span></div><p>'+escapeHtml(finalMessage)+'</p><button type="button" data-academy-final-certificate>'+escapeHtml(finalLabel)+'</button></div><div class="academy-grid">'+COURSES.map(course=>{
+      body.innerHTML=tabs+'<div class="academy-card academy-final-card"><div class="academy-final-kicker">MIZANE ACADEMY · CERTIFICATION</div><h3>'+stats.completed+'/'+COURSES.length+' — '+escapeHtml(l.total)+'</h3><p>'+stats.lessons+'/36 '+escapeHtml(l.lessonTotal)+' · '+stats.exercises+'/36 '+escapeHtml(locale()==="ar"?"تمارين مكتملة":locale()==="en"?"exercises completed":"exercices validés")+'</p><div class="academy-progress"><span style="width:'+percent+'%"></span></div><p>'+escapeHtml(finalMessage)+'</p><button type="button" data-academy-final-certificate>'+escapeHtml(finalLabel)+'</button></div>'+(certificateFormOpen?'<form class="academy-certificate-form" data-academy-certificate-form><div class="academy-form-heading"><span>ÉTAPE FINALE</span><h3>'+escapeHtml(locale()==="ar"?"بيانات صاحب الشهادة":locale()==="en"?"Certificate holder details":"Informations du titulaire")+'</h3><p>'+escapeHtml(locale()==="ar"?"أدخل بياناتك كما تريد ظهورها في الشهادة.":"Renseignez les informations exactement comme elles doivent apparaître sur votre attestation.")+'</p></div><label>'+escapeHtml(locale()==="ar"?"الاسم الكامل *":locale()==="en"?"Full name *":"Nom et prénom(s) *")+'<input name="learner_name" required minlength="2" maxlength="120" autocomplete="name" value="'+escapeHtml(safeGet("mizane_profile_name_v1")||safeGet("mizane_user_name_v1")||"")+'"></label><div class="academy-form-grid"><label>'+escapeHtml(locale()==="ar"?"المؤسسة (اختياري)":locale()==="en"?"Organization (optional)":"Organisation ou établissement (facultatif)")+'<input name="organization" maxlength="160" autocomplete="organization"></label><label>'+escapeHtml(locale()==="ar"?"الصفة أو الوظيفة (اختياري)":locale()==="en"?"Role or title (optional)":"Fonction ou titre (facultatif)")+'<input name="learner_title" maxlength="120"></label><label>'+escapeHtml(locale()==="ar"?"البلد (اختياري)":locale()==="en"?"Country (optional)":"Pays (facultatif)")+'<input name="country" maxlength="80" autocomplete="country-name"></label></div><p class="academy-form-privacy">'+escapeHtml(locale()==="ar"?"ستظهر هذه البيانات على الشهادة. لا تدخل معلومات لا تريد نشرها على وثيقة قد تشاركها.":"Ces informations figureront sur l’attestation. N’indiquez que les éléments que vous acceptez de faire apparaître sur un document partageable.")+'</p><div class="academy-form-actions"><button type="button" class="secondary" data-academy-certificate-cancel>'+escapeHtml(locale()==="ar"?"إلغاء":locale()==="en"?"Cancel":"Annuler")+'</button><button type="submit">'+escapeHtml(locale()==="ar"?"إنشاء الشهادة":locale()==="en"?"Create certificate":"Générer mon attestation")+'</button></div></form>':'')+'<div class="academy-grid">'+COURSES.map(course=>{
         const item=entry(course),done=isAcademyCourseCompleted(course,item);
         return '<article class="academy-card"><h3>'+escapeHtml(courseText(course,"title"))+'</h3><p>'+item.completedLessons.length+'/3 '+escapeHtml(l.lessons)+' · '+item.practiceCompleted.length+'/3 '+escapeHtml(locale()==="ar"?"تمارين":locale()==="en"?"exercises":"exercices")+' · '+(done?escapeHtml(l.completed):escapeHtml(l.notPassed))+'</p><button type="button" data-academy-course="'+course.id+'">'+escapeHtml(l.start)+'</button></article>';
       }).join("")+'</div><div class="academy-actions" style="margin-top:16px"><button type="button" class="danger small" data-academy-reset>'+escapeHtml(l.reset)+'</button></div>';
@@ -392,6 +402,45 @@ export function initAcademy() {
   });
   toggle.addEventListener("click",open);
   dialog.querySelector("[data-academy-close]").addEventListener("click",()=>dialog.close());
+  dialog.addEventListener("submit",async event=>{
+    const form=event.target;
+    if(!(form instanceof HTMLFormElement)||!form.matches("[data-academy-certificate-form]"))return;
+    event.preventDefault();
+    const values=new FormData(form);
+    const learnerName=String(values.get("learner_name")||"").trim();
+    const organization=String(values.get("organization")||"").trim();
+    const learnerTitle=String(values.get("learner_title")||"").trim();
+    const country=String(values.get("country")||"").trim();
+    if(learnerName.length<2){window.alert("Veuillez saisir votre nom complet.");return;}
+    const submitButton=form.querySelector('button[type="submit"]');
+    submitButton.disabled=true;
+    const certificateWindow=window.open("about:blank","_blank");
+    try{
+      const client=await getAcademyCertificateClient();
+      const {data:sessionData,error:sessionError}=await client.auth.getSession();
+      if(sessionError||!sessionData.session)throw new Error("Connectez-vous pour émettre une attestation vérifiable.");
+      const {data,error}=await client.functions.invoke("academy-certificate",{body:{action:"issue",course_id:"academy-global",learner_name:learnerName,organization,learner_title:learnerTitle,country}});
+      if(error||!data?.code)throw new Error(data?.error||error?.message||"L’émission de l’attestation a échoué.");
+      if(!certificateWindow)throw new Error("Le navigateur a bloqué le nouvel onglet. Autorisez les fenêtres contextuelles puis réessayez.");
+      const lang=locale(),rtl=lang==="ar";
+      const date=new Date(data.issued_at||Date.now()).toLocaleDateString(lang==="ar"?"ar":lang==="en"?"en":"fr",{day:"2-digit",month:"long",year:"numeric"});
+      const heading=lang==="ar"?"شهادة إتمام أكاديمية ميزان":lang==="en"?"MIZANE Academy — Certificate of Completion":"Attestation de réussite — Académie MIZANE";
+      const statement=lang==="ar"?"تشهد أكاديمية ميزان بأن":"L’Académie MIZANE certifie que";
+      const completed=lang==="ar"?"قد أتم بنجاح المسارات التعليمية الاثني عشر، بما يشمل 36 درساً و36 تمريناً تطبيقياً.":lang==="en"?"has successfully completed all twelve learning paths, comprising 36 lessons and 36 practical exercises.":"a achevé avec succès les douze parcours de formation, comprenant 36 leçons et 36 exercices pratiques.";
+      const verify=lang==="ar"?"التحقق من صحة الشهادة":lang==="en"?"Verify certificate":"Vérifier l’authenticité";
+      const print=lang==="ar"?"طباعة الشهادة":lang==="en"?"Print certificate":"Imprimer l’attestation";
+      const verificationUrl="https://mounzirgampene-dot.github.io/Mizane/academy-verification.html?code="+encodeURIComponent(data.code);
+      const optional=[organization,learnerTitle,country].filter(Boolean);
+      const details=optional.map((v)=>'<span>'+escapeHtml(v)+'</span>').join('<i>·</i>');
+      const html='<!doctype html><html lang="'+lang+'" dir="'+(rtl?"rtl":"ltr")+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escapeHtml(heading)+'</title><style>*{box-sizing:border-box}body{margin:0;background:#eef2f3;color:#18313b;font-family:Inter,Arial,sans-serif}.toolbar{max-width:1120px;margin:22px auto 12px;display:flex;justify-content:flex-end;gap:10px;padding:0 18px}.toolbar button,.toolbar a{border:0;border-radius:9px;padding:11px 16px;background:#0d766e;color:white;text-decoration:none;font-weight:700;font-size:14px;cursor:pointer}.toolbar a{background:#fff;color:#164b50;border:1px solid #d5e1e2}.page{width:min(1120px,calc(100% - 36px));min-height:790px;margin:0 auto 30px;padding:54px 66px;background:#fff;box-shadow:0 18px 60px #102b3520;position:relative;overflow:hidden}.page:before{content:"";position:absolute;inset:15px;border:1px solid #c5a76b;pointer-events:none}.page:after{content:"";position:absolute;width:330px;height:330px;border:1px solid #e7edf0;border-radius:50%;right:-160px;top:-170px;box-shadow:0 0 0 22px #f7f9f9,0 0 0 23px #e7edf0}.brand{display:flex;align-items:center;justify-content:center;gap:12px;color:#126b66;font-size:14px;letter-spacing:.22em;font-weight:800}.brand-mark{width:42px;height:42px;border:2px solid #b89655;transform:rotate(45deg);display:grid;place-items:center;color:#126b66;font-size:20px;letter-spacing:0}.brand-mark span{transform:rotate(-45deg)}.rule{width:86px;height:2px;background:#b89655;margin:30px auto}.eyebrow{text-align:center;color:#a17e42;font-size:11px;letter-spacing:.24em;font-weight:800;margin:34px 0 10px}.title{text-align:center;font-family:Georgia,serif;font-size:clamp(27px,4vw,43px);font-weight:500;color:#173b43;margin:0 0 20px}.statement{text-align:center;font-size:17px;color:#53666b;line-height:1.7;margin:0 auto 14px;max-width:760px}.name{text-align:center;font-family:Georgia,serif;font-size:clamp(28px,4.5vw,46px);font-weight:700;color:#0e6e68;margin:18px auto 14px;overflow-wrap:anywhere}.details{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;color:#66777a;font-size:14px}.details i{color:#b89655;font-style:normal}.completion{text-align:center;font-size:16px;line-height:1.8;color:#53666b;max-width:780px;margin:24px auto 34px}.stats{display:flex;justify-content:center;gap:0;margin:0 auto 38px;max-width:580px;border-block:1px solid #e4e9e7;padding:17px 0}.stats div{flex:1;text-align:center;color:#183d43;font-size:13px;font-weight:700}.stats strong{display:block;font-family:Georgia,serif;font-size:25px;color:#14766e}.footer{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-top:38px}.sign{width:220px;text-align:center;border-top:1px solid #aab8b6;padding-top:9px;font-size:12px;color:#647579}.seal{width:108px;height:108px;border:2px solid #b89655;border-radius:50%;display:grid;place-items:center;text-align:center;color:#9a783f;font-size:10px;font-weight:800;letter-spacing:.1em;outline:1px dashed #c9b27f;outline-offset:-8px}.meta{text-align:center;margin-top:26px;font-size:11px;color:#758488;line-height:1.8}.code{font-weight:800;letter-spacing:.12em;color:#234b50}.verify{color:#0e6e68;text-decoration:none;font-weight:700}@media(max-width:650px){.page{padding:40px 28px;min-height:0}.footer{align-items:center;flex-direction:column}.sign{order:2}.seal{order:1}.stats{gap:10px}.toolbar{justify-content:center}}@page{size:A4 landscape;margin:0}@media print{body{background:white}.toolbar{display:none}.page{width:297mm;height:210mm;min-height:210mm;margin:0;padding:17mm 22mm;box-shadow:none;page-break-after:avoid}.page:before{inset:7mm}.page:after{right:-42mm;top:-45mm}.title{font-size:34px}.name{font-size:40px}.footer{margin-top:24px}.meta{margin-top:14px}}</style></head><body><nav class="toolbar"><button onclick="window.print()">'+escapeHtml(print)+'</button><a href="'+escapeHtml(verificationUrl)+'">'+escapeHtml(verify)+'</a></nav><main class="page"><div class="brand"><span class="brand-mark"><span>M</span></span><span>MIZANE ACADEMY</span></div><div class="rule"></div><p class="eyebrow">'+(lang==="ar"?"شهادة إتمام وتقدير":lang==="en"?"CERTIFICATE OF ACHIEVEMENT":"CERTIFICAT DE FORMATION")+'</p><h1 class="title">'+escapeHtml(heading)+'</h1><p class="statement">'+escapeHtml(statement)+'</p><div class="name">'+escapeHtml(learnerName)+'</div><div class="details">'+details+'</div><p class="completion">'+escapeHtml(completed)+'</p><section class="stats"><div><strong>12</strong>'+ (lang==="ar"?"مساراً":lang==="en"?"LEARNING PATHS":"PARCOURS")+'</div><div><strong>36</strong>'+(lang==="ar"?"درساً":lang==="en"?"LESSONS":"LEÇONS")+'</div><div><strong>36</strong>'+(lang==="ar"?"تمريناً":lang==="en"?"EXERCISES":"EXERCICES")+'</div></section><div class="footer"><div class="sign">'+escapeHtml(lang==="ar"?"إدارة أكاديمية ميزان":lang==="en"?"MIZANE Academy Administration":"Direction de l’Académie MIZANE")+'</div><div class="seal">'+(lang==="ar"?"موثقة<br>ميزان":lang==="en"?"MIZANE<br>VERIFIED":"MIZANE<br>VÉRIFIÉE")+'</div><div class="sign">'+escapeHtml(date)+'<br>'+(lang==="ar"?"تاريخ الإصدار":lang==="en"?"DATE OF ISSUE":"DATE DE DÉLIVRANCE")+'</div></div><div class="meta"><span class="code">'+escapeHtml(data.code)+'</span><br>'+escapeHtml(lang==="ar"?"يمكن التحقق من هذه الشهادة عبر الرابط الرسمي":lang==="en"?"This certificate can be verified online":"Cette attestation peut être vérifiée en ligne")+' · <a class="verify" href="'+escapeHtml(verificationUrl)+'">'+escapeHtml(verificationUrl)+'</a></div></main></body></html>';
+      certificateWindow.document.open();certificateWindow.document.write(html);certificateWindow.document.close();
+      localNote.textContent="Attestation personnalisée créée. Vous pouvez l’imprimer ou l’enregistrer en PDF.";
+      certificateFormOpen=false;render();
+    }catch(error){
+      if(certificateWindow&&!certificateWindow.closed)certificateWindow.close();
+      window.alert(error?.message||"Impossible de préparer l’attestation finale.");
+    }finally{if(submitButton.isConnected)submitButton.disabled=false;}
+  });
   dialog.addEventListener("click",async event=>{
     if(event.target===dialog)dialog.close();
     const button=event.target instanceof Element?event.target.closest("button"):null;
@@ -421,38 +470,10 @@ export function initAcademy() {
       return;
     }
     if(button.hasAttribute("data-academy-final-certificate")){
-      const stats=progressStats();
-      const ready=stats.lessons===36&&stats.exercises===36&&stats.completed===12;
-      if(!ready){
-        const message="Attestation non encore disponible : "+stats.lessons+"/36 leçons et "+stats.exercises+"/36 exercices validés. Terminez les leçons et leurs exercices dans les 12 parcours.";
-        localNote.textContent=message;window.alert(message);return;
-      }
-      const originalLabel=button.textContent;button.disabled=true;localNote.textContent="Préparation de votre attestation…";
-      const certificateWindow=window.open("about:blank","_blank");
-      try {
-        const lang=locale();
-        const heading=lang==="ar"?"الشهادة النهائية لإتمام أكاديمية ميزان":lang==="en"?"MIZANE Academy — Final Certificate":"Attestation finale de l’Académie MIZANE";
-        const statement=lang==="ar"?"تشهد أكاديمية ميزان بأن المتعلم قد أتم المسارات الاثني عشر والدروس الستة والثلاثين والتمارين التطبيقية الستة والثلاثين.":lang==="en"?"This certifies that the learner has completed all 12 learning paths, 36 lessons and 36 practical exercises.":"L’Académie MIZANE atteste que l’apprenant a achevé les 12 parcours, les 36 leçons et les 36 exercices pratiques.";
-        const learner=String(safeGet("mizane_profile_name_v1")||safeGet("mizane_user_name_v1")||"");
-        const client=await getAcademyCertificateClient();
-        const {data:sessionData,error:sessionError}=await client.auth.getSession();
-        if(sessionError||!sessionData.session)throw new Error("Connectez-vous pour émettre une attestation vérifiable.");
-        const {data,error}=await client.functions.invoke("academy-certificate",{body:{action:"issue",course_id:"academy-global"}});
-        if(error||!data?.code)throw new Error(data?.error||error?.message||"L’émission de l’attestation finale a échoué.");
-        const date=new Date(data.issued_at||Date.now()).toLocaleDateString(lang==="ar"?"ar":lang==="en"?"en":"fr");
-        const verificationUrl="https://mounzirgampene-dot.github.io/Mizane/academy-verification.html?code="+encodeURIComponent(data.code);
-        const verificationNote=lang==="ar"?"يمكن التحقق من صحة هذه الشهادة عبر صفحة التحقق الرسمية.":lang==="en"?"Verify this certificate using the official verification page.":"Vérifiez cette attestation sur la page officielle de vérification.";
-        const win=certificateWindow;
-        if(!win)throw new Error("Le navigateur a bloqué le nouvel onglet. Autorisez les fenêtres contextuelles pour ce site puis réessayez.");
-        win.document.write('<!doctype html><html lang="'+lang+'"><meta charset="utf-8"><title>'+escapeHtml(heading)+'</title><style>body{font-family:Arial,sans-serif;margin:0;padding:48px;color:#172b35;text-align:center}.sheet{border:8px double #287c78;padding:56px 32px;min-height:480px;display:flex;flex-direction:column;justify-content:center}h1{font-size:30px;color:#236b68}p{font-size:17px;line-height:1.7}.name{font-size:24px;font-weight:bold;border-bottom:1px solid #777;display:inline-block;padding:12px 36px}@media print{button{display:none}}</style><main class="sheet"><h1>'+escapeHtml(heading)+'</h1><p>'+escapeHtml(statement)+'</p><div class="name">'+escapeHtml(learner||"________________")+'</div><h2>12 parcours · 36 leçons · 36 exercices</h2><p>'+escapeHtml(lang==="ar"?"تاريخ الإصدار":lang==="en"?"Issue date":"Date de délivrance")+': '+escapeHtml(date)+'</p><p><strong>'+escapeHtml(data.score+'/'+data.total)+'</strong></p><p>'+escapeHtml(verificationNote)+'</p><p>'+escapeHtml(data.code)+'</p><p><a href="'+escapeHtml(verificationUrl)+'">'+escapeHtml(verificationUrl)+'</a></p><button onclick="window.print()">'+escapeHtml(lang==="ar"?"طباعة":lang==="en"?"Print":"Imprimer")+'</button></main></html>');
-        win.document.close();
-        localNote.textContent="Attestation finale créée. Vous pouvez l’imprimer ou l’enregistrer en PDF depuis le nouvel onglet.";
-      }catch(error){
-        if(certificateWindow&&!certificateWindow.closed)certificateWindow.close();
-        localNote.textContent=error?.message||"Impossible de préparer l’attestation finale.";
-        window.alert(localNote.textContent);
-      }finally{button.disabled=false;button.textContent=originalLabel;}
-      return;
+      certificateFormOpen=true;render();return;
+    }
+    if(button.hasAttribute("data-academy-certificate-cancel")){
+      certificateFormOpen=false;render();return;
     }
     if(button.dataset.academyView){view=button.dataset.academyView;render();return;}
     if(button.dataset.academyCourse){activeCourse=COURSES.find(course=>course.id===button.dataset.academyCourse)||null;view="course";render();return;}

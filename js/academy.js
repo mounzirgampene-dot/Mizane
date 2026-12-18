@@ -360,7 +360,7 @@ export function initAcademy() {
         ? (lang==="ar"?"ناجح":lang==="en"?"Passed":"Réussie")
         : (lang==="ar"?"لم يجتز بعد":lang==="en"?"Not passed yet":"À réussir");
       const quizButton=lang==="ar"?"ابدأ التقييم النهائي (3 أسئلة)":lang==="en"?"Start final assessment (3 questions)":"Commencer l’évaluation finale (3 questions)";
-      body.innerHTML=tabs+'<div class="academy-actions"><button type="button" class="secondary small" data-academy-view="catalog">'+escapeHtml(l.back)+'</button><button type="button" data-academy-quiz>'+escapeHtml(quizButton)+'</button></div><h2>'+escapeHtml(courseText(course,"title"))+'</h2><div class="academy-meta">'+item.completedLessons.length+'/'+course.lessons.length+' '+escapeHtml(l.lessons)+' · '+practiceDone+'/3 '+escapeHtml(lang==="ar"?"تمارين منجزة":lang==="en"?"exercises completed":"exercices réalisés")+'</div><p class="academy-meta">'+escapeHtml(lang==="ar"?"حالة التقييم: ":lang==="en"?"Assessment status: ":"Évaluation du parcours : ")+escapeHtml(quizStatus)+'</p>'+course.lessons.map((lesson,index)=>{
+      body.innerHTML=tabs+'<div class="academy-actions"><button type="button" class="secondary small" data-academy-view="catalog">'+escapeHtml(l.back)+'</button><form data-academy-start-quiz style="margin:0"><button type="submit" data-academy-quiz>'+escapeHtml(quizButton)+'</button></form></div><h2>'+escapeHtml(courseText(course,"title"))+'</h2><div class="academy-meta">'+item.completedLessons.length+'/'+course.lessons.length+' '+escapeHtml(l.lessons)+' · '+practiceDone+'/3 '+escapeHtml(lang==="ar"?"تمارين منجزة":lang==="en"?"exercises completed":"exercices réalisés")+'</div><p class="academy-meta">'+escapeHtml(lang==="ar"?"حالة التقييم: ":lang==="en"?"Assessment status: ":"Évaluation du parcours : ")+escapeHtml(quizStatus)+'</p>'+course.lessons.map((lesson,index)=>{
         const done=item.completedLessons.includes(String(index));
         const practice=ACADEMY_LESSON_PRACTICE[course.id]?.[index];
         const answer=practice?practice[lang==="ar"?4:lang==="en"?5:3]:"";
@@ -421,21 +421,6 @@ export function initAcademy() {
   }
   toggle.addEventListener("click",open);
   dialog.querySelector("[data-academy-close]").addEventListener("click",()=>dialog.close());
-  document.addEventListener("click",event=>{
-    const quizButton=event.composedPath().find(node=>node instanceof Element&&node.matches("button[data-academy-quiz]"));
-    if(!quizButton||!dialog.contains(quizButton))return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    if(quizButton.dataset.busy==="true")return;
-    quizButton.dataset.busy="true";
-    quizButton.disabled=true;
-    void beginCourseQuiz().finally(()=>{
-      if(quizButton.isConnected){
-        quizButton.dataset.busy="false";
-        quizButton.disabled=false;
-      }
-    });
-  },true);
   dialog.addEventListener("click",async event=>{
     if(event.target===dialog)dialog.close();
     const button=event.target instanceof Element?event.target.closest("button"):null;
@@ -509,6 +494,16 @@ export function initAcademy() {
     }
   });
   dialog.addEventListener("submit",async event=>{
+    const startQuizForm=event.target.closest("form[data-academy-start-quiz]");
+    if(startQuizForm&&activeCourse){
+      event.preventDefault();
+      const startButton=startQuizForm.querySelector("button[type=submit]");
+      if(startButton?.dataset.busy==="true")return;
+      if(startButton){startButton.dataset.busy="true";startButton.disabled=true;}
+      try{await beginCourseQuiz();}
+      finally{if(startButton?.isConnected){startButton.dataset.busy="false";startButton.disabled=false;}}
+      return;
+    }
     const practiceForm=event.target.closest("form[data-academy-practice-form]");
     if(practiceForm&&activeCourse){
       event.preventDefault();

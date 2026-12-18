@@ -2,7 +2,6 @@
 import { matchesBoussoleQuery, normalizeBoussoleQuery } from "./boussole-search.js";
 import { ACADEMY_EN } from "./academy-en.js";
 import { ACADEMY_DEEP_CONTENT } from "./academy-deep-content.js";
-import { ACADEMY_EXTRA_QUESTIONS } from "./academy-assessments.js";
 import { ACADEMY_CASE_STUDIES } from "./academy-case-studies.js";
 import { ACADEMY_LESSON_PRACTICE } from "./academy-lesson-practice.js";
 const COURSES = [
@@ -181,25 +180,25 @@ export function searchAcademyCourses(query) {
 }
 
 export function createEmptyAcademyProgress() {
-  return {version:1,courses:{}};
+  return {version:2,courses:{}};
 }
 export function normalizeAcademyProgress(value) {
-  if (!value || typeof value !== "object" || value.version !== 1 || !value.courses || typeof value.courses !== "object" || Array.isArray(value.courses)) return createEmptyAcademyProgress();
+  if (!value || typeof value !== "object" || ![1,2].includes(value.version) || !value.courses || typeof value.courses !== "object" || Array.isArray(value.courses)) return createEmptyAcademyProgress();
   const courses = {};
   for (const course of COURSES) {
     const entry = value.courses[course.id];
     if (!entry || typeof entry !== "object") continue;
-    const completedLessons = Array.isArray(entry.completedLessons) ? [...new Set(entry.completedLessons.filter(id => course.lessons.some((lesson,index)=>String(index)===id)).map(String))] : [];
-    const quizScore = Number.isInteger(entry.quizScore) && entry.quizScore >= 0 && entry.quizScore <= course.quiz.length + (ACADEMY_EXTRA_QUESTIONS[course.id] ? 1 : 0) ? entry.quizScore : null;
-    const attempts=Array.isArray(entry.attempts)?entry.attempts.filter(attempt=>attempt&&Number.isInteger(attempt.score)&&attempt.score>=0&&attempt.score<=course.quiz.length+(ACADEMY_EXTRA_QUESTIONS[course.id]?1:0)&&typeof attempt.at==="string").slice(-20).map(attempt=>({score:attempt.score,passed:Boolean(attempt.passed),at:attempt.at,missed:Array.isArray(attempt.missed)?attempt.missed.filter(index=>Number.isInteger(index)&&index>=0&&index<course.quiz.length+1):[]})):[];
-    const practiceCompleted=Array.isArray(entry.practiceCompleted)?[...new Set(entry.practiceCompleted.filter(index=>Number.isInteger(index)&&index>=0&&index<course.lessons.length))]:[];
-    const practiceReviewed=Array.isArray(entry.practiceReviewed)?[...new Set(entry.practiceReviewed.filter(index=>Number.isInteger(index)&&index>=0&&index<course.lessons.length))]:[];
-    courses[course.id] = {completedLessons,practiceCompleted,practiceReviewed,quizScore,completedAt:typeof entry.completedAt==="string"?entry.completedAt:null,attempts,certificateId:typeof entry.certificateId==="string"&&/^MIZ-[A-F0-9]{32}$/.test(entry.certificateId)?entry.certificateId:null};
+    const completedLessons = Array.isArray(entry.completedLessons) ? [...new Set(entry.completedLessons.filter(id => course.lessons.some((_lesson,index)=>String(index)===String(id))).map(String))] : [];
+    // Version 1 stored exercise validation only on-device. Re-validate those exercises once
+    // so the new server-side registry becomes the authoritative certificate source.
+    const practiceCompleted = value.version===2 && Array.isArray(entry.practiceCompleted) ? [...new Set(entry.practiceCompleted.filter(index=>Number.isInteger(index)&&index>=0&&index<course.lessons.length))] : [];
+    const practiceReviewed = Array.isArray(entry.practiceReviewed) ? [...new Set(entry.practiceReviewed.filter(index=>Number.isInteger(index)&&index>=0&&index<course.lessons.length))] : [];
+    courses[course.id] = {completedLessons,practiceCompleted,practiceReviewed,completedAt:typeof entry.completedAt==="string"?entry.completedAt:null,certificateId:typeof entry.certificateId==="string"&&/^MIZ-[A-F0-9]{32}$/.test(entry.certificateId)?entry.certificateId:null};
   }
-  return {version:1,courses};
+  return {version:2,courses};
 }
 export function isAcademyCourseCompleted(course, entry) {
-  return Boolean(entry && course.lessons.every((_lesson,index)=>entry.completedLessons?.includes(String(index))) && entry.quizScore !== null && entry.quizScore >= Math.floor((course.quiz.length + (ACADEMY_EXTRA_QUESTIONS[course.id] ? 1 : 0)) * 0.7));
+  return Boolean(entry && course.lessons.every((_lesson,index)=>entry.completedLessons?.includes(String(index)) && entry.practiceCompleted?.includes(index)));
 }
 export function getAcademyScopeKey(userId, companyId) {
   const user = String(userId || "device").slice(0,180);
@@ -271,8 +270,6 @@ export function initAcademy() {
   const localNote = dialog.querySelector(".academy-local");
   let view = "catalog";
   let activeCourse = null;
-  let activeAttemptId = null;
-  let lastResult = null;
   let catalogQuery = "";
   let progress = createEmptyAcademyProgress();
   let storageKey = "";
@@ -313,30 +310,24 @@ export function initAcademy() {
       '</div>';
   };
   const labels = () => LABELS[locale()];
-  const quizQuestions = (course) => {
-    const base=course.quiz.map((item,index)=>({question:locale()==="en"?ACADEMY_EN[course.id].quiz[index].question:text([item[0],item[1]]),options:locale()==="en"?ACADEMY_EN[course.id].quiz[index].options:item[2].map(text),explanation:locale()==="en"?ACADEMY_EN[course.id].quiz[index].explanation:text(item[3]),level:index===0?"beginner":"intermediate",sourceIndex:index}));
-    const extra=ACADEMY_EXTRA_QUESTIONS[course.id];
-    if(extra){const lang=locale(),suffix=lang==="fr"?"Fr":lang==="ar"?"Ar":"En";base.push({question:extra[lang],options:extra["options"+suffix],explanation:extra[lang==="fr"?"frWhy":lang==="ar"?"arWhy":"enWhy"],level:"advanced",sourceIndex:base.length});}
-    const previous=entry(course).attempts||[];
-    const last=previous[previous.length-1];
-    if(last?.missed?.length){const missed=new Set(last.missed);base.sort((a,b)=>Number(missed.has(b.sourceIndex))-Number(missed.has(a.sourceIndex))||a.sourceIndex-b.sourceIndex);}
-    return base;
-  };
-  const entry = (course) => progress.courses[course.id] || {completedLessons:[],practiceCompleted:[],practiceReviewed:[],quizScore:null,completedAt:null,attempts:[]};
+  const entry = (course) => progress.courses[course.id] || {completedLessons:[],practiceCompleted:[],practiceReviewed:[],completedAt:null};
   const save = () => { if (!writeProgress(storageKey,progress)) localNote.textContent=labels().storage; };
   const open = () => {
     storageKey=getAcademyScopeKey(safeGet("mizane_active_user_v1"),safeGet("mizane_active_company_v1"));
     progress=readProgress(storageKey);
-    view="catalog";activeCourse=null;lastResult=null;catalogQuery="";
+    view="catalog";activeCourse=null;catalogQuery="";
     render();
     dialog.showModal();
   };
   const progressStats = () => {
-    let lessons=0,completed=0;
-    for(const course of COURSES){const item=entry(course);lessons+=item.completedLessons.length;if(isAcademyCourseCompleted(course,item))completed++;}
-    const attempts=COURSES.reduce((sum,course)=>sum+entry(course).attempts.length,0);
-    const scores=COURSES.flatMap(course=>entry(course).attempts.map(attempt=>attempt.score/quizQuestions(course).length));
-    return {lessons,completed,attempts,average:scores.length?Math.round(scores.reduce((sum,value)=>sum+value,0)/scores.length*100):0,totalLessons:COURSES.reduce((sum,course)=>sum+course.lessons.length,0)};
+    let lessons=0,exercises=0,completed=0;
+    for(const course of COURSES){
+      const item=entry(course);
+      lessons+=item.completedLessons.length;
+      exercises+=item.practiceCompleted.length;
+      if(isAcademyCourseCompleted(course,item))completed++;
+    }
+    return {lessons,exercises,completed,totalLessons:36,totalExercises:36};
   };
   function render() {
     const l=labels();
@@ -344,10 +335,10 @@ export function initAcademy() {
     dialog.dir=l.direction;
     body.dir=l.direction;
     const stats=progressStats();
-    const tabs='<div class="academy-tabs"><button type="button" data-academy-view="catalog" aria-current="'+(view==="catalog"||view==="course"||view==="quiz")+'">'+l.catalog+'</button><button type="button" data-academy-view="progress" aria-current="'+(view==="progress")+'">'+l.progress+'</button></div>';
+    const tabs='<div class="academy-tabs"><button type="button" data-academy-view="catalog" aria-current="'+(view==="catalog"||view==="course")+'">'+l.catalog+'</button><button type="button" data-academy-view="progress" aria-current="'+(view==="progress")+'">'+l.progress+'</button></div>';
     if(view==="catalog"){
       body.innerHTML=tabs+'<p>'+escapeHtml(l.intro)+'</p><input class="academy-search" type="search" aria-label="'+escapeHtml(l.search)+'" placeholder="'+escapeHtml(l.search)+'" value="'+escapeHtml(catalogQuery)+'" autocomplete="off" style="box-sizing:border-box;width:100%;max-width:560px;padding:11px;margin:8px 0 16px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);font:inherit"><p class="academy-no-results" hidden>'+escapeHtml(l.noResults)+'</p><div class="academy-grid">'+COURSES.map(course=>{
-        const item=entry(course),done=isAcademyCourseCompleted(course,item),percent=Math.round((item.completedLessons.length/course.lessons.length)*100);
+        const item=entry(course),done=isAcademyCourseCompleted(course,item),percent=Math.round(((item.completedLessons.length+item.practiceCompleted.length)/(course.lessons.length*2))*100);
         const searchable=[...course.title,...course.description,...course.lessons.flat(),...course.quiz.flatMap(question=>[question[0],question[1],...question[2].flat(),...question[3]]),JSON.stringify(ACADEMY_EN[course.id]),JSON.stringify(ACADEMY_DEEP_CONTENT[course.id]),JSON.stringify(ACADEMY_CASE_STUDIES[course.id])].join(" ");
         return '<article class="academy-card" data-academy-search="'+escapeHtml(normalizeBoussoleQuery(searchable))+'"><h3>'+escapeHtml(courseText(course,"title"))+'</h3><p>'+escapeHtml(courseText(course,"description"))+'</p><div class="academy-meta">'+item.completedLessons.length+'/'+course.lessons.length+' '+escapeHtml(l.lessons)+(done?' · '+escapeHtml(l.completed):'')+'</div><div class="academy-progress"><span style="width:'+percent+'%"></span></div><button type="button" data-academy-course="'+course.id+'">'+escapeHtml(l.start)+'</button></article>';
       }).join("")+'</div>';
@@ -356,40 +347,33 @@ export function initAcademy() {
     if(view==="course"&&activeCourse){
       const course=activeCourse,item=entry(course),lang=locale();
       const practiceDone=(item.practiceCompleted||[]).length;
-      const quizStatus=item.attempts?.some(attempt=>attempt.passed)
-        ? (lang==="ar"?"ناجح":lang==="en"?"Passed":"Réussie")
-        : (lang==="ar"?"لم يجتز بعد":lang==="en"?"Not passed yet":"À réussir");
-      const quizButton=lang==="ar"?"ابدأ التقييم النهائي (3 أسئلة)":lang==="en"?"Start final assessment (3 questions)":"Commencer l’évaluation finale (3 questions)";
-      body.innerHTML=tabs+'<div class="academy-actions"><button type="button" class="secondary small" data-academy-view="catalog">'+escapeHtml(l.back)+'</button><form data-academy-start-quiz style="margin:0"><button type="submit" data-academy-quiz>'+escapeHtml(quizButton)+'</button></form></div><h2>'+escapeHtml(courseText(course,"title"))+'</h2><div class="academy-meta">'+item.completedLessons.length+'/'+course.lessons.length+' '+escapeHtml(l.lessons)+' · '+practiceDone+'/3 '+escapeHtml(lang==="ar"?"تمارين منجزة":lang==="en"?"exercises completed":"exercices réalisés")+'</div><p class="academy-meta">'+escapeHtml(lang==="ar"?"حالة التقييم: ":lang==="en"?"Assessment status: ":"Évaluation du parcours : ")+escapeHtml(quizStatus)+'</p>'+course.lessons.map((lesson,index)=>{
+      body.innerHTML=tabs+'<div class="academy-actions"><button type="button" class="secondary small" data-academy-view="catalog">'+escapeHtml(l.back)+'</button></div><h2>'+escapeHtml(courseText(course,"title"))+'</h2><div class="academy-meta">'+item.completedLessons.length+'/3 '+escapeHtml(l.lessons)+' · '+practiceDone+'/3 '+escapeHtml(lang==="ar"?"تمارين منجزة":lang==="en"?"exercises validated":"exercices validés")+'</div>'+course.lessons.map((lesson,index)=>{
         const done=item.completedLessons.includes(String(index));
         const practice=ACADEMY_LESSON_PRACTICE[course.id]?.[index];
         const answer=practice?practice[lang==="ar"?4:lang==="en"?5:3]:"";
         const prompt=practice?practice[lang==="ar"?1:lang==="en"?2:0]:"";
         const reviewed=(item.practiceReviewed||[]).includes(index),practiceValidated=(item.practiceCompleted||[]).includes(index);
-        const exerciseTitle=lang==="ar"?"تمرين تطبيقي":lang==="en"?"Practice exercise":"Exercice d’application";
-        const responseLabel=lang==="ar"?"اكتب إجابتك هنا قبل الاطلاع على التصحيح":lang==="en"?"Write your answer before viewing the guidance":"Rédige ta réponse avant de consulter la correction";
-        const compareLabel=lang==="ar"?"Comparer ma réponse à la correction":lang==="en"?"Compare my answer with the guidance":"Comparer ma réponse à la correction";
-        const validateLabel=lang==="ar"?"اعتماد التمرين":lang==="en"?"Mark exercise as completed":"Valider mon exercice";
-        const validatedLabel=lang==="ar"?"تم إنجاز التمرين":lang==="en"?"Exercise completed":"Exercice validé";
-        const guidanceLabel=lang==="ar"?"التصحيح المقترح":lang==="en"?"Suggested guidance":"Correction proposée";
-        return '<article class="academy-lesson"><h3>'+(index+1)+'. '+escapeHtml(courseText(course,"lessonTitle",index))+'</h3>'+renderLessonContent(course,index)+(practice?'<section class="academy-practice"><h4>'+escapeHtml(exerciseTitle)+'</h4><p>'+escapeHtml(prompt)+'</p><form data-academy-practice-form="'+index+'"><label>'+escapeHtml(responseLabel)+'</label><textarea name="practice-response" rows="3" required style="box-sizing:border-box;width:100%;max-width:100%;margin:8px 0;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font:inherit"></textarea><button type="submit" class="secondary small">'+escapeHtml(compareLabel)+'</button></form><div '+(reviewed?'':'hidden')+' data-academy-practice-review="'+index+'"><h5>'+escapeHtml(guidanceLabel)+'</h5><p>'+escapeHtml(answer)+'</p><button type="button" class="secondary small" data-academy-practice-validate="'+index+'" '+(practiceValidated?'disabled':'')+'>'+escapeHtml(practiceValidated?validatedLabel:validateLabel)+'</button></div><p role="status" data-academy-practice-status="'+index+'">'+(practiceValidated?escapeHtml(validatedLabel):"")+'</p></section>':"")+'<button type="button" class="'+(done?'secondary small':'')+'" data-academy-lesson="'+index+'">'+escapeHtml(done?l.completed:l.done)+'</button></article>';
+        const exerciseTitle=lang==="ar"?"تمرين تطبيقي":lang==="en"?"Practical exercise":"Exercice pratique";
+        const responseLabel=lang==="ar"?"اكتب إجابتك قبل الاطلاع على التصحيح":lang==="en"?"Write your response before viewing the correction":"Rédige ta réponse avant de consulter le corrigé";
+        const compareLabel=lang==="ar"?"عرض التصحيح ومقارنة الإجابة":lang==="en"?"Show correction and compare":"Afficher le corrigé et comparer";
+        const validateLabel=lang==="ar"?"اعتماد إنجاز التمرين":lang==="en"?"Validate exercise completion":"Valider l’exercice";
+        const validatedLabel=lang==="ar"?"تم اعتماد التمرين":lang==="en"?"Exercise validated":"Exercice validé";
+        const guidanceLabel=lang==="ar"?"التصحيح المقترح":lang==="en"?"Suggested correction":"Corrigé proposé";
+        const lessonDoneLabel=done?(lang==="ar"?"الدرس مكتمل":lang==="en"?"Lesson completed":"Leçon terminée"):(lang==="ar"?"تأكيد إتمام الدرس":lang==="en"?"Mark lesson complete":"Marquer la leçon comme terminée");
+        return '<article class="academy-lesson"><h3>'+(index+1)+'. '+escapeHtml(courseText(course,"lessonTitle",index))+'</h3>'+renderLessonContent(course,index)+(practice?'<section class="academy-practice"><h4>'+escapeHtml(exerciseTitle)+'</h4><p>'+escapeHtml(prompt)+'</p><form data-academy-practice-form="'+index+'"><label>'+escapeHtml(responseLabel)+'</label><textarea name="practice-response" rows="3" minlength="20" maxlength="5000" required style="box-sizing:border-box;width:100%;max-width:100%;margin:8px 0;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font:inherit"></textarea><button type="submit" class="secondary small">'+escapeHtml(compareLabel)+'</button></form><div '+(reviewed?'':'hidden')+' data-academy-practice-review="'+index+'"><h5>'+escapeHtml(guidanceLabel)+'</h5><p>'+escapeHtml(answer)+'</p><button type="button" class="secondary small" data-academy-practice-validate="'+index+'" '+(practiceValidated?'disabled':'')+'>'+escapeHtml(practiceValidated?validatedLabel:validateLabel)+'</button></div><p role="status" data-academy-practice-status="'+index+'">'+(practiceValidated?escapeHtml(validatedLabel):"")+'</p></section>':"")+'<button type="button" class="'+(done?'secondary small':'')+'" data-academy-lesson="'+index+'" '+(done?'disabled':'')+'>'+escapeHtml(lessonDoneLabel)+'</button></article>';
       }).join("");
       return;
     }
-    if(view==="quiz"&&activeCourse){
-      const course=activeCourse,questions=quizQuestions(course);
-      const corrections=lastResult?'<div class="academy-result" role="status">'+escapeHtml(l.score)+': '+lastResult.score+'/'+questions.length+' — '+escapeHtml(lastResult.passed?l.passed:l.notPassed)+'</div>'+lastResult.answers.map(answer=>'<article class="academy-lesson"><strong>'+escapeHtml(answer.correct?l.right:l.wrong)+' · '+escapeHtml(answer.levelLabel)+'</strong><p>'+escapeHtml(answer.explanation)+'</p></article>').join("")+'<button type="button" class="secondary small" data-academy-retry-quiz>'+escapeHtml(locale()==="ar"?"إعادة التقييم":locale()==="en"?"Retake assessment":"Recommencer l’évaluation")+'</button>':'';
-      body.innerHTML=tabs+'<div class="academy-actions"><button type="button" class="secondary small" data-academy-view="course">'+escapeHtml(l.back)+'</button></div><h2>'+escapeHtml(courseText(course,"title"))+' — '+escapeHtml(l.quiz)+'</h2><p>'+escapeHtml(locale()==="ar"?"تتضمن هذه المرحلة أسئلة تطبيقية مرتبطة بمواقف عملية.":locale()==="en"?"This assessment includes applied questions based on practical situations.":"Cette évaluation comprend des questions d’application fondées sur des situations concrètes.")+'</p><p>'+escapeHtml(locale()==="ar"?"اختر إجابة واحدة لكل سؤال ثم اضغط على إرسال التقييم. يلزم الحصول على إجابتين صحيحتين من أصل ثلاث لاجتياز المسار.":locale()==="en"?"Choose one answer for each question, then submit. You need at least 2 correct answers out of 3 to pass this path.":"Choisis une réponse pour chacune des trois questions, puis clique sur « Soumettre mon évaluation ». Il faut au moins 2 bonnes réponses sur 3 pour valider le parcours.")+'</p><form id="academy-quiz-form">'+questions.map((q,index)=>'<fieldset class="academy-quiz-question"><legend>'+escapeHtml(l.question)+' '+(index+1)+' · '+escapeHtml(locale()==="ar"?(q.level==="beginner"?"مبتدئ":q.level==="intermediate"?"متوسط":"متقدم"):locale()==="en"?(q.level==="beginner"?"Beginner":q.level==="intermediate"?"Intermediate":"Advanced"):(q.level==="beginner"?"Débutant":q.level==="intermediate"?"Intermédiaire":"Avancé"))+' — '+escapeHtml(q.question)+'</legend>'+q.options.map((option,optionIndex)=>'<label class="academy-quiz-option"><input type="radio" name="q'+index+'" value="'+optionIndex+'" required><span>'+escapeHtml(option)+'</span></label>').join("")+'</fieldset>').join("")+'<button type="submit">'+escapeHtml(locale()==="ar"?"إرسال إجاباتي":locale()==="en"?"Submit my assessment": "Soumettre mon évaluation")+'</button></form>'+corrections;
-      return;
-    }
     if(view==="progress"){
-      const percent=Math.round((stats.lessons/Math.max(1,stats.totalLessons))*100);
-      const finalReady=stats.completed===COURSES.length&&stats.lessons===stats.totalLessons;
+      const percent=Math.round(((stats.lessons+stats.exercises)/Math.max(1,stats.totalLessons+stats.totalExercises))*100);
+      const finalReady=stats.completed===COURSES.length&&stats.lessons===36&&stats.exercises===36;
       const finalLabel=locale()==="ar"?"الحصول على الشهادة النهائية":locale()==="en"?"Get final certificate":"Obtenir l’attestation finale";
-      const finalMessage=finalReady?(locale()==="ar"?"اكتملت جميع المسارات الاثني عشر والدروس الستة والثلاثون.":locale()==="en"?"All 12 learning paths and 36 lessons are complete.":"Les 12 parcours et les 36 leçons sont validés."):(locale()==="ar"?"أكمل جميع المسارات والدروس والتقييمات للحصول على الشهادة النهائية.":locale()==="en"?"Complete all 12 paths, 36 lessons and assessments to unlock the final certificate.":"Terminez les 12 parcours, les 36 leçons et les évaluations pour débloquer l’attestation finale.");
-      body.innerHTML=tabs+'<div class="academy-card"><h3>'+stats.completed+'/'+COURSES.length+' — '+escapeHtml(l.total)+'</h3><p>'+stats.lessons+'/'+stats.totalLessons+' '+escapeHtml(l.lessonTotal)+'</p><div class="academy-progress"><span style="width:'+percent+'%"></span></div><div class="academy-grid"><div><strong>'+stats.attempts+'</strong><p>'+escapeHtml(locale()==="ar"?"محاولات التقييم":locale()==="en"?"Assessment attempts":"Tentatives d’évaluation")+'</p></div><div><strong>'+stats.average+'%</strong><p>'+escapeHtml(locale()==="ar"?"متوسط النتائج":locale()==="en"?"Average score":"Moyenne des résultats")+'</p></div></div><p>'+escapeHtml(finalMessage)+'</p><button type="button" data-academy-final-certificate>'+escapeHtml(finalLabel)+'</button></div><div class="academy-grid">'+COURSES.map(course=>{
+      const finalMessage=finalReady
+        ? (locale()==="ar"?"اكتملت المسارات الاثنا عشر والدروس الستة والثلاثون والتمارين الستة والثلاثون.":locale()==="en"?"All 12 paths, 36 lessons and 36 practical exercises are complete.":"Les 12 parcours, les 36 leçons et les 36 exercices pratiques sont validés.")
+        : (locale()==="ar"?"أكمل الدروس والتمارين التطبيقية في المسارات الاثني عشر للحصول على الشهادة النهائية.":locale()==="en"?"Complete the lessons and practical exercises in all 12 paths to unlock the final certificate.":"Terminez les 36 leçons et les 36 exercices pratiques des 12 parcours pour débloquer l’attestation finale.");
+      body.innerHTML=tabs+'<div class="academy-card"><h3>'+stats.completed+'/'+COURSES.length+' — '+escapeHtml(l.total)+'</h3><p>'+stats.lessons+'/36 '+escapeHtml(l.lessonTotal)+' · '+stats.exercises+'/36 '+escapeHtml(locale()==="ar"?"تمارين مكتملة":locale()==="en"?"exercises completed":"exercices validés")+'</p><div class="academy-progress"><span style="width:'+percent+'%"></span></div><p>'+escapeHtml(finalMessage)+'</p><button type="button" data-academy-final-certificate>'+escapeHtml(finalLabel)+'</button></div><div class="academy-grid">'+COURSES.map(course=>{
         const item=entry(course),done=isAcademyCourseCompleted(course,item);
-        return '<article class="academy-card"><h3>'+escapeHtml(courseText(course,"title"))+'</h3><p>'+item.completedLessons.length+'/'+course.lessons.length+' '+escapeHtml(l.lessons)+' · '+(done?escapeHtml(l.completed):escapeHtml(l.notPassed))+'</p><p>'+escapeHtml(l.score)+': '+(item.quizScore===null?"—":item.quizScore+'/'+quizQuestions(course).length)+'</p><button type="button" data-academy-course="'+course.id+'">'+escapeHtml(l.start)+'</button></article>';
+        return '<article class="academy-card"><h3>'+escapeHtml(courseText(course,"title"))+'</h3><p>'+item.completedLessons.length+'/3 '+escapeHtml(l.lessons)+' · '+item.practiceCompleted.length+'/3 '+escapeHtml(locale()==="ar"?"تمارين":locale()==="en"?"exercises":"exercices")+' · '+(done?escapeHtml(l.completed):escapeHtml(l.notPassed))+'</p><button type="button" data-academy-course="'+course.id+'">'+escapeHtml(l.start)+'</button></article>';
       }).join("")+'</div><div class="academy-actions" style="margin-top:16px"><button type="button" class="danger small" data-academy-reset>'+escapeHtml(l.reset)+'</button></div>';
       return;
     }
@@ -405,20 +389,6 @@ export function initAcademy() {
     const empty=body.querySelector(".academy-no-results");
     if(empty)empty.hidden=visible!==0;
   });
-  async function beginCourseQuiz(){
-    if(!activeCourse)return;
-    const courseId=activeCourse.id;
-    activeAttemptId=null;view="quiz";lastResult=null;render();
-    try{
-      const client=await getAcademyCertificateClient();
-      const {data:sessionData,error:sessionError}=await client.auth.getSession();
-      if(sessionError)throw sessionError;
-      if(!sessionData?.session){window.alert(locale()==="ar"?"سجّل الدخول لبدء التقييم وحفظ نتيجته.":locale()==="en"?"Sign in to start the assessment and save your result.":"Connecte-toi à ton compte pour démarrer l’évaluation et enregistrer ton résultat.");return;}
-      const {data,error}=await client.functions.invoke("academy-assessment",{body:{action:"start",course_id:courseId}});
-      if(error||!data?.attempt_id)throw new Error(data?.error||error?.message||"Impossible de démarrer l’évaluation côté serveur.");
-      activeAttemptId=data.attempt_id;
-    }catch(error){window.alert(error?.message||"Impossible de préparer l’évaluation. Vérifie ta connexion puis réessaie.");}
-  }
   toggle.addEventListener("click",open);
   dialog.querySelector("[data-academy-close]").addEventListener("click",()=>dialog.close());
   dialog.addEventListener("click",async event=>{
@@ -432,35 +402,37 @@ export function initAcademy() {
       progress.courses[activeCourse.id]=item;save();render();return;
     }
     if(button.hasAttribute("data-academy-final-certificate")){
-      const ready=COURSES.every(course=>isAcademyCourseCompleted(course,entry(course)))&&progressStats().lessons===36;
+      const stats=progressStats();
+      const ready=stats.lessons===36&&stats.exercises===36&&stats.completed===12;
       if(!ready){
-        const stats=progressStats();
-        const missing=COURSES.filter(course=>!isAcademyCourseCompleted(course,entry(course))).length;
-        const message="Attestation non encore disponible : "+stats.lessons+"/36 leçons terminées, "+stats.completed+"/12 parcours validés. Il reste "+missing+" évaluation(s) de parcours à réussir.";
+        const message="Attestation non encore disponible : "+stats.lessons+"/36 leçons et "+stats.exercises+"/36 exercices validés. Terminez les leçons et leurs exercices dans les 12 parcours.";
         localNote.textContent=message;window.alert(message);return;
       }
       const originalLabel=button.textContent;button.disabled=true;localNote.textContent="Préparation de votre attestation…";
       const certificateWindow=window.open("about:blank","_blank");
       try {
-      const lang=locale();
-      const heading=lang==="ar"?"الشهادة النهائية لإتمام أكاديمية ميزان":lang==="en"?"MIZANE Academy — Final Certificate":"Attestation finale de l’Académie MIZANE";
-      const statement=lang==="ar"?"تشهد أكاديمية ميزان بأن المتعلم قد أتم بنجاح جميع المسارات التعليمية الاثني عشر والدروس الستة والثلاثين والتقييمات المرتبطة بها.":lang==="en"?"This certifies that the learner has successfully completed all 12 learning paths, all 36 lessons and their assessments.":"L’Académie MIZANE atteste que l’apprenant a achevé avec succès les 12 parcours, les 36 leçons et les évaluations correspondantes.";
-      const learner=String(safeGet("mizane_profile_name_v1")||safeGet("mizane_user_name_v1")||"");
-      const client=await getAcademyCertificateClient();
-      const {data:sessionData,error:sessionError}=await client.auth.getSession();
-      if(sessionError||!sessionData.session)throw new Error("Connectez-vous pour émettre une attestation vérifiable.");
-      const {data,error}=await client.functions.invoke("academy-certificate",{body:{action:"issue",course_id:"academy-global"}});
-      if(error||!data?.code)throw new Error(data?.error||error?.message||"L’émission de l’attestation finale a échoué.");
-      const date=new Date(data.issued_at||Date.now()).toLocaleDateString(lang==="ar"?"ar":lang==="en"?"en":"fr");
-      const verificationUrl="https://mounzirgampene-dot.github.io/Mizane/academy-verification.html?code="+encodeURIComponent(data.code);
-      const verificationNote=lang==="ar"?"يمكن التحقق من صحة هذه الشهادة عبر صفحة التحقق الرسمية.":lang==="en"?"Verify this certificate using the official verification page.":"Vérifiez cette attestation sur la page officielle de vérification.";
-      const win=certificateWindow;
-      if(!win)throw new Error("Le navigateur a bloqué le nouvel onglet. Autorisez les fenêtres contextuelles pour ce site puis réessayez.");
-      win.document.write('<!doctype html><html lang="'+lang+'"><meta charset="utf-8"><title>'+escapeHtml(heading)+'</title><style>body{font-family:Arial,sans-serif;margin:0;padding:48px;color:#172b35;text-align:center}.sheet{border:8px double #287c78;padding:56px 32px;min-height:480px;display:flex;flex-direction:column;justify-content:center}h1{font-size:30px;color:#236b68}p{font-size:17px;line-height:1.7}.name{font-size:24px;font-weight:bold;border-bottom:1px solid #777;display:inline-block;padding:12px 36px}@media print{button{display:none}}</style><main class="sheet"><h1>'+escapeHtml(heading)+'</h1><p>'+escapeHtml(statement)+'</p><div class="name">'+escapeHtml(learner||"________________")+'</div><h2>12 parcours · 36 leçons</h2><p>'+escapeHtml(lang==="ar"?"تاريخ الإصدار":lang==="en"?"Issue date":"Date de délivrance")+': '+escapeHtml(date)+'</p><p><strong>'+escapeHtml(data.score+'/'+data.total)+'</strong></p><p>'+escapeHtml(verificationNote)+'</p><p>'+escapeHtml(data.code)+'</p><p><a href="'+escapeHtml(verificationUrl)+'">'+escapeHtml(verificationUrl)+'</a></p><button onclick="window.print()">'+escapeHtml(lang==="ar"?"طباعة":lang==="en"?"Print":"Imprimer")+'</button></main></html>');
-      win.document.close();
-      localNote.textContent="Attestation finale créée. Vous pouvez l’imprimer ou l’enregistrer en PDF depuis le nouvel onglet.";
-      }catch(error){if(certificateWindow&&!certificateWindow.closed)certificateWindow.close();localNote.textContent=error?.message||"Impossible de préparer l’attestation finale.";window.alert(localNote.textContent);}
-      finally{button.disabled=false;button.textContent=originalLabel;}
+        const lang=locale();
+        const heading=lang==="ar"?"الشهادة النهائية لإتمام أكاديمية ميزان":lang==="en"?"MIZANE Academy — Final Certificate":"Attestation finale de l’Académie MIZANE";
+        const statement=lang==="ar"?"تشهد أكاديمية ميزان بأن المتعلم قد أتم المسارات الاثني عشر والدروس الستة والثلاثين والتمارين التطبيقية الستة والثلاثين.":lang==="en"?"This certifies that the learner has completed all 12 learning paths, 36 lessons and 36 practical exercises.":"L’Académie MIZANE atteste que l’apprenant a achevé les 12 parcours, les 36 leçons et les 36 exercices pratiques.";
+        const learner=String(safeGet("mizane_profile_name_v1")||safeGet("mizane_user_name_v1")||"");
+        const client=await getAcademyCertificateClient();
+        const {data:sessionData,error:sessionError}=await client.auth.getSession();
+        if(sessionError||!sessionData.session)throw new Error("Connectez-vous pour émettre une attestation vérifiable.");
+        const {data,error}=await client.functions.invoke("academy-certificate",{body:{action:"issue",course_id:"academy-global"}});
+        if(error||!data?.code)throw new Error(data?.error||error?.message||"L’émission de l’attestation finale a échoué.");
+        const date=new Date(data.issued_at||Date.now()).toLocaleDateString(lang==="ar"?"ar":lang==="en"?"en":"fr");
+        const verificationUrl="https://mounzirgampene-dot.github.io/Mizane/academy-verification.html?code="+encodeURIComponent(data.code);
+        const verificationNote=lang==="ar"?"يمكن التحقق من صحة هذه الشهادة عبر صفحة التحقق الرسمية.":lang==="en"?"Verify this certificate using the official verification page.":"Vérifiez cette attestation sur la page officielle de vérification.";
+        const win=certificateWindow;
+        if(!win)throw new Error("Le navigateur a bloqué le nouvel onglet. Autorisez les fenêtres contextuelles pour ce site puis réessayez.");
+        win.document.write('<!doctype html><html lang="'+lang+'"><meta charset="utf-8"><title>'+escapeHtml(heading)+'</title><style>body{font-family:Arial,sans-serif;margin:0;padding:48px;color:#172b35;text-align:center}.sheet{border:8px double #287c78;padding:56px 32px;min-height:480px;display:flex;flex-direction:column;justify-content:center}h1{font-size:30px;color:#236b68}p{font-size:17px;line-height:1.7}.name{font-size:24px;font-weight:bold;border-bottom:1px solid #777;display:inline-block;padding:12px 36px}@media print{button{display:none}}</style><main class="sheet"><h1>'+escapeHtml(heading)+'</h1><p>'+escapeHtml(statement)+'</p><div class="name">'+escapeHtml(learner||"________________")+'</div><h2>12 parcours · 36 leçons · 36 exercices</h2><p>'+escapeHtml(lang==="ar"?"تاريخ الإصدار":lang==="en"?"Issue date":"Date de délivrance")+': '+escapeHtml(date)+'</p><p><strong>'+escapeHtml(data.score+'/'+data.total)+'</strong></p><p>'+escapeHtml(verificationNote)+'</p><p>'+escapeHtml(data.code)+'</p><p><a href="'+escapeHtml(verificationUrl)+'">'+escapeHtml(verificationUrl)+'</a></p><button onclick="window.print()">'+escapeHtml(lang==="ar"?"طباعة":lang==="en"?"Print":"Imprimer")+'</button></main></html>');
+        win.document.close();
+        localNote.textContent="Attestation finale créée. Vous pouvez l’imprimer ou l’enregistrer en PDF depuis le nouvel onglet.";
+      }catch(error){
+        if(certificateWindow&&!certificateWindow.closed)certificateWindow.close();
+        localNote.textContent=error?.message||"Impossible de préparer l’attestation finale.";
+        window.alert(localNote.textContent);
+      }finally{button.disabled=false;button.textContent=originalLabel;}
       return;
     }
     if(button.dataset.academyView){view=button.dataset.academyView;lastResult=null;render();return;}
@@ -470,10 +442,9 @@ export function initAcademy() {
       try{
         const client=await getAcademyCertificateClient();
         const {data:sessionData,error:sessionError}=await client.auth.getSession();
-        if(!sessionError&&sessionData.session){
-          const {data,error}=await client.functions.invoke("academy-assessment",{body:{action:"complete_lesson",course_id:activeCourse.id,lesson_index:lessonIndex}});
-          if(error||!data?.completed)throw new Error(data?.error||error?.message||"Impossible d’enregistrer cette leçon côté serveur.");
-        }
+        if(sessionError||!sessionData?.session)throw new Error("Connectez-vous pour enregistrer la progression de l’Académie.");
+        const {data,error}=await client.functions.invoke("academy-assessment",{body:{action:"complete_lesson",course_id:activeCourse.id,lesson_index:lessonIndex}});
+        if(error||!data?.completed)throw new Error(data?.error||error?.message||"Impossible d’enregistrer cette leçon côté serveur.");
         if(!item.completedLessons.includes(id))item.completedLessons.push(id);
         progress.courses[activeCourse.id]=item;save();render();
       }catch(error){window.alert(error?.message||"Impossible d’enregistrer la leçon.");}
@@ -488,7 +459,7 @@ export function initAcademy() {
             const {data,error}=await client.functions.invoke("academy-assessment",{body:{action:"reset_all"}});
             if(error||!data?.reset)throw new Error(data?.error||error?.message||"Impossible de réinitialiser la progression côté serveur.");
           }
-          progress=createEmptyAcademyProgress();save();view="progress";activeAttemptId=null;render();
+          progress=createEmptyAcademyProgress();save();view="progress";render();
         }catch(error){window.alert(error?.message||"Impossible de réinitialiser la progression.");}
       }
     }
@@ -515,30 +486,6 @@ export function initAcademy() {
       const button=review?.querySelector("button");if(button)button.focus();
       return;
     }
-    if(event.target.id!=="academy-quiz-form"||!activeCourse)return;
-    event.preventDefault();
-    const form=new FormData(event.target),questions=quizQuestions(activeCourse);
-    const submitted=questions.map((question,index)=>({question_index:question.sourceIndex,selected_option:Number(form.get("q"+index))}));
-    let score=0,passed=false,missed=[];
-    const answers=[];
-    if(!activeAttemptId){window.alert(locale()==="ar"?"يلزم تسجيل الدخول والاتصال بالإنترنت لتصحيح التقييم.":locale()==="en"?"Sign in and connect to the internet to submit this assessment.":"Connectez-vous et rétablissez la connexion pour corriger cette évaluation.");return;}
-    const submitButton=event.target.querySelector('button[type="submit"]');if(submitButton)submitButton.disabled=true;
-    try{
-      const client=await getAcademyCertificateClient();
-      const {data,error}=await client.functions.invoke("academy-assessment",{body:{action:"submit",course_id:activeCourse.id,attempt_id:activeAttemptId,answers:submitted}});
-      if(error||!Number.isInteger(data?.score))throw new Error(data?.error||error?.message||"La correction côté serveur a échoué.");
-      score=data.score;passed=Boolean(data.passed);missed=Array.isArray(data.missed_indexes)?data.missed_indexes:[];
-    }catch(error){if(submitButton)submitButton.disabled=false;window.alert(error?.message||"Impossible de corriger l’évaluation.");return;}
-    activeAttemptId=null;
-    for(const question of questions){
-      const correct=!missed.includes(question.sourceIndex);
-      answers.push({correct,index:question.sourceIndex,explanation:question.explanation,levelLabel:locale()==="ar"?(question.level==="beginner"?"مبتدئ":question.level==="intermediate"?"متوسط":"متقدم"):locale()==="en"?(question.level==="beginner"?"Beginner":question.level==="intermediate"?"Intermediate":"Advanced"):(question.level==="beginner"?"Débutant":question.level==="intermediate"?"Intermédiaire":"Avancé"),sourceIndex:question.sourceIndex});
-    }
-    const item=entry(activeCourse);item.quizScore=score;
-    item.attempts=[...(item.attempts||[]),{score,passed,at:new Date().toISOString(),missed}].slice(-20);
-    item.completedAt=passed?(item.completedAt||new Date().toISOString()):null;
-    progress.courses[activeCourse.id]=item;save();
-    lastResult={score,passed,answers};render();
   });
 }
 

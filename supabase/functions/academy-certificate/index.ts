@@ -27,15 +27,21 @@ Deno.serve(async(request:Request)=>{
  if(!jwt||jwt===authorization)return json(401,{error:"Connexion requise pour émettre une attestation."});
  const {data:authData,error:authError}=await admin.auth.getUser(jwt);if(authError||!authData.user)return json(401,{error:"Session invalide ou expirée."});
  if(body.course_id!=="academy-global")return json(400,{error:"Une attestation unique est délivrée à la fin de l’Académie."});
+ const learnerName=typeof body.learner_name==="string"?body.learner_name.trim():"";
+ const organization=typeof body.organization==="string"?body.organization.trim():"";
+ const learnerTitle=typeof body.learner_title==="string"?body.learner_title.trim():"";
+ const country=typeof body.country==="string"?body.country.trim():"";
+ if(learnerName.length<2||learnerName.length>120)return json(400,{error:"Le nom complet est obligatoire (2 à 120 caractères)."});
+ if(organization.length>160||learnerTitle.length>120||country.length>80)return json(400,{error:"Une information personnelle dépasse la longueur autorisée."});
  const userId=authData.user.id;
  const {data:eligible,error:eligibilityError}=await admin.rpc("academy_can_issue_final_certificate",{p_user_id:userId});
  if(eligibilityError){console.error("academy final certificate eligibility:",eligibilityError.code);return json(500,{error:"Vérification des conditions de délivrance impossible."});}
  if(eligible!==true)return json(403,{error:"Les 12 parcours, les 36 leçons et les 36 exercices doivent être validés avant la délivrance."});
  const random=crypto.getRandomValues(new Uint8Array(16)),code="MIZ-"+Array.from(random,b=>b.toString(16).padStart(2,"0")).join("").toUpperCase();
  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(code)),codeHash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
- const {data:issued,error:issueError}=await admin.rpc("academy_issue_final_certificate",{p_user_id:userId,p_code_hash:codeHash});
+ const {data:issued,error:issueError}=await admin.rpc("academy_issue_final_certificate",{p_user_id:userId,p_code_hash:codeHash,p_learner_name:learnerName,p_organization:organization||null,p_learner_title:learnerTitle||null,p_country:country||null});
  if(issueError){console.error("academy certificate issue:",issueError.code);return json(500,{error:"Enregistrement sécurisé de l’attestation impossible."});}
  const inserted=Array.isArray(issued)?issued[0]:issued;
  if(!inserted)return json(500,{error:"L’attestation n’a pas été enregistrée."});
- return json(201,{code,course_id:"academy-global",score:inserted.score,total:inserted.total,issued_at:inserted.issued_at});
+ return json(201,{code,course_id:"academy-global",score:inserted.score,total:inserted.total,issued_at:inserted.issued_at,learner_name:learnerName,organization:organization||null,learner_title:learnerTitle||null,country:country||null});
 });

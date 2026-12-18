@@ -56,7 +56,8 @@ $$;
 revoke all on function public.academy_issue_final_certificate(uuid,text,text,text,text,text) from public,anon,authenticated;
 grant execute on function public.academy_issue_final_certificate(uuid,text,text,text,text,text) to service_role;
 
-create or replace function public.academy_find_certificate(p_code_hash text)
+drop function if exists public.academy_find_certificate(text);
+create function public.academy_find_certificate(p_code_hash text)
 returns table(
   course_id text,score smallint,total smallint,issued_at timestamptz,revoked_at timestamptz,
   learner_name text,organization text,learner_title text,country text

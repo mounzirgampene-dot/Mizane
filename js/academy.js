@@ -374,8 +374,6 @@ export function initAcademy() {
         const guidanceLabel=lang==="ar"?"التصحيح المقترح":lang==="en"?"Suggested guidance":"Correction proposée";
         return '<article class="academy-lesson"><h3>'+(index+1)+'. '+escapeHtml(courseText(course,"lessonTitle",index))+'</h3>'+renderLessonContent(course,index)+(practice?'<section class="academy-practice"><h4>'+escapeHtml(exerciseTitle)+'</h4><p>'+escapeHtml(prompt)+'</p><form data-academy-practice-form="'+index+'"><label>'+escapeHtml(responseLabel)+'</label><textarea name="practice-response" rows="3" required style="box-sizing:border-box;width:100%;max-width:100%;margin:8px 0;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font:inherit"></textarea><button type="submit" class="secondary small">'+escapeHtml(compareLabel)+'</button></form><div '+(reviewed?'':'hidden')+' data-academy-practice-review="'+index+'"><h5>'+escapeHtml(guidanceLabel)+'</h5><p>'+escapeHtml(answer)+'</p><button type="button" class="secondary small" data-academy-practice-validate="'+index+'" '+(practiceValidated?'disabled':'')+'>'+escapeHtml(practiceValidated?validatedLabel:validateLabel)+'</button></div><p role="status" data-academy-practice-status="'+index+'">'+(practiceValidated?escapeHtml(validatedLabel):"")+'</p></section>':"")+'<button type="button" class="'+(done?'secondary small':'')+'" data-academy-lesson="'+index+'">'+escapeHtml(done?l.completed:l.done)+'</button></article>';
       }).join("");
-      const evaluationButton=body.querySelector("[data-academy-quiz]");
-      if(evaluationButton) evaluationButton.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();void beginCourseQuiz();});
       return;
     }
     if(view==="quiz"&&activeCourse){
@@ -421,6 +419,15 @@ export function initAcademy() {
       activeAttemptId=data.attempt_id;
     }catch(error){window.alert(error?.message||"Impossible de préparer l’évaluation. Vérifie ta connexion puis réessaie.");}
   }
+  // Capture au niveau du dialogue : fonctionne même si le contenu est rerendu
+  // dynamiquement et évite les conflits entre écouteurs mobiles et délégation.
+  dialog.addEventListener("click",event=>{
+    const button=event.target instanceof Element ? event.target.closest("[data-academy-quiz]") : null;
+    if(!button)return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    void beginCourseQuiz();
+  },true);
   toggle.addEventListener("click",open);
   dialog.querySelector("[data-academy-close]").addEventListener("click",()=>dialog.close());
   dialog.addEventListener("click",async event=>{
@@ -479,29 +486,6 @@ export function initAcademy() {
         if(!item.completedLessons.includes(id))item.completedLessons.push(id);
         progress.courses[activeCourse.id]=item;save();render();
       }catch(error){window.alert(error?.message||"Impossible d’enregistrer la leçon.");}
-      return;
-    }
-    if(button.hasAttribute("data-academy-quiz")&&activeCourse){
-      // Afficher immédiatement l'écran d'évaluation : la navigation ne doit pas dépendre du réseau.
-      const courseId=activeCourse.id;
-      activeAttemptId=null;
-      view="quiz";
-      lastResult=null;
-      render();
-      try{
-        const client=await getAcademyCertificateClient();
-        const {data:sessionData,error:sessionError}=await client.auth.getSession();
-        if(sessionError)throw sessionError;
-        if(!sessionData?.session){
-          window.alert(locale()==="ar"?"سجّل الدخول لبدء التقييم وحفظ نتيجته.":locale()==="en"?"Sign in to start the assessment and save your result.":"Connecte-toi à ton compte pour démarrer l’évaluation et enregistrer ton résultat.");
-          return;
-        }
-        const {data,error}=await client.functions.invoke("academy-assessment",{body:{action:"start",course_id:courseId}});
-        if(error||!data?.attempt_id)throw new Error(data?.error||error?.message||"Impossible de démarrer l’évaluation côté serveur.");
-        activeAttemptId=data.attempt_id;
-      }catch(error){
-        window.alert(error?.message||"Impossible de préparer l’évaluation. Vérifie ta connexion puis reviens à ce parcours pour réessayer.");
-      }
       return;
     }
     if(button.hasAttribute("data-academy-reset")){

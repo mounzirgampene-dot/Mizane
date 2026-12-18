@@ -397,9 +397,27 @@ export function initAcademy() {
     if(!button)return;
     if(button.dataset.academyPracticeValidate!==undefined&&activeCourse){
       const index=Number(button.dataset.academyPracticeValidate),item=entry(activeCourse);
-      if(!Number.isInteger(index)||index<0||index>2)return;
-      item.practiceCompleted=[...new Set([...(item.practiceCompleted||[]),index])];
-      progress.courses[activeCourse.id]=item;save();render();return;
+      if(!Number.isInteger(index)||index<0||index>2||!item.completedLessons.includes(String(index)))return;
+      const form=dialog.querySelector('form[data-academy-practice-form="'+index+'"]');
+      const response=String(form?.querySelector('textarea[name="practice-response"]')?.value||"").trim();
+      if(response.length<20||response.length>5000){
+        window.alert(locale()==="ar"?"اكتب إجابة من 20 إلى 5000 حرفاً.":locale()==="en"?"Enter a response between 20 and 5,000 characters.":"Rédige une réponse de 20 à 5 000 caractères.");
+        return;
+      }
+      button.disabled=true;
+      try{
+        const client=await getAcademyCertificateClient();
+        const {data:sessionData,error:sessionError}=await client.auth.getSession();
+        if(sessionError||!sessionData?.session)throw new Error("Connectez-vous pour enregistrer la validation de l’exercice.");
+        const {data,error}=await client.functions.invoke("academy-assessment",{body:{action:"complete_exercise",course_id:activeCourse.id,lesson_index:index,response}});
+        if(error||!data?.completed)throw new Error(data?.error||error?.message||"Impossible d’enregistrer l’exercice côté serveur.");
+        item.practiceCompleted=[...new Set([...(item.practiceCompleted||[]),index])];
+        progress.courses[activeCourse.id]=item;save();render();
+      }catch(error){
+        button.disabled=false;
+        window.alert(error?.message||"Impossible de valider cet exercice.");
+      }
+      return;
     }
     if(button.hasAttribute("data-academy-final-certificate")){
       const stats=progressStats();

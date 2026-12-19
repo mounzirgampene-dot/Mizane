@@ -1,5 +1,6 @@
 // MIZANE TVA — tableau de bord de pilotage et import CSV contrôlé.
-import { store, $app, esc, saveNow, toast } from "./state.js";
+import { store, $app, esc, toast } from "./state.js";
+import { loadVatWorkspace, saveVatWorkspace, createVatWorkspace } from "./vat-cloud.js";
 import { formatMoney } from "./countries.js";
 import { getTaxCountryProfile, getActiveTaxRules } from "./tax-core.js";
 import { buildVatWorkspaceReport, buildVatMonthlySeries, importVatRows } from "./vat-workspace-core.js";
@@ -7,14 +8,27 @@ import { printHTML } from "./print.js";
 
 const currentMonth = () => new Date().toISOString().slice(0, 7);
 let demoMode = false;
+let vatContext = null;
+let loadedCompanyId = null;
 const workspace = () => {
-  store.settings.vatWorkspace ||= { importedDocuments: [], importHistory: [], declarations: [] };
+  store.settings.vatWorkspace ||= createVatWorkspace(countryCode());
   const value = store.settings.vatWorkspace;
   value.importedDocuments ||= [];
   value.importHistory ||= [];
   value.declarations ||= [];
+  value.withholdings ||= [];
+  value.payments ||= [];
   return value;
 };
+async function ensureVatWorkspace() {
+  const companyId = localStorage.getItem("mizane_active_company_v1") || "";
+  if (vatContext && loadedCompanyId === companyId) return { state: workspace(), context: vatContext };
+  const loaded = await loadVatWorkspace(countryCode());
+  vatContext = loaded.context;
+  loadedCompanyId = companyId;
+  store.settings.vatWorkspace = loaded.state;
+  return loaded;
+}
 const countryCode = () => String(store.settings.taxCountry || "MA").toUpperCase();
 const money = (value, currency) => {
   try { return formatMoney(Number(value || 0), currency || "MAD", "fr"); }
@@ -128,7 +142,7 @@ function csvTemplate() {
   link.href = url; link.download = "modele-import-mizane-tva.csv"; link.click();
   URL.revokeObjectURL(url);
 }
-function bindVat(readOnly, report, range) {
+function bindVat(readOnly, report, range, context) {
   document.getElementById("vat-demo-toggle")?.addEventListener("click", () => { demoMode = !demoMode; viewVat(readOnly); });
   document.getElementById("vat-period")?.addEventListener("change", () => viewVat(readOnly));
   document.getElementById("vat-month")?.addEventListener("change", () => viewVat(readOnly));
@@ -161,12 +175,21 @@ function bindVat(readOnly, report, range) {
         (preview.errors.length ? '<ul class="errors">' + preview.errors.map(item => '<li>Ligne ' + item.row + ' : ' + esc(item.messages.join(" ")) + '</li>').join("") + '</ul>' : "") +
         (preview.warnings.length ? '<ul class="warn">' + preview.warnings.map(item => '<li>Ligne ' + item.row + ' : ' + esc(item.message) + '</li>').join("") + '</ul>' : "") +
         (preview.documents.length ? '<button id="vat-import-confirm" type="button" ' + (preview.errors.length ? 'disabled' : '') + '>Enregistrer les lignes valides</button>' : "");
-      document.getElementById("vat-import-confirm")?.addEventListener("click", () => {
+      document.getElementById("vat-import-confirm")?.addEventListener("click", async () => {
         const current = window.__mizaneVatImportPreview;
         if (!current?.ok) { toast("Corrigez les erreurs avant l'enregistrement."); return; }
-        workspace().importedDocuments.push(...current.documents);
-        workspace().importHistory.push({ fileName: file.name, importedRows: current.importedRows, documentCount: current.documentCount, importedAt: new Date().toISOString() });
-        saveNow(); toast("Import TVA enregistré."); viewVat(readOnly);
+        const previous = workspace();
+        const nextState = {
+          ...previous,
+          importedDocuments: [...previous.importedDocuments, ...current.documents],
+          importHistory: [...previous.importHistory, { fileName: file.name, importedRows: current.importedRows, documentCount: current.documentCount, importedAt: new Date().toISOString() }],
+          updatedAt: new Date().toISOString(),
+        };
+        try {
+          await saveVatWorkspace(nextState, context);
+          toast(context?.mode === "cloud" ? "Import TVA enregistré dans le coffre cloud de l’entreprise." : "Import TVA enregistré sur cet appareil.");
+          await viewVat(readOnly);
+        } catch (error) { toast(error?.message || "Enregistrement TVA impossible."); }
       });
     } catch (error) { toast(error?.message || "Lecture du fichier impossible."); }
   });

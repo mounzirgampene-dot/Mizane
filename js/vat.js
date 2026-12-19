@@ -7,6 +7,7 @@ import { buildVatWorkspaceReport, buildVatMonthlySeries, importVatRows, suggestV
 import { printHTML } from "./print.js";
 import { parseVatFile } from "./vat-file-import.js";
 import { createVatOperation, normalizeVatOperations, recordVatSettlement, recordVatWithholding, reconcileVatSettlement, summarizeVatOperations } from "./vat-operations-core.js";
+import { buildVatDeclarationDrafts, validateVatDeclaration, markVatDeclarationFiled, recordVatDeclarationPayment, createVatDeadline, completeVatDeadline } from "./vat-declarations-core.js";
 
 const currentMonth = () => new Date().toISOString().slice(0, 7);
 let demoMode = false;
@@ -18,6 +19,7 @@ const workspace = () => {
   value.declarations ||= [];
   value.withholdings ||= [];
   value.payments ||= [];
+  value.deadlines ||= [];
   Object.assign(value, normalizeVatOperations(value));
   return value;
 };
@@ -134,6 +136,101 @@ function bindVatOperations(readOnly,demo,context){
  });
 }
 
+function declarationStatusLabel(status) {
+  return ({ draft: "Brouillon", review_required: "À vérifier", validated: "Validée", filed: "Déposée", partially_paid: "Partiellement payée", paid: "Payée" })[status] || status;
+}
+function vatDeclarationsPanel(report, range, profile, readOnly, demo) {
+  const state = workspace(), declarations = Array.isArray(state.declarations) ? state.declarations : [];
+  const deadlines = Array.isArray(state.deadlines) ? state.deadlines : [];
+  const statusClass = status => ["paid","filed","validated"].includes(status) ? "tag" : "tag amber";
+  const declarationRows = declarations.slice().sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||""))).map(item => {
+    const paid = (item.payments||[]).reduce((sum,p)=>sum+Number(p.amount||0),0);
+    const due = Math.max(0,Number(item.totals?.netVatPayable||0)-paid);
+    const actions = readOnly || demo ? '<p class="muted">Consultation seule.</p>' :
+      ((["draft","review_required"].includes(item.status) ? '<label><input type="checkbox" id="vat-decl-ack-'+esc(item.id)+'"> J’ai contrôlé les montants et pris connaissance des avertissements.</label><button type="button" data-vat-decl-validate="'+esc(item.id)+'">Valider la déclaration</button>' : '') +
+      (item.status === "validated" ? '<div class="grid cols-2"><label>Date de dépôt manuel<input type="date" id="vat-decl-file-date-'+esc(item.id)+'"></label><label>Référence / accusé de dépôt<input id="vat-decl-file-ref-'+esc(item.id)+'"></label></div><button type="button" data-vat-decl-file="'+esc(item.id)+'">Enregistrer le dépôt manuel</button>' : '') +
+      (["validated","filed","partially_paid"].includes(item.status) && due > 0 ? '<div class="grid cols-2"><label>Date du paiement<input type="date" id="vat-decl-pay-date-'+esc(item.id)+'"></label><label>Montant payé<input type="number" min="0.01" step="0.01" id="vat-decl-pay-amount-'+esc(item.id)+'"></label><label>Référence du paiement<input id="vat-decl-pay-ref-'+esc(item.id)+'"></label><label>Mode<select id="vat-decl-pay-method-'+esc(item.id)+'"><option value="bank">Banque</option><option value="cash">Caisse</option><option value="other">Autre</option></select></label></div><button type="button" data-vat-decl-pay="'+esc(item.id)+'">Enregistrer le paiement</button>' : '') +
+      '<button type="button" class="secondary" data-vat-decl-print="'+esc(item.id)+'">PDF / imprimer</button>');
+    return '<article class="card"><div class="row"><div><strong>'+esc(item.countryName||item.countryCode)+' · '+esc(item.startDate)+' au '+esc(item.endDate)+' · '+esc(item.currency)+'</strong><p class="muted">Référentiel '+esc(item.rulesVersion||"non précisé")+' · Moteur '+esc(item.engineVersion||"")+'</p></div><span class="'+statusClass(item.status)+'">'+esc(declarationStatusLabel(item.status))+'</span></div>'+
+      '<div class="grid cols-3">'+kpi("TVA collectée",money(item.totals?.outputVat,item.currency))+kpi("TVA déductible",money(item.totals?.deductibleInputVat,item.currency))+kpi("TVA nette",money(item.totals?.netVatPayable,item.currency))+'</div>'+
+      '<p class="muted">Paiements enregistrés : '+money(paid,item.currency)+' · Solde : '+money(due,item.currency)+'</p>'+
+      (item.warnings?.length?'<ul class="warn">'+item.warnings.map(w=>'<li>'+esc(w)+'</li>').join("")+'</ul>':'')+
+      (item.filingReference?'<p class="muted">Dépôt : '+esc(item.filingReference)+' · '+esc(item.filedAt||"")+'</p>':'')+
+      (item.payments?.length?'<ul>'+item.payments.map(p=>'<li>'+esc(p.date)+' · '+money(p.amount,item.currency)+' · '+esc(p.reference)+'</li>').join("")+'</ul>':'')+
+      '<div class="actions">'+actions+'</div><p id="vat-decl-error-'+esc(item.id)+'" class="errors"></p></article>';
+  }).join("");
+  const deadlineRows = deadlines.slice().sort((a,b)=>String(a.dueDate).localeCompare(String(b.dueDate))).map(item =>
+    '<tr><td>'+esc(item.dueDate)+'</td><td>'+esc(item.title)+'</td><td>'+esc(item.periodLabel||"—")+'</td><td>'+esc(item.status==="completed"?"Clôturée":"À traiter")+'</td><td><a href="'+esc(item.sourceUrl)+'" target="_blank" rel="noopener noreferrer">'+esc(item.sourceLabel)+'</a></td><td>'+(!readOnly&&!demo&&item.status!=="completed"?'<button type="button" class="small" data-vat-deadline-done="'+esc(item.id)+'">Clôturer</button>':'—')+'</td></tr>'
+  ).join("");
+  const canCreate = !readOnly && !demo && report?.ok && ["active","review_required"].includes(profile.status);
+  return '<section class="card"><h2>Déclarations fiscales</h2><p class="muted">Chaque devise produit un dossier distinct. Les montants et le référentiel sont figés dans un instantané archivé ; une correction ultérieure nécessite une nouvelle version, sans écraser l’historique.</p>'+
+    (canCreate?'<button id="vat-declaration-create">Préparer la déclaration de cette période</button>':!report?.ok?'<p class="warn">Le rapport de la période doit être exploitable avant de préparer une déclaration.</p>':profile.status==="review_required"?'<p class="warn">Le référentiel est en revue juridique : le brouillon sera soumis à confirmation renforcée.</p>':profile.status!=="active"?'<p class="warn">Référentiel non activé : création bloquée.</p>':'<p class="muted">Accès en lecture seule ou démonstration.</p>')+
+    '<p id="vat-declaration-message" class="errors"></p>'+(declarationRows||'<p class="muted">Aucune déclaration archivée pour le moment.</p>')+
+    '<h2>Calendrier fiscal et échéances</h2><p class="muted">Aucune date légale n’est supposée par MIZANE. Ajoutez une échéance après vérification de la source officielle applicable à votre pays et à votre régime.</p>'+
+    (!readOnly&&!demo?'<details><summary>Ajouter une échéance vérifiée</summary><div class="grid cols-2"><label>Intitulé<input id="vat-deadline-title" placeholder="Ex. Déclaration TVA — période ..."></label><label>Date limite<input id="vat-deadline-date" type="date"></label><label>Période concernée<input id="vat-deadline-period" placeholder="Ex. Janvier 2026"></label><label>Source officielle / juridique<input id="vat-deadline-source" placeholder="Nom de l’autorité ou du texte"></label><label>URL de la source<input id="vat-deadline-url" type="url" placeholder="https://..."></label></div><p id="vat-deadline-error" class="errors"></p><button id="vat-deadline-add">Enregistrer l’échéance</button></details>':'<p class="muted">Accès en lecture seule.</p>')+
+    '<div class="table-wrap"><table><thead><tr><th>Date limite</th><th>Obligation</th><th>Période</th><th>État</th><th>Source</th><th>Action</th></tr></thead><tbody>'+(deadlineRows||'<tr><td colspan="6">Aucune échéance enregistrée.</td></tr>')+'</tbody></table></div>'+
+    '<p class="muted">Le suivi des paiements est manuel : MIZANE enregistre les références et montants saisis, sans initier de virement ni de prélèvement.</p></section>';
+}
+function bindVatDeclarations(report, range, profile, context, readOnly, demo) {
+  if (readOnly || demo) return;
+  const $ = id => document.getElementById(id);
+  const role = context?.mode === "cloud" ? context.role : "admin";
+  const persist = async (next, errorTarget) => {
+    try {
+      const state = { ...workspace(), ...next, updatedAt: new Date().toISOString() };
+      await saveVatWorkspace(state, context);
+      store.settings.vatWorkspace = state;
+      await viewVat(readOnly);
+    } catch (error) {
+      const target = $(errorTarget);
+      if (target) target.textContent = error?.message || "Enregistrement impossible.";
+      else toast(error?.message || "Enregistrement impossible.");
+    }
+  };
+  $("vat-declaration-create")?.addEventListener("click", async () => {
+    const result = buildVatDeclarationDrafts({ report, countryCode: countryCode(), countryName: profile.countryName,
+      profileStatus: profile.status, rulesVersion: profile.rulesVersion, engineVersion: "TAX-"+TAX_ENGINE_VERSION,
+      startDate: range.start, endDate: range.end, periodicity: workspace().period || "month" });
+    const target = $("vat-declaration-message");
+    if (!result.ok) { if(target)target.textContent=result.errors.join(" "); return; }
+    const existing = workspace().declarations || [];
+    const fresh = result.declarations.filter(d => !existing.some(x => x.countryCode===d.countryCode && x.currency===d.currency && x.startDate===d.startDate && x.endDate===d.endDate));
+    if (!fresh.length) { if(target)target.textContent="Une déclaration existe déjà pour cette période et cette devise."; return; }
+    await persist({ declarations:[...existing,...fresh] }, "vat-declaration-message");
+  });
+  document.querySelectorAll("[data-vat-decl-validate]").forEach(button => button.addEventListener("click", async () => {
+    const current = (workspace().declarations||[]).find(x=>x.id===button.dataset.vatDeclValidate);
+    const result = validateVatDeclaration(current,{actorRole:role,actorId:context?.userId||"local",acknowledgeWarnings:$("vat-decl-ack-"+current?.id)?.checked===true});
+    if(!result.ok){const target=$("vat-decl-error-"+current?.id);if(target)target.textContent=result.errors.join(" ");return;}
+    await persist({declarations:workspace().declarations.map(x=>x.id===current.id?result.declaration:x)},"vat-decl-error-"+current.id);
+  }));
+  document.querySelectorAll("[data-vat-decl-file]").forEach(button => button.addEventListener("click", async () => {
+    const current=(workspace().declarations||[]).find(x=>x.id===button.dataset.vatDeclFile);
+    const result=markVatDeclarationFiled(current,{actorRole:role,filingDate:$("vat-decl-file-date-"+current?.id)?.value,filingReference:$("vat-decl-file-ref-"+current?.id)?.value});
+    if(!result.ok){const target=$("vat-decl-error-"+current?.id);if(target)target.textContent=result.errors.join(" ");return;}
+    await persist({declarations:workspace().declarations.map(x=>x.id===current.id?result.declaration:x)},"vat-decl-error-"+current.id);
+  }));
+  document.querySelectorAll("[data-vat-decl-pay]").forEach(button => button.addEventListener("click", async () => {
+    const current=(workspace().declarations||[]).find(x=>x.id===button.dataset.vatDeclPay);
+    const result=recordVatDeclarationPayment(current,{date:$("vat-decl-pay-date-"+current?.id)?.value,amount:$("vat-decl-pay-amount-"+current?.id)?.value,reference:$("vat-decl-pay-ref-"+current?.id)?.value,method:$("vat-decl-pay-method-"+current?.id)?.value});
+    if(!result.ok){const target=$("vat-decl-error-"+current?.id);if(target)target.textContent=result.errors.join(" ");return;}
+    await persist({declarations:workspace().declarations.map(x=>x.id===current.id?result.declaration:x),payments:[...(workspace().payments||[]),result.payment]},"vat-decl-error-"+current.id);
+  }));
+  document.querySelectorAll("[data-vat-decl-print]").forEach(button => button.addEventListener("click", () => {
+    const item=(workspace().declarations||[]).find(x=>x.id===button.dataset.vatDeclPrint);if(!item)return;
+    printHTML("Déclaration MIZANE TVA",'<div class="print-head">'+esc(item.countryName)+' — Déclaration TVA</div><p>Période : '+esc(item.startDate)+' au '+esc(item.endDate)+' · Devise : '+esc(item.currency)+'</p><table><tbody><tr><th>TVA collectée</th><td>'+money(item.totals.outputVat,item.currency)+'</td></tr><tr><th>TVA déductible</th><td>'+money(item.totals.deductibleInputVat,item.currency)+'</td></tr><tr><th>TVA nette</th><td>'+money(item.totals.netVatPayable,item.currency)+'</td></tr></tbody></table><p>État : '+esc(declarationStatusLabel(item.status))+'</p><p>Référentiel : '+esc(item.rulesVersion)+' · Moteur : '+esc(item.engineVersion)+'</p><p>Ce document est un dossier de préparation. Le dépôt doit être effectué manuellement auprès de l’autorité compétente.</p>');
+  }));
+  $("vat-deadline-add")?.addEventListener("click", async () => {
+    const result=createVatDeadline({title:$("vat-deadline-title").value,dueDate:$("vat-deadline-date").value,countryCode:countryCode(),periodLabel:$("vat-deadline-period").value,sourceLabel:$("vat-deadline-source").value,sourceUrl:$("vat-deadline-url").value});
+    if(!result.ok){$("vat-deadline-error").textContent=result.errors.join(" ");return;}
+    await persist({deadlines:[...(workspace().deadlines||[]),result.deadline]},"vat-deadline-error");
+  });
+  document.querySelectorAll("[data-vat-deadline-done]").forEach(button=>button.addEventListener("click",async()=>{
+    const current=(workspace().deadlines||[]).find(x=>x.id===button.dataset.vatDeadlineDone),result=completeVatDeadline(current,{actorRole:role});
+    if(!result.ok){toast(result.errors.join(" "));return;}
+    await persist({deadlines:workspace().deadlines.map(x=>x.id===current.id?result.deadline:x)},"vat-deadline-error");
+  }));
+}
 function reportTable(report) {
   if (!report.rows?.length) return '<p class="muted">Aucune opération TVA enregistrée pour cette période.</p>';
   return '<div class="table-wrap"><table><thead><tr><th>Sens</th><th>Traitement</th><th>Taux</th><th>Base HT</th><th>TVA</th><th>TVA déductible</th><th>Devise</th></tr></thead><tbody>' +
@@ -299,6 +396,7 @@ export async function viewVat(readOnly = false) {
     (series.ok ? currencies.map(([currency]) => '<h3>' + esc(currency) + '</h3>' + monthChart(series, currency)).join("") : '<p class="warn">' + esc((series.errors || []).join(" ")) + '</p>') + '</section>' +
     '<section class="card"><h2>Détail des opérations</h2>' + (report.ok ? reportTable(report) : "") + '<p class="muted">Les opérations à taux non qualifié, les taux conditionnels et les pièces manquantes doivent être revus avant toute déclaration.</p></section>' +
     vatOperationsPanel(readOnly, demoMode) +
+    vatDeclarationsPanel(report, range, profile, readOnly, demoMode) +
     '<section class="card"><h2>Importation et archivage</h2><p>Importez les ventes et achats depuis un fichier CSV ou XLSX (première feuille). Les doublons sont ignorés et chaque ligne est contrôlée par le référentiel fiscal du pays.</p>' +
     (readOnly ? '<p class="muted">Accès en lecture seule.</p>' : demoMode ? '<p class="muted">Quittez la démonstration pour importer vos propres données.</p>' : '<div class="actions"><button id="vat-import-template" type="button" class="secondary">Télécharger le modèle CSV</button><label class="vat-file-label" for="vat-import-file">Choisir un fichier CSV / XLSX</label><input id="vat-import-file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><button id="vat-print" type="button" class="secondary">Rapport PDF / impression</button><button id="vat-export" type="button" class="secondary">Exporter Excel-compatible CSV</button></div><div id="vat-import-preview"></div>') +
     '</section>' +
@@ -311,4 +409,5 @@ export async function viewVat(readOnly = false) {
   $app.innerHTML = storageBanner + $app.innerHTML;
   bindVat(readOnly, report, range, context);
   bindVatOperations(readOnly, demoMode, context);
+  bindVatDeclarations(report, range, profile, context, readOnly, demoMode);
 }

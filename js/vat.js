@@ -8,7 +8,6 @@ import { printHTML } from "./print.js";
 
 const currentMonth = () => new Date().toISOString().slice(0, 7);
 let demoMode = false;
-let vatContext = null;
 const workspace = () => {
   store.settings.vatWorkspace ||= createVatWorkspace(countryCode());
   const value = store.settings.vatWorkspace;
@@ -22,7 +21,6 @@ const workspace = () => {
 async function ensureVatWorkspace() {
   // Revalider session et appartenance à chaque ouverture/rendu du module.
   const loaded = await loadVatWorkspace(countryCode());
-  vatContext = loaded.context;
   store.settings.vatWorkspace = loaded.state;
   return loaded;
 }
@@ -199,7 +197,7 @@ export async function viewVat(readOnly = false) {
   try { loaded = await ensureVatWorkspace(); }
   catch (error) {
     $app.innerHTML = '<section class="card"><h2>Accès au registre TVA impossible</h2><p class="error">' + esc(error?.message || "Erreur de chargement.") + '</p><button id="vat-retry" type="button">Réessayer</button></section>';
-    document.getElementById("vat-retry")?.addEventListener("click", () => { vatContext = null; viewVat(readOnly); });
+    document.getElementById("vat-retry")?.addEventListener("click", () => { viewVat(readOnly); });
     return;
   }
   const context = loaded.context;

@@ -2,7 +2,7 @@
 import { store, $app, esc, toast } from "./state.js";
 import { loadVatWorkspace, saveVatWorkspace, createVatWorkspace } from "./vat-cloud.js";
 import { formatMoney } from "./countries.js";
-import { TAX_ENGINE_VERSION, getTaxCountryProfile, getActiveTaxRules } from "./tax-core.js";
+import { TAX_ENGINE_VERSION, getTaxCountryProfile, getActiveTaxRules, listTaxCountryProfiles } from "./tax-core.js";
 import { buildVatWorkspaceReport, buildVatMonthlySeries, importVatRows } from "./vat-workspace-core.js";
 import { printHTML } from "./print.js";
 import { parseVatFile } from "./vat-file-import.js";
@@ -191,6 +191,16 @@ export async function viewVat(readOnly = false) {
     ? '<ul>' + legalSources.map(source => '<li><a href="' + esc(source.url) + '" target="_blank" rel="noopener noreferrer">' + esc(source.label) + '</a></li>').join("") + '</ul>'
     : '<p class="muted">Aucune source juridique publiée pour ce pays.</p>';
   const profileStatusLabel = profile.status === "active" ? "Actif" : profile.status === "review_required" ? "Revue juridique requise" : profile.status === "research_required" ? "Calculs bloqués — recherche requise" : "Non configuré";
+  const jurisdictionProfiles = listTaxCountryProfiles();
+  const activeVatCountries = jurisdictionProfiles.filter(item => item.vatEnabled && item.vatRulesCount > 0 && item.status === "active");
+  const reviewVatCountries = jurisdictionProfiles.filter(item => item.vatEnabled && item.vatRulesCount > 0 && item.status === "review_required");
+  const blockedVatCountries = jurisdictionProfiles.filter(item => !item.vatEnabled || item.vatRulesCount === 0 || item.status === "research_required");
+  const coverageRows = jurisdictionProfiles.map(item => {
+    const state = item.status === "active" && item.vatEnabled && item.vatRulesCount > 0 ? "Actif"
+      : item.status === "review_required" && item.vatEnabled && item.vatRulesCount > 0 ? "Revue juridique"
+      : "Bloqué / non configuré";
+    return '<tr><td>' + esc(item.countryName) + ' (' + esc(item.countryCode) + ')</td><td>' + esc(item.currency || "—") + '</td><td>' + esc(item.rulesVersion || "—") + '</td><td>' + esc(String(item.vatRulesCount)) + '</td><td>' + esc(state) + '</td></tr>';
+  }).join("");
   const month = requestedMonth;
   const period = requestedPeriod;
   const data = documents();
@@ -224,6 +234,11 @@ export async function viewVat(readOnly = false) {
     '<details><summary>Sources juridiques du référentiel</summary>' + sourcesSummary + '</details>' +
     (profile.status === "review_required" ? '<p class="warn">Référentiel en revue juridique : toute déclaration doit être vérifiée par un professionnel avant validation.</p>' : profile.status !== "active" ? '<p class="warn">Les calculs de ce pays ne sont pas activés tant que son référentiel n’est pas validé.</p>' : '') +
     '</section>' +
+    '<section class="card"><h2>Couverture TVA des juridictions MIZANE</h2><div class="grid cols-3">' +
+    kpi("Référentiels actifs", String(activeVatCountries.length), "Calculs disponibles") +
+    kpi("En revue juridique", String(reviewVatCountries.length), "Validation complémentaire requise") +
+    kpi("Bloqués / incomplets", String(blockedVatCountries.length), "Aucun calcul automatique autorisé") +
+    '</div><details><summary>Consulter la couverture détaillée (' + String(jurisdictionProfiles.length) + ' juridictions)</summary><div class="table-wrap"><table><thead><tr><th>Pays</th><th>Devise</th><th>Version</th><th>Règles TVA</th><th>État</th></tr></thead><tbody>' + coverageRows + '</tbody></table></div></details><p class="muted">Un pays intégré dans MIZANE n’est pas automatiquement considéré comme fiscalement validé. Les juridictions bloquées restent exclues des calculs.</p></section>' +
     (demoMode ? '<section class="card"><p class="tag amber">Données fictives — démonstration sans enregistrement</p></section>' : "") + (report.ok ? totals : '<section class="card warn">' + esc((report.errors || ["Calcul TVA indisponible."]).join(" ")) + '</section>') +
     '<section class="card"><div class="row"><div><h2>Évolution mensuelle</h2><p class="muted">TVA nette calculée, ventilée par devise.</p></div></div>' +
     (series.ok ? currencies.map(([currency]) => '<h3>' + esc(currency) + '</h3>' + monthChart(series, currency)).join("") : '<p class="warn">' + esc((series.errors || []).join(" ")) + '</p>') + '</section>' +

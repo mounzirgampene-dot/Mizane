@@ -2,7 +2,7 @@
 import { store, $app, esc, toast } from "./state.js";
 import { loadVatWorkspace, saveVatWorkspace, createVatWorkspace } from "./vat-cloud.js";
 import { formatMoney } from "./countries.js";
-import { getTaxCountryProfile, getActiveTaxRules } from "./tax-core.js";
+import { TAX_ENGINE_VERSION, getTaxCountryProfile, getActiveTaxRules } from "./tax-core.js";
 import { buildVatWorkspaceReport, buildVatMonthlySeries, importVatRows } from "./vat-workspace-core.js";
 import { printHTML } from "./print.js";
 import { parseVatFile } from "./vat-file-import.js";
@@ -219,7 +219,7 @@ export async function viewVat(readOnly = false) {
     kpi("État du référentiel", profileStatusLabel, profile.rulesVersion || "") +
     '</section>' +
     '<section class="card"><div class="row"><div><h2>Référentiel fiscal du pays</h2><p class="muted">' + esc(profile.authority || "Autorité fiscale non renseignée") + ' · Version ' + esc(profile.rulesVersion || "non définie") + ' · Effet au ' + esc(profile.rulesEffectiveFrom || "non précisé") + '</p></div><span class="tag">' + esc(profileStatusLabel) + '</span></div>' +
-    '<p class="muted">Moteur ' + esc("TAX-" + "1.0.0") + ' · ' + String(applicableRules.length) + ' règle(s) TVA applicable(s) à la période sélectionnée.</p>' +
+    '<p class="muted">Moteur ' + esc("TAX-" + TAX_ENGINE_VERSION) + ' · ' + String(applicableRules.length) + ' règle(s) TVA applicable(s) à la période sélectionnée.</p>' +
     '<div class="table-wrap"><table><thead><tr><th>Code</th><th>Taux</th><th>Traitement</th><th>Fondement juridique</th></tr></thead><tbody>' + rulesSummary + '</tbody></table></div>' +
     '<details><summary>Sources juridiques du référentiel</summary>' + sourcesSummary + '</details>' +
     (profile.status === "review_required" ? '<p class="warn">Référentiel en revue juridique : toute déclaration doit être vérifiée par un professionnel avant validation.</p>' : profile.status !== "active" ? '<p class="warn">Les calculs de ce pays ne sont pas activés tant que son référentiel n’est pas validé.</p>' : '') +

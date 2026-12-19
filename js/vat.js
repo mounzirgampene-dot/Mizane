@@ -1,7 +1,7 @@
 // MIZANE TVA — tableau de bord de pilotage et import CSV contrôlé.
 import { store, $app, esc, saveNow, toast } from "./state.js";
 import { formatMoney } from "./countries.js";
-import { getTaxCountryProfile } from "./tax-core.js";
+import { getTaxCountryProfile, getActiveTaxRules } from "./tax-core.js";
 import { buildVatWorkspaceReport, buildVatMonthlySeries, importVatRows } from "./vat-workspace-core.js";
 import { printHTML } from "./print.js";
 
@@ -69,15 +69,20 @@ function documents() {
   if (demoMode) {
     const month = currentMonth();
     const date = month + "-12";
+    const profile = getTaxCountryProfile(countryCode());
+    const rules = getActiveTaxRules(countryCode(), "VAT", date).filter(rule => rule.treatment === "taxable" && Number(rule.rate) > 0);
+    const normal = [...rules].sort((a, b) => Number(b.rate) - Number(a.rate))[0];
+    const reduced = [...rules].filter(rule => normal && Number(rule.rate) < Number(normal.rate)).sort((a, b) => Number(b.rate) - Number(a.rate))[0] || normal;
+    if (!normal) return { sales: [], purchases: [], imported: [] };
     return {
       sales: [
-        { id: "demo-sale-1", type: "invoice", status: "validated", number: "FAC-DEMO-001", date, currency: "MAD", lines: [{ amount: 25000, taxRate: 20, taxCode: "MA_VAT_STANDARD" }] },
-        { id: "demo-sale-2", type: "invoice", status: "validated", number: "FAC-DEMO-002", date, currency: "MAD", lines: [{ amount: 12000, taxRate: 10, taxCode: "MA_VAT_REDUCED_10" }] },
-        { id: "demo-sale-3", type: "credit_note", status: "validated", number: "AV-DEMO-001", date, currency: "MAD", lines: [{ amount: 2000, taxRate: 20, taxCode: "MA_VAT_STANDARD" }] },
+        { id: "demo-sale-1", type: "invoice", status: "validated", number: "FAC-DEMO-001", date, currency: profile.currency, lines: [{ amount: 25000, taxRate: normal.rate, taxCode: normal.code }] },
+        { id: "demo-sale-2", type: "invoice", status: "validated", number: "FAC-DEMO-002", date, currency: profile.currency, lines: [{ amount: 12000, taxRate: reduced.rate, taxCode: reduced.code }] },
+        { id: "demo-sale-3", type: "credit_note", status: "validated", number: "AV-DEMO-001", date, currency: profile.currency, lines: [{ amount: 2000, taxRate: normal.rate, taxCode: normal.code }] },
       ],
       purchases: [
-        { id: "demo-purchase-1", type: "invoice", status: "validated", number: "ACH-DEMO-001", date, currency: "MAD", lines: [{ amount: 10000, taxRate: 20, taxCode: "MA_VAT_STANDARD", taxDeductible: true }] },
-        { id: "demo-purchase-2", type: "invoice", status: "validated", number: "ACH-DEMO-002", date, currency: "MAD", lines: [{ amount: 4500, taxRate: 10, taxCode: "MA_VAT_REDUCED_10", taxDeductible: false }] },
+        { id: "demo-purchase-1", type: "invoice", status: "validated", number: "ACH-DEMO-001", date, currency: profile.currency, lines: [{ amount: 10000, taxRate: normal.rate, taxCode: normal.code, taxDeductible: true }] },
+        { id: "demo-purchase-2", type: "invoice", status: "validated", number: "ACH-DEMO-002", date, currency: profile.currency, lines: [{ amount: 4500, taxRate: reduced.rate, taxCode: reduced.code, taxDeductible: false }] },
       ],
       imported: [],
     };

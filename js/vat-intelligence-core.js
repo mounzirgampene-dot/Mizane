@@ -1,10 +1,6 @@
 // MIZANE TVA — indicateurs, alertes descriptives et assistant de lecture.
 const round = value => Math.round((Number(value || 0) + Number.EPSILON) * 100) / 100;
 const safeDate = value => /^\d{4}-\d{2}-\d{2}$/.test(String(value || ""));
-const monthIndex = value => {
-  const match = String(value || "").match(/^(\d{4})-(\d{2})$/);
-  return match ? Number(match[1]) * 12 + Number(match[2]) - 1 : NaN;
-};
 const pct = (current, previous) => previous === 0 ? (current === 0 ? 0 : null) : round((current - previous) / Math.abs(previous) * 100);
 
 export function buildVatIntelligence({ series, declarations = [], deadlines = [], today = new Date().toISOString().slice(0,10), changeThreshold = 30 } = {}) {

@@ -155,9 +155,12 @@ function bindVat(readOnly, report, range, series) {
 }
 export function viewVat(readOnly = false) {
   const profile = getTaxCountryProfile(countryCode());
-  const month = currentMonth();
+  const month = document.getElementById("vat-month")?.value || workspace().selectedMonth || currentMonth();
+  const period = document.getElementById("vat-period")?.value || workspace().period || "month";
   const data = documents();
-  const range = periodRange(month, "month");
+  const range = periodRange(month, period) || monthRange(currentMonth());
+  workspace().selectedMonth = month;
+  workspace().period = period;
   const report = reportFor(range);
   const series = buildVatMonthlySeries({
     countryCode: countryCode(), year: Number(month.slice(0, 4)),
@@ -174,7 +177,7 @@ export function viewVat(readOnly = false) {
     '</div></section>').join("");
   const selected = COUNTRIES.find(item => item.code === countryCode());
   $app.innerHTML = '<h1>MIZANE TVA</h1>' +
-    '<section class="card vat-hero"><div><p class="muted">GESTION FISCALE ET PILOTAGE</p><h2>' + esc(profile.countryName) + ' · ' + esc(profile.currency) + '</h2><p>Suivi des opérations, contrôles et préparation de vos déclarations.</p></div><div class="vat-period-controls"><label for="vat-period">Périodicité d’analyse</label><select id="vat-period"><option value="month" selected>Mois</option><option value="quarter">Trimestre</option><option value="year">Année</option></select><label for="vat-month">Mois de référence</label><input id="vat-month" type="month" value="' + month + '"></div></section>' +
+    '<section class="card vat-hero"><div><p class="muted">GESTION FISCALE ET PILOTAGE</p><h2>' + esc(profile.countryName) + ' · ' + esc(profile.currency) + '</h2><p>Suivi des opérations, contrôles et préparation de vos déclarations.</p></div><div class="vat-period-controls"><label for="vat-period">Périodicité d’analyse</label><select id="vat-period"><option value="month" ' + (period === "month" ? "selected" : "") + '>Mois</option><option value="quarter" ' + (period === "quarter" ? "selected" : "") + '>Trimestre</option><option value="year" ' + (period === "year" ? "selected" : "") + '>Année</option></select><label for="vat-month">Mois de référence</label><input id="vat-month" type="month" value="' + month + '"></div></section>' +
     '<section class="grid cols-3">' +
     kpi("Opérations analysées", String(totalDocs), "Factures et avoirs inclus") +
     kpi("Lignes importées", String(data.imported.reduce((sum, doc) => sum + (doc.lines?.length || 0), 0)), "Imports autonomes") +

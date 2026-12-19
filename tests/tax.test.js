@@ -1,5 +1,5 @@
 import { strict as assert } from "node:assert";
-import { buildVatReport, calculateTaxLine, getActiveTaxRules, getTaxCountryProfile, validateTaxRule } from "../js/tax-core.js";
+import { buildVatReport, calculateTaxLine, getActiveTaxRules, getTaxCountryProfile, getTaxRuleSnapshot, validateTaxRule } from "../js/tax-core.js";
 
 const profile = getTaxCountryProfile("MA");
 assert.equal(profile.status, "active");
@@ -13,6 +13,25 @@ const calculated = calculateTaxLine({ countryCode: "MA", taxCode: "MA_VAT_STANDA
 assert.equal(calculated.ok, true);
 assert.equal(calculated.taxAmount, 200);
 assert.equal(calculated.totalAmount, 1200);
+assert.deepEqual(calculated.ruleSnapshot, {
+  engineVersion: "1.0.0",
+  rulesVersion: profile.rulesVersion,
+  countryCode: "MA",
+  countryName: "Maroc",
+  authority: profile.authority,
+  profileStatus: "active",
+  taxType: "VAT",
+  taxCode: "MA_VAT_STANDARD",
+  rate: 20,
+  treatment: "taxable",
+  eligibilityRequired: false,
+  validFrom: "2026-01-01",
+  validTo: null,
+  legalReference: "CGI 2026, article 99",
+  effectiveDate: "2026-02-01",
+});
+assert.equal(Object.isFrozen(calculated.ruleSnapshot), true);
+assert.equal(getTaxRuleSnapshot({countryCode:"MA",taxCode:"MA_VAT_STANDARD",date:"2025-12-31"}), null);
 assert.equal(calculateTaxLine({ countryCode: "MA", taxCode: "MA_VAT_STANDARD", date: "2025-12-31", baseAmount: 100 }).ok, false);
 assert.equal(validateTaxRule({ code: "MA_BAD", countryCode: "MA", taxType: "VAT", rate: 101, validFrom: "2026-01-01", label: "Erreur" }).ok, false);
 

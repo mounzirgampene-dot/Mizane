@@ -151,7 +151,13 @@ export async function parseVatXlsxSheets(file) {
   for (const match of workbook.matchAll(/<sheet\b([^>]*)\/?\s*>/g)) {
     const a = parseAttributes(match[1]), target = targets.get(a["r:id"]);
     if (!target) continue;
-    const path = target.startsWith("/") ? target.slice(1) : ("xl/" + target).replace(/\/g, "/").replace(/(^|\/)\.\.(?=\/)/g, "/");
+    const rawPath = target.startsWith("/") ? target.slice(1) : "xl/" + target;
+    const pathParts = [];
+    for (const part of rawPath.split("/")) {
+      if (!part || part === ".") continue;
+      if (part === "..") pathParts.pop(); else pathParts.push(part);
+    }
+    const path = pathParts.join("/");
     const xml = entries.get(path);
     if (!xml) continue;
     sheets.push({ name: a.name || "Feuille " + (sheets.length + 1), rows: parseSheetRows(xml, sharedStrings) });

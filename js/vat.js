@@ -135,7 +135,7 @@ function bindVat(readOnly, report, range, series) {
     try {
       const rows = parseCsv(await file.text());
       const data = documents();
-      const preview = importVatRows(rows, { countryCode: countryCode(), existingDocuments: [...data.sales, ...data.purchases, ...data.imported] });
+      const preview = importVatRows(rows, { countryCode: countryCode(), existingDocuments: [...data.sales.map(doc => ({ ...doc, direction: "sales" })), ...data.purchases.map(doc => ({ ...doc, direction: "purchases" })), ...data.imported] });
       const box = document.getElementById("vat-import-preview");
       if (!box) return;
       window.__mizaneVatImportPreview = preview;

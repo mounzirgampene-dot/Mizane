@@ -43,7 +43,7 @@ async function refreshCompanyRole() {
 }
 
 const isReader = () => currentCompanyRole === "reader";
-const readerRestrictedRoutes = ["entry", "tools", "financial", "billing", "stock", "purchases", "commercial-margins", "customer-followups", "budget", "analytical", "tax", "vat", "payroll", "notifications", "assistant", "settings"];
+const readerRestrictedRoutes = ["vat", "entry", "tools", "financial", "billing", "stock", "purchases", "commercial-margins", "customer-followups", "budget", "analytical", "tax", "payroll", "notifications", "assistant", "settings"];
 
 const NAV = [
   ["dashboard", "Tableau de bord"],

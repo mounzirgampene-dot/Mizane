@@ -61,7 +61,7 @@ function storedZip(entries) {
   return Buffer.concat([...localParts, ...centralParts, end]);
 }
 
-const csv = parseVatCsv('direction;date;reference;currency;baseAmount;taxRate\\nsales;2026-12-01;FAC-CSV-1;MAD;1000;20');
+const csv = parseVatCsv('direction;date;reference;currency;baseAmount;taxRate\nsales;2026-12-01;FAC-CSV-1;MAD;1000;20');
 assert.equal(csv.length, 1);
 assert.equal(csv[0].direction, "sales");
 assert.equal(csv[0].baseAmount, "1000");
@@ -85,7 +85,7 @@ assert.equal(xlsxRows.length, 1);
 assert.equal(xlsxRows[0].direction, "sales");
 assert.equal(xlsxRows[0].reference, "FAC-XLSX-1");
 assert.equal(xlsxRows[0].taxCode, "MA_VAT_STANDARD");
-assert.match(xlsxRows[0].date, /^\\d{4}-\\d{2}-\\d{2}$/);
+assert.match(xlsxRows[0].date, /^\d{4}-\d{2}-\d{2}$/);
 const namedFile = { name: "vat.xlsx", size: blob.size, arrayBuffer: () => blob.arrayBuffer() };
 assert.equal((await parseVatFile(namedFile)).length, 1);
 await assert.rejects(() => parseVatFile({ name: "vat.xls" }), /CSV ou XLSX/);

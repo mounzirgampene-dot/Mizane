@@ -41,6 +41,16 @@ MIZANE dispose déjà de `js/tax-core.js`, d'un moteur fiscal international vers
 
 La présence d'un pays dans le sélecteur général de MIZANE ne signifie pas que son calcul TVA est validé. L'activation suit strictement le statut et les règles de `js/tax-core.js`.
 
-## Périmètre de ce premier lot
+## État d’implémentation du premier lot
 
-Ce lot n'effectue aucun dépôt, paiement, écriture comptable, changement de taux fiscal ni modification de Production. La persistance cloud des registres TVA, les rôles fins et les migrations dédiées seront introduits après validation du modèle et des contrôles de sécurité.
+- Tableau de bord TVA distinct, avec vues mensuelle, trimestrielle et annuelle, graphiques et ventilation par devise.
+- Mode démonstration isolé, sans écriture dans les données réelles.
+- Import CSV avec prévisualisation, validation du moteur fiscal, regroupement par facture et détection de doublons.
+- Registre cloud versionné par entreprise dans \`public.company_vat_workspace\` ; lecture autorisée à tout membre actif, écriture réservée aux rôles administrateur et comptable.
+- Sauvegarde locale lorsque l’application n’est pas dans un espace professionnel.
+- Rapport imprimable / PDF navigateur et export CSV compatible tableur.
+- Tests SQL RLS exécutés en DEV ; RLS forcé, accès \`anon\` révoqué, RPC en \`SECURITY INVOKER\`.
+
+## Limites et garde-fous
+
+Ce lot n’effectue aucun dépôt, paiement, écriture comptable automatique, changement de taux fiscal ni modification de Production. Les données cloud sont stockées dans un payload JSONB versionné, limité à 10 Mo par entreprise ; la normalisation transactionnelle des lignes, les imports XLSX natifs, les encaissements détaillés, les retenues, les déclarations et le calendrier fiscal restent dans les lots suivants. Les données locales ne sont pas transférées automatiquement vers le cloud : un mécanisme de transfert explicite sera ajouté pour éviter tout écrasement silencieux.

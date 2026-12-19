@@ -1,0 +1,257 @@
+// MIZANE TVA — tableau de bord de pilotage et import CSV contrôlé.
+import { store, $app, esc, toast } from "./state.js";
+import { loadVatWorkspace, saveVatWorkspace, createVatWorkspace } from "./vat-cloud.js";
+import { formatMoney } from "./countries.js";
+import { TAX_ENGINE_VERSION, getTaxCountryProfile, getActiveTaxRules, listTaxCountryProfiles } from "./tax-core.js";
+import { buildVatWorkspaceReport, buildVatMonthlySeries, importVatRows } from "./vat-workspace-core.js";
+import { printHTML } from "./print.js";
+import { parseVatFile } from "./vat-file-import.js";
+
+const currentMonth = () => new Date().toISOString().slice(0, 7);
+let demoMode = false;
+const workspace = () => {
+  store.settings.vatWorkspace ||= createVatWorkspace(countryCode());
+  const value = store.settings.vatWorkspace;
+  value.importedDocuments ||= [];
+  value.importHistory ||= [];
+  value.declarations ||= [];
+  value.withholdings ||= [];
+  value.payments ||= [];
+  return value;
+};
+async function ensureVatWorkspace() {
+  // Revalider session et appartenance à chaque ouverture/rendu du module.
+  const loaded = await loadVatWorkspace(countryCode());
+  store.settings.vatWorkspace = loaded.state;
+  return loaded;
+}
+const countryCode = () => String(store.settings.taxCountry || "MA").toUpperCase();
+const money = (value, currency) => {
+  try { return formatMoney(Number(value || 0), currency || "MAD", "fr"); }
+  catch { return Number(value || 0).toLocaleString("fr-FR") + " " + String(currency || ""); }
+};
+const monthRange = month => {
+  const match = String(month || "").match(/^(\d{4})-(\d{2})$/);
+  if (!match) return null;
+  const year = Number(match[1]), index = Number(match[2]);
+  if (index < 1 || index > 12) return null;
+  return { start: year + "-" + match[2] + "-01", end: year + "-" + match[2] + "-" + String(new Date(Date.UTC(year, index, 0)).getUTCDate()).padStart(2, "0") };
+};
+function periodRange(month, period) {
+  const base = monthRange(month);
+  if (!base) return null;
+  if (period === "year") return { start: month.slice(0, 4) + "-01-01", end: month.slice(0, 4) + "-12-31" };
+  if (period === "quarter") {
+    const [year, index] = month.split("-").map(Number);
+    const firstMonth = Math.floor((index - 1) / 3) * 3 + 1;
+    const start = year + "-" + String(firstMonth).padStart(2, "0") + "-01";
+    const last = firstMonth + 2;
+    const end = year + "-" + String(last).padStart(2, "0") + "-" + String(new Date(Date.UTC(year, last, 0)).getUTCDate()).padStart(2, "0");
+    return { start, end };
+  }
+  return base;
+}
+function documents() {
+  if (demoMode) {
+    const month = currentMonth();
+    const date = month + "-12";
+    const profile = getTaxCountryProfile(countryCode());
+    const rules = getActiveTaxRules(countryCode(), "VAT", date).filter(rule => rule.treatment === "taxable" && Number(rule.rate) > 0);
+    const normal = [...rules].sort((a, b) => Number(b.rate) - Number(a.rate))[0];
+    const reduced = [...rules].filter(rule => normal && Number(rule.rate) < Number(normal.rate)).sort((a, b) => Number(b.rate) - Number(a.rate))[0] || normal;
+    if (!normal) return { sales: [], purchases: [], imported: [] };
+    return {
+      sales: [
+        { id: "demo-sale-1", type: "invoice", status: "validated", number: "FAC-DEMO-001", date, currency: profile.currency, lines: [{ amount: 25000, taxRate: normal.rate, taxCode: normal.code }] },
+        { id: "demo-sale-2", type: "invoice", status: "validated", number: "FAC-DEMO-002", date, currency: profile.currency, lines: [{ amount: 12000, taxRate: reduced.rate, taxCode: reduced.code }] },
+        { id: "demo-sale-3", type: "credit_note", status: "validated", number: "AV-DEMO-001", date, currency: profile.currency, lines: [{ amount: 2000, taxRate: normal.rate, taxCode: normal.code }] },
+      ],
+      purchases: [
+        { id: "demo-purchase-1", type: "invoice", status: "validated", number: "ACH-DEMO-001", date, currency: profile.currency, lines: [{ amount: 10000, taxRate: normal.rate, taxCode: normal.code, taxDeductible: true }] },
+        { id: "demo-purchase-2", type: "invoice", status: "validated", number: "ACH-DEMO-002", date, currency: profile.currency, lines: [{ amount: 4500, taxRate: reduced.rate, taxCode: reduced.code, taxDeductible: false }] },
+      ],
+      imported: [],
+    };
+  }
+  const billing = store.billing || {};
+  return {
+    sales: Array.isArray(billing.documents) ? billing.documents : [],
+    purchases: Array.isArray(billing.purchases?.documents) ? billing.purchases.documents : [],
+    imported: workspace().importedDocuments,
+  };
+}
+function reportFor(range) {
+  const data = documents();
+  return buildVatWorkspaceReport({
+    countryCode: countryCode(), startDate: range.start, endDate: range.end,
+    salesDocuments: data.sales, purchaseDocuments: data.purchases, importedDocuments: data.imported,
+  });
+}
+function kpi(label, value, hint = "") {
+  return '<article class="card kpi"><div class="label">' + esc(label) + '</div><div class="value">' + esc(value) + '</div>' + (hint ? '<p class="muted">' + esc(hint) + '</p>' : "") + '</article>';
+}
+function reportTable(report) {
+  if (!report.rows?.length) return '<p class="muted">Aucune opération TVA enregistrée pour cette période.</p>';
+  return '<div class="table-wrap"><table><thead><tr><th>Sens</th><th>Traitement</th><th>Taux</th><th>Base HT</th><th>TVA</th><th>TVA déductible</th><th>Devise</th></tr></thead><tbody>' +
+    report.rows.map(row => '<tr><td>' + (row.direction === "sales" ? "Collectée" : "Achats") + '</td><td>' + esc(row.label) + '</td><td class="num">' + row.rate + ' %</td><td class="num">' + money(row.baseAmount, row.currency) + '</td><td class="num">' + money(row.taxAmount, row.currency) + '</td><td class="num">' + money(row.deductibleTax, row.currency) + '</td><td>' + esc(row.currency) + '</td></tr>').join("") +
+    '</tbody></table></div>';
+}
+function monthChart(series, currency) {
+  const rows = series.months.map(item => ({ month: item.month, value: Number(item.byCurrency?.[currency]?.netVatPayable || 0) }));
+  const max = Math.max(1, ...rows.map(item => Math.abs(item.value)));
+  return '<div class="vat-month-chart">' + rows.map(item => '<div class="vat-month-row"><span>' + esc(item.month.slice(5)) + '</span><div class="vat-month-track"><div class="vat-month-fill" style="width:' + Math.max(0, Math.min(100, Math.abs(item.value) / max * 100)) + '%"></div></div><strong>' + esc(money(item.value, currency)) + '</strong></div>').join("") + '</div>';
+}
+function csvTemplate() {
+  const rows = [
+    ["direction","date","reference","currency","baseAmount","taxRate","taxCode","taxDeductible","eligibilityConfirmed"],
+    ["sales","2026-01-15","FAC-001","MAD","1000","20","","",""],
+    ["purchases","2026-01-20","ACH-001","MAD","200","20","","true",""],
+  ];
+  const content = rows.map(row => row.join(";")).join("\r\n");
+  const blob = new Blob(["\uFEFF" + content], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url; link.download = "modele-import-mizane-tva.csv"; link.click();
+  URL.revokeObjectURL(url);
+}
+function bindVat(readOnly, report, range, context) {
+  document.getElementById("vat-demo-toggle")?.addEventListener("click", () => { demoMode = !demoMode; viewVat(readOnly); });
+  document.getElementById("vat-period")?.addEventListener("change", () => viewVat(readOnly));
+  document.getElementById("vat-month")?.addEventListener("change", () => viewVat(readOnly));
+  document.getElementById("vat-import-template")?.addEventListener("click", csvTemplate);
+  document.getElementById("vat-print")?.addEventListener("click", () => {
+    const rows = report.rows.map(row => '<tr><td>' + esc(row.direction === "sales" ? "TVA collectée" : "TVA achats") + '</td><td>' + esc(row.label) + '</td><td>' + row.rate + ' %</td><td>' + money(row.baseAmount, row.currency) + '</td><td>' + money(row.taxAmount, row.currency) + '</td><td>' + money(row.deductibleTax, row.currency) + '</td></tr>').join("");
+    printHTML("Rapport MIZANE TVA", '<h2>Période ' + esc(range.start) + ' au ' + esc(range.end) + '</h2><table><thead><tr><th>Sens</th><th>Traitement</th><th>Taux</th><th>Base HT</th><th>TVA</th><th>Déductible</th></tr></thead><tbody>' + rows + '</tbody></table><p>Simulation de gestion — vérifier le référentiel et les obligations locales avant déclaration.</p>');
+  });
+  document.getElementById("vat-export")?.addEventListener("click", () => {
+    const lines = [["direction","tax_code","rate","base_amount","tax_amount","deductible_amount","currency"]];
+    for (const row of report.rows) lines.push([row.direction,row.taxCode || "",row.rate,row.baseAmount,row.taxAmount,row.deductibleTax,row.currency]);
+    const csv = "\uFEFF" + lines.map(row => row.map(value => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(";")).join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob), link = document.createElement("a");
+    link.href = url; link.download = "rapport-tva-" + range.start + "-" + range.end + ".csv"; link.click(); URL.revokeObjectURL(url);
+  });
+  const input = document.getElementById("vat-import-file");
+  input?.addEventListener("change", async () => {
+    const file = input.files?.[0];
+    if (!file) return;
+    if (!/\.(csv|xlsx)$/i.test(file.name)) { toast("Format non pris en charge. Choisissez un fichier CSV ou XLSX."); input.value = ""; return; }
+    try {
+      const rows = await parseVatFile(file);
+      const data = documents();
+      const preview = importVatRows(rows, { countryCode: countryCode(), existingDocuments: [...data.sales.map(doc => ({ ...doc, direction: "sales" })), ...data.purchases.map(doc => ({ ...doc, direction: "purchases" })), ...data.imported] });
+      const box = document.getElementById("vat-import-preview");
+      if (!box) return;
+      window.__mizaneVatImportPreview = preview;
+      box.innerHTML = '<h3>Aperçu de l’import</h3><p>' + esc(preview.message) + '</p><p>' + preview.importedRows + ' ligne(s) acceptée(s), ' + preview.skippedRows + ' ignorée(s), ' + preview.documentCount + ' facture(s) regroupée(s).</p>' +
+        (preview.errors.length ? '<ul class="errors">' + preview.errors.map(item => '<li>Ligne ' + item.row + ' : ' + esc(item.messages.join(" ")) + '</li>').join("") + '</ul>' : "") +
+        (preview.warnings.length ? '<ul class="warn">' + preview.warnings.map(item => '<li>Ligne ' + item.row + ' : ' + esc(item.message) + '</li>').join("") + '</ul>' : "") +
+        (preview.documents.length ? '<button id="vat-import-confirm" type="button" ' + (preview.errors.length ? 'disabled' : '') + '>Enregistrer les lignes valides</button>' : "");
+      document.getElementById("vat-import-confirm")?.addEventListener("click", async () => {
+        const current = window.__mizaneVatImportPreview;
+        if (!current?.ok) { toast("Corrigez les erreurs avant l'enregistrement."); return; }
+        const previous = workspace();
+        const nextState = {
+          ...previous,
+          importedDocuments: [...previous.importedDocuments, ...current.documents],
+          importHistory: [...previous.importHistory, { fileName: file.name, importedRows: current.importedRows, documentCount: current.documentCount, importedAt: new Date().toISOString() }],
+          updatedAt: new Date().toISOString(),
+        };
+        try {
+          await saveVatWorkspace(nextState, context);
+          toast(context?.mode === "cloud" ? "Import TVA enregistré dans le coffre cloud de l’entreprise." : "Import TVA enregistré sur cet appareil.");
+          await viewVat(readOnly);
+        } catch (error) { toast(error?.message || "Enregistrement TVA impossible."); }
+      });
+    } catch (error) { toast(error?.message || "Lecture du fichier impossible."); }
+  });
+}
+export async function viewVat(readOnly = false) {
+  const requestedMonth = document.getElementById("vat-month")?.value || workspace().selectedMonth || currentMonth();
+  const requestedPeriod = document.getElementById("vat-period")?.value || workspace().period || "month";
+  $app.innerHTML = '<section class="card"><p>Chargement du registre TVA sécurisé…</p></section>';
+  let loaded;
+  try { loaded = await ensureVatWorkspace(); }
+  catch (error) {
+    $app.innerHTML = '<section class="card"><h2>Accès au registre TVA impossible</h2><p class="error">' + esc(error?.message || "Erreur de chargement.") + '</p><button id="vat-retry" type="button">Réessayer</button></section>';
+    document.getElementById("vat-retry")?.addEventListener("click", () => { viewVat(readOnly); });
+    return;
+  }
+  const context = loaded.context;
+  readOnly = readOnly || context?.canWrite === false;
+  const profile = getTaxCountryProfile(countryCode());
+  const applicableRules = (profile.rules || []).filter(rule =>
+    rule.taxType === "VAT" && rule.validFrom <= range.end && (!rule.validTo || rule.validTo >= range.start)
+  );
+  const legalSources = (profile.legalSources || []).slice(0, 5);
+  const rulesSummary = applicableRules.length
+    ? applicableRules.map(rule => '<tr><td>' + esc(rule.code) + '</td><td>' + esc(String(rule.rate) + ' %') + '</td><td>' + esc(rule.treatment) + '</td><td>' + esc(rule.legalReference || 'Référence à compléter') + '</td></tr>').join("")
+    : '<tr><td colspan="4">Aucune règle TVA active sur cette période.</td></tr>';
+  const sourcesSummary = legalSources.length
+    ? '<ul>' + legalSources.map(source => '<li><a href="' + esc(source.url) + '" target="_blank" rel="noopener noreferrer">' + esc(source.label) + '</a></li>').join("") + '</ul>'
+    : '<p class="muted">Aucune source juridique publiée pour ce pays.</p>';
+  const profileStatusLabel = profile.status === "active" ? "Actif" : profile.status === "review_required" ? "Revue juridique requise" : profile.status === "research_required" ? "Calculs bloqués — recherche requise" : "Non configuré";
+  const jurisdictionProfiles = listTaxCountryProfiles();
+  const activeVatCountries = jurisdictionProfiles.filter(item => item.vatEnabled && item.vatRulesCount > 0 && item.status === "active");
+  const reviewVatCountries = jurisdictionProfiles.filter(item => item.vatEnabled && item.vatRulesCount > 0 && item.status === "review_required");
+  const blockedVatCountries = jurisdictionProfiles.filter(item => !item.vatEnabled || item.vatRulesCount === 0 || item.status === "research_required");
+  const coverageRows = jurisdictionProfiles.map(item => {
+    const state = item.status === "active" && item.vatEnabled && item.vatRulesCount > 0 ? "Actif"
+      : item.status === "review_required" && item.vatEnabled && item.vatRulesCount > 0 ? "Revue juridique"
+      : "Bloqué / non configuré";
+    return '<tr><td>' + esc(item.countryName) + ' (' + esc(item.countryCode) + ')</td><td>' + esc(item.currency || "—") + '</td><td>' + esc(item.rulesVersion || "—") + '</td><td>' + esc(String(item.vatRulesCount)) + '</td><td>' + esc(state) + '</td></tr>';
+  }).join("");
+  const month = requestedMonth;
+  const period = requestedPeriod;
+  const data = documents();
+  const range = periodRange(month, period) || monthRange(currentMonth());
+  workspace().selectedMonth = month;
+  workspace().period = period;
+  const report = reportFor(range);
+  const series = buildVatMonthlySeries({
+    countryCode: countryCode(), year: Number(month.slice(0, 4)),
+    salesDocuments: data.sales, purchaseDocuments: data.purchases, importedDocuments: data.imported,
+  });
+  const currencies = Object.entries(report.byCurrency || {});
+  const totalDocs = report.documentsCount || 0;
+  const warnings = (report.warnings || []).slice(0, 6);
+  const totals = currencies.map(([currency, value]) =>
+    '<section class="card"><h3>' + esc(currency) + '</h3><div class="grid cols-3">' +
+    kpi("TVA collectée", money(value.outputVat, currency)) +
+    kpi("TVA déductible", money(value.deductibleInputVat, currency)) +
+    kpi(value.netVatPayable >= 0 ? "TVA nette à payer" : "Crédit de TVA", money(Math.abs(value.netVatPayable), currency)) +
+    '</div></section>').join("");
+  $app.innerHTML = '<h1>MIZANE TVA</h1>' +
+    '<section class="card vat-hero"><div><p class="muted">GESTION FISCALE ET PILOTAGE</p><h2>' + esc(profile.countryName) + ' · ' + esc(profile.currency) + '</h2><p>Suivi des opérations, contrôles et préparation de vos déclarations.</p><button id="vat-demo-toggle" type="button" class="secondary">' + (demoMode ? "Quitter la démonstration" : "Voir la démonstration") + '</button></div><div class="vat-period-controls"><label for="vat-period">Périodicité d’analyse</label><select id="vat-period"><option value="month" ' + (period === "month" ? "selected" : "") + '>Mois</option><option value="quarter" ' + (period === "quarter" ? "selected" : "") + '>Trimestre</option><option value="year" ' + (period === "year" ? "selected" : "") + '>Année</option></select><label for="vat-month">Mois de référence</label><input id="vat-month" type="month" value="' + month + '"></div></section>' +
+    '<section class="grid cols-3">' +
+    kpi("Opérations analysées", String(totalDocs), "Factures et avoirs inclus") +
+    kpi("Lignes importées", String(data.imported.reduce((sum, doc) => sum + (doc.lines?.length || 0), 0)), "Imports autonomes") +
+    kpi("État du référentiel", profileStatusLabel, profile.rulesVersion || "") +
+    '</section>' +
+    '<section class="card"><div class="row"><div><h2>Référentiel fiscal du pays</h2><p class="muted">' + esc(profile.authority || "Autorité fiscale non renseignée") + ' · Version ' + esc(profile.rulesVersion || "non définie") + ' · Effet au ' + esc(profile.rulesEffectiveFrom || "non précisé") + '</p></div><span class="tag">' + esc(profileStatusLabel) + '</span></div>' +
+    '<p class="muted">Moteur ' + esc("TAX-" + TAX_ENGINE_VERSION) + ' · ' + String(applicableRules.length) + ' règle(s) TVA applicable(s) à la période sélectionnée.</p>' +
+    '<div class="table-wrap"><table><thead><tr><th>Code</th><th>Taux</th><th>Traitement</th><th>Fondement juridique</th></tr></thead><tbody>' + rulesSummary + '</tbody></table></div>' +
+    '<details><summary>Sources juridiques du référentiel</summary>' + sourcesSummary + '</details>' +
+    (profile.status === "review_required" ? '<p class="warn">Référentiel en revue juridique : toute déclaration doit être vérifiée par un professionnel avant validation.</p>' : profile.status !== "active" ? '<p class="warn">Les calculs de ce pays ne sont pas activés tant que son référentiel n’est pas validé.</p>' : '') +
+    '</section>' +
+    '<section class="card"><h2>Couverture TVA des juridictions MIZANE</h2><div class="grid cols-3">' +
+    kpi("Référentiels actifs", String(activeVatCountries.length), "Calculs disponibles") +
+    kpi("En revue juridique", String(reviewVatCountries.length), "Validation complémentaire requise") +
+    kpi("Bloqués / incomplets", String(blockedVatCountries.length), "Aucun calcul automatique autorisé") +
+    '</div><details><summary>Consulter la couverture détaillée (' + String(jurisdictionProfiles.length) + ' juridictions)</summary><div class="table-wrap"><table><thead><tr><th>Pays</th><th>Devise</th><th>Version</th><th>Règles TVA</th><th>État</th></tr></thead><tbody>' + coverageRows + '</tbody></table></div></details><p class="muted">Un pays intégré dans MIZANE n’est pas automatiquement considéré comme fiscalement validé. Les juridictions bloquées restent exclues des calculs.</p></section>' +
+    (demoMode ? '<section class="card"><p class="tag amber">Données fictives — démonstration sans enregistrement</p></section>' : "") + (report.ok ? totals : '<section class="card warn">' + esc((report.errors || ["Calcul TVA indisponible."]).join(" ")) + '</section>') +
+    '<section class="card"><div class="row"><div><h2>Évolution mensuelle</h2><p class="muted">TVA nette calculée, ventilée par devise.</p></div></div>' +
+    (series.ok ? currencies.map(([currency]) => '<h3>' + esc(currency) + '</h3>' + monthChart(series, currency)).join("") : '<p class="warn">' + esc((series.errors || []).join(" ")) + '</p>') + '</section>' +
+    '<section class="card"><h2>Détail des opérations</h2>' + (report.ok ? reportTable(report) : "") + '<p class="muted">Les opérations à taux non qualifié, les taux conditionnels et les pièces manquantes doivent être revus avant toute déclaration.</p></section>' +
+    '<section class="card"><h2>Importation et archivage</h2><p>Importez les ventes et achats depuis un fichier CSV ou XLSX (première feuille). Les doublons sont ignorés et chaque ligne est contrôlée par le référentiel fiscal du pays.</p>' +
+    (readOnly ? '<p class="muted">Accès en lecture seule.</p>' : demoMode ? '<p class="muted">Quittez la démonstration pour importer vos propres données.</p>' : '<div class="actions"><button id="vat-import-template" type="button" class="secondary">Télécharger le modèle CSV</button><label class="vat-file-label" for="vat-import-file">Choisir un fichier CSV / XLSX</label><input id="vat-import-file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><button id="vat-print" type="button" class="secondary">Rapport PDF / impression</button><button id="vat-export" type="button" class="secondary">Exporter Excel-compatible CSV</button></div><div id="vat-import-preview"></div>') +
+    '</section>' +
+    '<section class="card"><h2>Contrôles et avertissements</h2>' +
+    (warnings.length ? '<ul class="warn">' + warnings.map(item => '<li>' + esc(item.message) + '</li>').join("") + '</ul>' : '<p class="ok-msg">Aucune anomalie signalée par le moteur sur cette période.</p>') +
+    '<p class="muted">MIZANE prépare les calculs ; la validation de la déclaration reste humaine. Aucun dépôt ni paiement automatique.</p></section>';
+  const storageLabel = context?.mode === "cloud" ? "Coffre cloud sécurisé" : "Stockage local de cet appareil";
+  const storageVersion = context?.mode === "cloud" ? "Version " + String(context.version || 0) + " · " + String(context.role || "membre") : "Non synchronisé";
+  const storageBanner = '<section class="card"><div class="row"><div><strong>' + esc(storageLabel) + '</strong><p class="muted">' + esc(storageVersion) + '</p></div>' + (readOnly ? '<span class="tag">Lecture seule</span>' : '<span class="tag">Modification autorisée</span>') + '</div></section>';
+  $app.innerHTML = storageBanner + $app.innerHTML;
+  bindVat(readOnly, report, range, context);
+}

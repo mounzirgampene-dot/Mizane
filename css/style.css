@@ -756,3 +756,18 @@ main.workspace.has-work-sidebar {
 .fi-bar-fill{display:block;height:100%;border-radius:99px;background:var(--teal)}
 .financial-ai-data{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.88rem}
 @media(max-width:640px){.fi-bar-row{grid-template-columns:minmax(90px,1fr) minmax(45px,1fr);gap:6px}.fi-bar-row strong{grid-column:2;text-align:right}.fi-bar-track{grid-column:2;grid-row:1}}
+
+
+/* MIZANE TVA — pilotage responsive */
+.vat-hero { display:flex; justify-content:space-between; align-items:center; gap:22px; background:linear-gradient(125deg,#0f3f3a,#0f766e 58%,#15998b); color:#fff; border:0; }
+.vat-hero h2 { color:#fff; font-size:1.25rem; }
+.vat-hero .muted { color:#d1fae5; }
+.vat-period-controls { min-width:190px; }
+.vat-period-controls label { color:#e6fffb; }
+.vat-month-chart { display:grid; gap:8px; }
+.vat-month-row { display:grid; grid-template-columns:36px minmax(70px,1fr) minmax(100px,auto); gap:10px; align-items:center; font-size:.8rem; }
+.vat-month-track { height:12px; border-radius:20px; overflow:hidden; background:var(--th-bg); }
+.vat-month-fill { height:100%; border-radius:20px; background:linear-gradient(90deg,#0f766e,#d4a64a); }
+.vat-file-label { display:inline-flex; align-items:center; padding:8px 12px; border:1px solid var(--teal); border-radius:8px; color:var(--teal-dark); cursor:pointer; font-size:.88rem; }
+#vat-import-file { max-width:240px; }
+@media(max-width:640px) { .vat-hero { display:block; } .vat-period-controls { margin-top:16px; } .vat-month-row { grid-template-columns:28px minmax(55px,1fr) minmax(82px,auto); font-size:.72rem; gap:6px; } }

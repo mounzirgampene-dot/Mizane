@@ -4,6 +4,7 @@ const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
 const vat = readFileSync(new URL("../js/vat.js", import.meta.url), "utf8");
 const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
 const cloud = readFileSync(new URL("../js/vat-cloud.js", import.meta.url), "utf8");
+const fileImport = readFileSync(new URL("../js/vat-file-import.js", import.meta.url), "utf8");
 const migration = readFileSync(new URL("../supabase/migrations/20261219122000_create_company_vat_workspace.sql", import.meta.url), "utf8");
 assert.match(app, /\["vat",\s*"TVA"\]/);
 assert.match(app, /vat:\s*\(\)\s*=>\s*viewVat\(isReader\(\)\)/);

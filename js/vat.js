@@ -5,6 +5,7 @@ import { formatMoney } from "./countries.js";
 import { getTaxCountryProfile, getActiveTaxRules } from "./tax-core.js";
 import { buildVatWorkspaceReport, buildVatMonthlySeries, importVatRows } from "./vat-workspace-core.js";
 import { printHTML } from "./print.js";
+import { parseVatFile } from "./vat-file-import.js";
 
 const currentMonth = () => new Date().toISOString().slice(0, 7);
 let demoMode = false;
@@ -49,30 +50,6 @@ function periodRange(month, period) {
     return { start, end };
   }
   return base;
-}
-function parseCsv(source) {
-  const text = String(source || "").replace(/^\uFEFF/, "");
-  const firstLine = text.split(/\r?\n/, 1)[0] || "";
-  const delimiter = [",", ";", "\t"].sort((a, b) => firstLine.split(b).length - firstLine.split(a).length)[0];
-  const rows = [];
-  let row = [], cell = "", quoted = false;
-  for (let i = 0; i < text.length; i += 1) {
-    const char = text[i];
-    if (char === '"' && quoted && text[i + 1] === '"') { cell += '"'; i += 1; }
-    else if (char === '"') quoted = !quoted;
-    else if (char === delimiter && !quoted) { row.push(cell); cell = ""; }
-    else if ((char === "\n" || char === "\r") && !quoted) {
-      if (char === "\r" && text[i + 1] === "\n") i += 1;
-      row.push(cell); cell = "";
-      if (row.some(value => String(value).trim())) rows.push(row);
-      row = [];
-    } else cell += char;
-  }
-  row.push(cell);
-  if (row.some(value => String(value).trim())) rows.push(row);
-  if (rows.length < 2) return [];
-  const headers = rows[0].map(value => String(value).trim().replace(/^"|"$/g, ""));
-  return rows.slice(1).map(values => Object.fromEntries(headers.map((header, index) => [header, values[index] ?? ""])));
 }
 function documents() {
   if (demoMode) {
@@ -158,9 +135,9 @@ function bindVat(readOnly, report, range, context) {
   input?.addEventListener("change", async () => {
     const file = input.files?.[0];
     if (!file) return;
-    if (!/\.csv$/i.test(file.name)) { toast("Pour ce premier lot, utilisez un fichier CSV. L'import Excel sera ajouté dans le lot dédié aux imports."); input.value = ""; return; }
+    if (!/\.(csv|xlsx)$/i.test(file.name)) { toast("Format non pris en charge. Choisissez un fichier CSV ou XLSX."); input.value = ""; return; }
     try {
-      const rows = parseCsv(await file.text());
+      const rows = await parseVatFile(file);
       const data = documents();
       const preview = importVatRows(rows, { countryCode: countryCode(), existingDocuments: [...data.sales.map(doc => ({ ...doc, direction: "sales" })), ...data.purchases.map(doc => ({ ...doc, direction: "purchases" })), ...data.imported] });
       const box = document.getElementById("vat-import-preview");
@@ -234,8 +211,8 @@ export async function viewVat(readOnly = false) {
     '<section class="card"><div class="row"><div><h2>Évolution mensuelle</h2><p class="muted">TVA nette calculée, ventilée par devise.</p></div></div>' +
     (series.ok ? currencies.map(([currency]) => '<h3>' + esc(currency) + '</h3>' + monthChart(series, currency)).join("") : '<p class="warn">' + esc((series.errors || []).join(" ")) + '</p>') + '</section>' +
     '<section class="card"><h2>Détail des opérations</h2>' + (report.ok ? reportTable(report) : "") + '<p class="muted">Les opérations à taux non qualifié, les taux conditionnels et les pièces manquantes doivent être revus avant toute déclaration.</p></section>' +
-    '<section class="card"><h2>Importation et archivage</h2><p>Importez les ventes et achats depuis un fichier CSV. Les doublons sont ignorés et chaque ligne est contrôlée par le référentiel fiscal du pays.</p>' +
-    (readOnly ? '<p class="muted">Accès en lecture seule.</p>' : demoMode ? '<p class="muted">Quittez la démonstration pour importer vos propres données.</p>' : '<div class="actions"><button id="vat-import-template" type="button" class="secondary">Télécharger le modèle CSV</button><label class="vat-file-label" for="vat-import-file">Choisir un fichier CSV</label><input id="vat-import-file" type="file" accept=".csv,text/csv"><button id="vat-print" type="button" class="secondary">Rapport PDF / impression</button><button id="vat-export" type="button" class="secondary">Exporter Excel-compatible CSV</button></div><div id="vat-import-preview"></div>') +
+    '<section class="card"><h2>Importation et archivage</h2><p>Importez les ventes et achats depuis un fichier CSV ou XLSX (première feuille). Les doublons sont ignorés et chaque ligne est contrôlée par le référentiel fiscal du pays.</p>' +
+    (readOnly ? '<p class="muted">Accès en lecture seule.</p>' : demoMode ? '<p class="muted">Quittez la démonstration pour importer vos propres données.</p>' : '<div class="actions"><button id="vat-import-template" type="button" class="secondary">Télécharger le modèle CSV</button><label class="vat-file-label" for="vat-import-file">Choisir un fichier CSV / XLSX</label><input id="vat-import-file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><button id="vat-print" type="button" class="secondary">Rapport PDF / impression</button><button id="vat-export" type="button" class="secondary">Exporter Excel-compatible CSV</button></div><div id="vat-import-preview"></div>') +
     '</section>' +
     '<section class="card"><h2>Contrôles et avertissements</h2>' +
     (warnings.length ? '<ul class="warn">' + warnings.map(item => '<li>' + esc(item.message) + '</li>').join("") + '</ul>' : '<p class="ok-msg">Aucune anomalie signalée par le moteur sur cette période.</p>') +

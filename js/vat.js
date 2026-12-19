@@ -6,6 +6,7 @@ import { TAX_ENGINE_VERSION, getTaxCountryProfile, getActiveTaxRules, listTaxCou
 import { buildVatWorkspaceReport, buildVatMonthlySeries, importVatRows } from "./vat-workspace-core.js";
 import { printHTML } from "./print.js";
 import { parseVatFile } from "./vat-file-import.js";
+import { createVatOperation, normalizeVatOperations, recordVatSettlement, recordVatWithholding, reconcileVatSettlement, summarizeVatOperations } from "./vat-operations-core.js";
 
 const currentMonth = () => new Date().toISOString().slice(0, 7);
 let demoMode = false;
@@ -17,6 +18,7 @@ const workspace = () => {
   value.declarations ||= [];
   value.withholdings ||= [];
   value.payments ||= [];
+  Object.assign(value, normalizeVatOperations(value));
   return value;
 };
 async function ensureVatWorkspace() {
@@ -77,7 +79,7 @@ function documents() {
   return {
     sales: Array.isArray(billing.documents) ? billing.documents : [],
     purchases: Array.isArray(billing.purchases?.documents) ? billing.purchases.documents : [],
-    imported: workspace().importedDocuments,
+    imported: [...workspace().importedDocuments, ...workspace().operations],
   };
 }
 function reportFor(range) {
@@ -90,6 +92,29 @@ function reportFor(range) {
 function kpi(label, value, hint = "") {
   return '<article class="card kpi"><div class="label">' + esc(label) + '</div><div class="value">' + esc(value) + '</div>' + (hint ? '<p class="muted">' + esc(hint) + '</p>' : "") + '</article>';
 }
+function vatOperationsPanel(readOnly,demo){
+ const s=normalizeVatOperations(workspace()),rows=summarizeVatOperations(s),currency=getTaxCountryProfile(countryCode()).currency||"MAD";
+ const rules=getActiveTaxRules(countryCode(),"VAT",currentMonth()+"-15").map(x=>'<option value="'+esc(x.code)+'">'+esc(x.code+" · "+x.rate+" %")+'</option>').join("");
+ const opts=rows.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.reference+" · "+x.counterparty+" · "+money(x.remainingAmount,x.currency))+'</option>').join("");
+ const docs=rows.map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+esc(x.reference)+'</td><td>'+esc(x.direction==="sales"?"Vente":"Achat")+'</td><td>'+esc(x.counterparty)+'</td><td>'+money(x.totalAmount,x.currency)+'</td><td>'+money(x.settledAmount,x.currency)+'</td><td>'+money(x.remainingAmount,x.currency)+'</td></tr>').join("");
+ const settlements=s.settlements.map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+esc(x.reference||"—")+'</td><td>'+esc(x.direction==="receipt"?"Encaissement":"Décaissement")+'</td><td>'+money(x.amount,x.currency)+'</td><td>'+esc(x.status==="reconciled"?"Rapproché":"À rapprocher")+'</td></tr>').join("");
+ const withholdings=s.vatWithholdings.map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+esc(x.reference)+'</td><td>'+esc(x.kind==="sales_vat_withheld"?"TVA retenue sur vente":"TVA retenue sur achat")+'</td><td>'+money(x.amount,x.currency)+'</td><td>'+esc(x.certificateReference||"—")+'</td></tr>').join("");
+ return '<section class="card"><h2>Registre opérationnel TVA</h2><p class="muted">Les factures intégrées restent gérées dans Ventes et Achats. Ce registre conserve les opérations autonomes et leurs règlements sans dupliquer les paiements des modules commerciaux.</p>'+(readOnly?'<p>Accès en lecture seule.</p>':demo?'<p>Quittez la démonstration pour modifier les données.</p>':
+ '<details open><summary>Nouvelle facture autonome</summary><div class="grid cols-2"><label>Sens<select id="vop-dir"><option value="sales">Vente</option><option value="purchases">Achat</option></select></label><label>Date<input id="vop-date" type="date" value="'+currentMonth()+'-01"></label><label>Référence<input id="vop-ref"></label><label>Client / fournisseur<input id="vop-party"></label><label>Devise<input id="vop-cur" maxlength="3" value="'+esc(currency)+'"></label><label>Montant HT<input id="vop-base" type="number" min="0.01" step="0.01"></label><label>Code TVA<select id="vop-tax">'+rules+'</select></label><label>TVA achat déductible ?<select id="vop-ded"><option value="">À confirmer</option><option value="yes">Oui</option><option value="no">Non</option></select></label><label><input id="vop-elig" type="checkbox"> Éligibilité conditionnelle confirmée</label></div><p id="vop-err" class="errors"></p><button id="vop-save">Enregistrer</button></details>'+
+ '<details><summary>Encaissement ou règlement partiel</summary><div class="grid cols-2"><label>Facture<select id="vset-op">'+opts+'</select></label><label>Date<input id="vset-date" type="date" value="'+currentMonth()+'-01"></label><label>Montant<input id="vset-amount" type="number" min="0.01" step="0.01"></label><label>Devise<input id="vset-cur" maxlength="3" value="'+esc(currency)+'"></label><label>Mode<select id="vset-method"><option value="bank">Banque</option><option value="cash">Caisse</option><option value="other">Autre</option></select></label><label>Référence<input id="vset-ref"></label></div><p id="vset-err" class="errors"></p><button id="vset-save">Enregistrer le règlement</button></details>'+
+ '<details><summary>Retenue à la source de TVA</summary><div class="grid cols-2"><label>Nature<select id="vwh-kind"><option value="sales_vat_withheld">TVA retenue sur vente</option><option value="purchase_vat_withheld">TVA retenue sur achat</option></select></label><label>Date<input id="vwh-date" type="date" value="'+currentMonth()+'-01"></label><label>Référence / certificat<input id="vwh-ref"></label><label>Tiers<input id="vwh-party"></label><label>Base<input id="vwh-base" type="number" min="0.01" step="0.01"></label><label>Montant retenu<input id="vwh-amount" type="number" min="0.01" step="0.01"></label><label>Devise<input id="vwh-cur" maxlength="3" value="'+esc(currency)+'"></label><label>Facture liée<select id="vwh-op"><option value="">Aucune</option>'+opts+'</select></label><label>Justificatif<input id="vwh-cert"></label></div><p class="muted">Aucun taux n’est présumé : la retenue est saisie selon le justificatif applicable.</p><p id="vwh-err" class="errors"></p><button id="vwh-save">Enregistrer la retenue</button></details>'+
+ '<details><summary>Rapprochement bancaire</summary><div class="grid cols-2"><label>Règlement<select id="vrec-set">'+s.settlements.filter(x=>x.status!=="reconciled").map(x=>'<option value="'+esc(x.id)+'">'+esc(x.reference||x.id)+'</option>').join("")+'</select></label><label>Date relevé<input id="vrec-date" type="date" value="'+currentMonth()+'-01"></label><label>Montant relevé<input id="vrec-amount" type="number" min="0.01" step="0.01"></label><label>Devise<input id="vrec-cur" maxlength="3" value="'+esc(currency)+'"></label><label>Référence bancaire<input id="vrec-ref"></label></div><p id="vrec-err" class="errors"></p><button id="vrec-save">Vérifier et rapprocher</button></details>')+
+ '<h3>Factures autonomes</h3><div class="table-wrap"><table><thead><tr><th>Date</th><th>Référence</th><th>Sens</th><th>Tiers</th><th>TTC</th><th>Réglé</th><th>Solde</th></tr></thead><tbody>'+(docs||'<tr><td colspan="7">Aucune facture.</td></tr>')+'</tbody></table></div><h3>Règlements</h3><div class="table-wrap"><table><thead><tr><th>Date</th><th>Référence</th><th>Sens</th><th>Montant</th><th>État</th></tr></thead><tbody>'+(settlements||'<tr><td colspan="5">Aucun règlement.</td></tr>')+'</tbody></table></div><h3>Retenues TVA</h3><div class="table-wrap"><table><thead><tr><th>Date</th><th>Référence</th><th>Nature</th><th>Montant</th><th>Justificatif</th></tr></thead><tbody>'+(withholdings||'<tr><td colspan="5">Aucune retenue.</td></tr>')+'</tbody></table></div></section>';
+}
+function bindVatOperations(readOnly,demo,context){
+ if(readOnly||demo)return;const $=id=>document.getElementById(id);
+ const save=async(next,errorId)=>{try{const state={...workspace(),...normalizeVatOperations(next),updatedAt:new Date().toISOString()};await saveVatWorkspace(state,context);store.settings.vatWorkspace=state;await viewVat(readOnly);}catch(e){if($(errorId))$(errorId).textContent=e?.message||"Sauvegarde impossible.";}};
+ $("vop-save")?.addEventListener("click",async()=>{const s=normalizeVatOperations(workspace()),r=createVatOperation({direction:$("vop-dir").value,date:$("vop-date").value,reference:$("vop-ref").value,counterparty:$("vop-party").value,currency:$("vop-cur").value,baseAmount:$("vop-base").value,taxCode:$("vop-tax").value,taxDeductible:$("vop-ded").value==="yes"?true:$("vop-ded").value==="no"?false:null,eligibilityConfirmed:$("vop-elig").checked},{countryCode:countryCode()});if(!r.ok){$("vop-err").textContent=r.errors.join(" ");return;}if(s.operations.some(x=>x.reference.toLowerCase()===r.operation.reference.toLowerCase()&&x.direction===r.operation.direction)){$("vop-err").textContent="Référence déjà utilisée.";return;}await save({...s,operations:[...s.operations,r.operation]},"vop-err");});
+ $("vset-save")?.addEventListener("click",async()=>{const s=normalizeVatOperations(workspace()),r=recordVatSettlement(s,{operationId:$("vset-op").value,date:$("vset-date").value,amount:$("vset-amount").value,currency:$("vset-cur").value,method:$("vset-method").value,reference:$("vset-ref").value});if(!r.ok){$("vset-err").textContent=r.errors.join(" ");return;}await save(r.state,"vset-err");});
+ $("vwh-save")?.addEventListener("click",async()=>{const s=normalizeVatOperations(workspace()),r=recordVatWithholding(s,{kind:$("vwh-kind").value,date:$("vwh-date").value,reference:$("vwh-ref").value,counterparty:$("vwh-party").value,baseAmount:$("vwh-base").value,amount:$("vwh-amount").value,currency:$("vwh-cur").value,operationId:$("vwh-op").value,certificateReference:$("vwh-cert").value});if(!r.ok){$("vwh-err").textContent=r.errors.join(" ");return;}await save(r.state,"vwh-err");});
+ $("vrec-save")?.addEventListener("click",async()=>{const s=normalizeVatOperations(workspace()),r=reconcileVatSettlement(s,{settlementId:$("vrec-set").value,statementDate:$("vrec-date").value,statementAmount:$("vrec-amount").value,statementCurrency:$("vrec-cur").value,bankReference:$("vrec-ref").value});if(!r.ok){$("vrec-err").textContent=r.errors.join(" ");return;}await save(r.state,"vrec-err");});
+}
+
 function reportTable(report) {
   if (!report.rows?.length) return '<p class="muted">Aucune opération TVA enregistrée pour cette période.</p>';
   return '<div class="table-wrap"><table><thead><tr><th>Sens</th><th>Traitement</th><th>Taux</th><th>Base HT</th><th>TVA</th><th>TVA déductible</th><th>Devise</th></tr></thead><tbody>' +
@@ -180,6 +205,9 @@ export async function viewVat(readOnly = false) {
   const context = loaded.context;
   readOnly = readOnly || context?.canWrite === false;
   const profile = getTaxCountryProfile(countryCode());
+  const month = requestedMonth;
+  const period = requestedPeriod;
+  const range = periodRange(month, period) || monthRange(currentMonth());
   const applicableRules = (profile.rules || []).filter(rule =>
     rule.taxType === "VAT" && rule.validFrom <= range.end && (!rule.validTo || rule.validTo >= range.start)
   );
@@ -201,10 +229,7 @@ export async function viewVat(readOnly = false) {
       : "Bloqué / non configuré";
     return '<tr><td>' + esc(item.countryName) + ' (' + esc(item.countryCode) + ')</td><td>' + esc(item.currency || "—") + '</td><td>' + esc(item.rulesVersion || "—") + '</td><td>' + esc(String(item.vatRulesCount)) + '</td><td>' + esc(state) + '</td></tr>';
   }).join("");
-  const month = requestedMonth;
-  const period = requestedPeriod;
   const data = documents();
-  const range = periodRange(month, period) || monthRange(currentMonth());
   workspace().selectedMonth = month;
   workspace().period = period;
   const report = reportFor(range);
@@ -243,6 +268,7 @@ export async function viewVat(readOnly = false) {
     '<section class="card"><div class="row"><div><h2>Évolution mensuelle</h2><p class="muted">TVA nette calculée, ventilée par devise.</p></div></div>' +
     (series.ok ? currencies.map(([currency]) => '<h3>' + esc(currency) + '</h3>' + monthChart(series, currency)).join("") : '<p class="warn">' + esc((series.errors || []).join(" ")) + '</p>') + '</section>' +
     '<section class="card"><h2>Détail des opérations</h2>' + (report.ok ? reportTable(report) : "") + '<p class="muted">Les opérations à taux non qualifié, les taux conditionnels et les pièces manquantes doivent être revus avant toute déclaration.</p></section>' +
+    vatOperationsPanel(readOnly, demoMode) +
     '<section class="card"><h2>Importation et archivage</h2><p>Importez les ventes et achats depuis un fichier CSV ou XLSX (première feuille). Les doublons sont ignorés et chaque ligne est contrôlée par le référentiel fiscal du pays.</p>' +
     (readOnly ? '<p class="muted">Accès en lecture seule.</p>' : demoMode ? '<p class="muted">Quittez la démonstration pour importer vos propres données.</p>' : '<div class="actions"><button id="vat-import-template" type="button" class="secondary">Télécharger le modèle CSV</button><label class="vat-file-label" for="vat-import-file">Choisir un fichier CSV / XLSX</label><input id="vat-import-file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><button id="vat-print" type="button" class="secondary">Rapport PDF / impression</button><button id="vat-export" type="button" class="secondary">Exporter Excel-compatible CSV</button></div><div id="vat-import-preview"></div>') +
     '</section>' +
@@ -254,4 +280,5 @@ export async function viewVat(readOnly = false) {
   const storageBanner = '<section class="card"><div class="row"><div><strong>' + esc(storageLabel) + '</strong><p class="muted">' + esc(storageVersion) + '</p></div>' + (readOnly ? '<span class="tag">Lecture seule</span>' : '<span class="tag">Modification autorisée</span>') + '</div></section>';
   $app.innerHTML = storageBanner + $app.innerHTML;
   bindVat(readOnly, report, range, context);
+  bindVatOperations(readOnly, demoMode, context);
 }

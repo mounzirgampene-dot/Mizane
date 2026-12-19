@@ -139,7 +139,14 @@ export async function parseVatXlsxSheets(file) {
   if (file.size > MAX_FILE_SIZE) throw new Error("Le fichier XLSX dépasse 12 Mo.");
   const bytes = new Uint8Array(await file.arrayBuffer()), entries = await unzipEntries(bytes);
   const workbook = entries.get("xl/workbook.xml"), rels = entries.get("xl/_rels/workbook.xml.rels");
-  if (!workbook) throw new Error("Structure du classeur XLSX invalide.");
+  if (!workbook) {
+    const fallback = entries.get("xl/worksheets/sheet1.xml");
+    if (!fallback) throw new Error("Structure du classeur XLSX invalide.");
+    const sharedXmlFallback = entries.get("xl/sharedStrings.xml") || "";
+    const stringsFallback = [...sharedXmlFallback.matchAll(/<si\\b[^>]*>([\\s\\S]*?)<\\/si>/g)].map(match =>
+      [...match[1].matchAll(/<t\\b[^>]*>([\\s\\S]*?)<\\/t>/g)].map(item => xmlText(item[1])).join(""));
+    return [{ name: "Feuille 1", rows: parseSheetRows(fallback, stringsFallback) }];
+  }
   const sharedXml = entries.get("xl/sharedStrings.xml") || "";
   const sharedStrings = [...sharedXml.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)].map(match =>
     [...match[1].matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)].map(item => xmlText(item[1])).join(""));

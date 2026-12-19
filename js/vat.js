@@ -9,6 +9,7 @@ import { parseVatFile } from "./vat-file-import.js";
 import { createVatOperation, normalizeVatOperations, recordVatSettlement, recordVatWithholding, reconcileVatSettlement, summarizeVatOperations } from "./vat-operations-core.js";
 import { buildVatDeclarationDrafts, validateVatDeclaration, markVatDeclarationFiled, recordVatDeclarationPayment, createVatDeadline, completeVatDeadline } from "./vat-declarations-core.js";
 import { buildVatIntelligence, answerVatQuestion } from "./vat-intelligence-core.js";
+import { chatWithContext } from "./ai.js";
 let vatAssistantHistory = [];
 
 const currentMonth = () => new Date().toISOString().slice(0, 7);
@@ -156,21 +157,42 @@ function vatIntelligencePanel(intelligence, readOnly, demo) {
     (demo?'<p class="muted">Mode démonstration : réponses et données fictives, aucune sauvegarde.</p>':readOnly?'<p class="muted">Mode consultation : l’assistant analyse les données sans les modifier.</p>':'')+
     '</section>';
 }
-function bindVatIntelligence(intelligence) {
-  const form=document.getElementById("vat-assistant-form"),input=document.getElementById("vat-assistant-question"),history=document.getElementById("vat-assistant-history");
-  const ask=question=>{
+function bindVatIntelligence(intelligence, context) {
+  const form=document.getElementById("vat-assistant-form"),input=document.getElementById("vat-assistant-question"),historyBox=document.getElementById("vat-assistant-history");
+  const renderHistory=()=>{
+    if(historyBox)historyBox.innerHTML=vatAssistantHistory.map(item=>'<div class="vat-assistant-message '+(item.role==="user"?"user":"assistant")+'"><strong>'+(item.role==="user"?"Vous":"MIZANE TVA")+'</strong><p>'+esc(item.text).replace(/\n/g,"<br>")+'</p></div>').join("");
+    if(historyBox)historyBox.scrollTop=historyBox.scrollHeight;
+  };
+  const ask=async question=>{
     const text=String(question||"").trim();if(!text)return;
-    const state=workspace();
-    const answer=answerVatQuestion(text,intelligence,{declarations:state.declarations||[],deadlines:state.deadlines||[],periodLabel:state.selectedMonth||""});
-    vatAssistantHistory=[...vatAssistantHistory,{role:"user",text},{role:"assistant",text:answer}].slice(-12);
-    if(history)history.innerHTML=vatAssistantHistory.map(item=>'<div class="vat-assistant-message '+(item.role==="user"?"user":"assistant")+'"><strong>'+(item.role==="user"?"Vous":"MIZANE TVA")+'</strong><p>'+esc(item.text).replace(/\n/g,"<br>")+'</p></div>').join("");
+    const previous=vatAssistantHistory.map(item=>({role:item.role,content:item.text}));
+    vatAssistantHistory=[...vatAssistantHistory,{role:"user",text},{role:"assistant",text:"Analyse en cours…"}].slice(-14);
+    renderHistory();
     if(input)input.value="";
-    if(history)history.scrollTop=history.scrollHeight;
+    const state=workspace();
+    const fallback=answerVatQuestion(text,intelligence,{declarations:state.declarations||[],deadlines:state.deadlines||[],periodLabel:state.selectedMonth||""});
+    let answer=fallback;
+    if(context?.mode==="cloud"){
+      const prompt=[
+        "Tu es l'assistant conversationnel MIZANE TVA. Réponds en français, avec précision et pédagogie.",
+        "Utilise exclusivement les données agrégées ci-dessous et l'historique de conversation. Ne fabrique aucun taux, montant, justificatif, statut, délai ou obligation fiscale.",
+        "Ne donne pas de conclusion juridique certaine. Si une question nécessite une règle nationale non fournie, indique qu'il faut consulter le référentiel et la source officielle applicable.",
+        "Ne mélange jamais les devises. Si plusieurs devises sont présentes et que la question n'en précise aucune, demande laquelle analyser.",
+        "Les variations et alertes sont descriptives et ne prouvent pas une anomalie. Aucun dépôt, paiement, virement ou écriture comptable ne peut être effectué par l'assistant.",
+        "Contexte du registre TVA (agrégats et statuts uniquement) :",
+        JSON.stringify({countryCode:countryCode(),countryName:getTaxCountryProfile(countryCode()).countryName,year:intelligence.year,currencies:intelligence.currencies,metrics:intelligence.metrics,alerts:intelligence.alerts,declarations:(state.declarations||[]).map(item=>({countryCode:item.countryCode,period:item.startDate+" / "+item.endDate,currency:item.currency,status:item.status,totals:item.totals})),deadlines:(state.deadlines||[]).map(item=>({title:item.title,dueDate:item.dueDate,status:item.status,sourceLabel:item.sourceLabel}))})
+      ].join("\n");
+      try{answer=await chatWithContext(store,prompt,previous,text);}
+      catch(error){answer="Mode local de secours (assistant IA non disponible) : "+fallback+(error?.message?"\n\nConnexion IA : "+error.message:"");}
+    }else{
+      answer="Mode local : "+fallback+" Pour activer les réponses IA étendues, connectez l'espace entreprise et configurez un fournisseur IA dans les paramètres MIZANE.";
+    }
+    vatAssistantHistory=vatAssistantHistory.slice(0,-1).concat({role:"assistant",text:String(answer||fallback)}).slice(-12);
+    renderHistory();
   };
   form?.addEventListener("submit",event=>{event.preventDefault();ask(input?.value);});
   document.querySelectorAll("[data-vat-assistant-prompt]").forEach(button=>button.addEventListener("click",()=>ask(button.dataset.vatAssistantPrompt)));
 }
-
 function declarationStatusLabel(status) {
   return ({ draft: "Brouillon", review_required: "À vérifier", validated: "Validée", filed: "Déposée", partially_paid: "Partiellement payée", paid: "Payée" })[status] || status;
 }
@@ -445,7 +467,7 @@ export async function viewVat(readOnly = false) {
   const storageBanner = '<section class="card"><div class="row"><div><strong>' + esc(storageLabel) + '</strong><p class="muted">' + esc(storageVersion) + '</p></div>' + (readOnly ? '<span class="tag">Lecture seule</span>' : '<span class="tag">Modification autorisée</span>') + '</div></section>';
   $app.innerHTML = storageBanner + $app.innerHTML;
   bindVat(readOnly, report, range, context);
-  if (intelligence.ok) bindVatIntelligence(intelligence);
+  if (intelligence.ok) bindVatIntelligence(intelligence, context);
   bindVatOperations(readOnly, demoMode, context);
   bindVatDeclarations(report, range, profile, context, readOnly, demoMode);
 }

@@ -8,11 +8,11 @@ on:
     branches:
       - main
     paths:
-      - "js/vat*.js"
+      - "js/vat*.js"\n      - "js/tax-core.js"\n      - "js/vat-workspace-core.js"
       - "js/app.js"
       - "css/style.css"
       - "sw.js"
-      - "tests/vat*.test.js"
+      - "tests/vat*.test.js"\n      - "tests/tax.test.js"\n      - "tests/financial-alert-runs-rls.test.js"
       - "tests/run.mjs"
       - "docs/mizane-tva-architecture.md"
       - "supabase/migrations/**"

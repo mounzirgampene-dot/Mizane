@@ -145,6 +145,7 @@ export function importVatRows(rows, { countryCode, direction, existingDocuments 
   let importedRows = 0;
   let skippedRows = 0;
   const existingKeys = new Set();
+  const seenRows = new Set();
   for (const doc of Array.isArray(existingDocuments) ? existingDocuments : []) {
     const dir = doc?.type === "credit_note" ? "credit_note" : directionOf(doc?.direction) || (doc?.source === "purchase" ? "purchases" : "sales");
     existingKeys.add(documentKey(doc, dir));
@@ -158,11 +159,18 @@ export function importVatRows(rows, { countryCode, direction, existingDocuments 
     }
     warnings.push(...normalized.warnings.map(message => ({ row: index + 2, message })));
     const key = documentKey(normalized, normalized.direction);
+    const rowFingerprint = fingerprintVatImportRow(normalized);
     if (existingKeys.has(key)) {
       skippedRows += 1;
       warnings.push({ row: index + 2, message: "Facture déjà présente : doublon ignoré." });
       return;
     }
+    if (seenRows.has(rowFingerprint)) {
+      skippedRows += 1;
+      warnings.push({ row: index + 2, message: "Ligne identique déjà présente dans ce fichier : doublon ignoré." });
+      return;
+    }
+    seenRows.add(rowFingerprint);
     const docKey = normalized.direction + "|" + normalized.reference + "|" + normalized.date + "|" + normalized.currency;
     let document = documents.get(docKey);
     if (!document) {

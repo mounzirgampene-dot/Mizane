@@ -8,6 +8,8 @@ import { printHTML } from "./print.js";
 import { parseVatFile } from "./vat-file-import.js";
 import { createVatOperation, normalizeVatOperations, recordVatSettlement, recordVatWithholding, reconcileVatSettlement, summarizeVatOperations } from "./vat-operations-core.js";
 import { buildVatDeclarationDrafts, validateVatDeclaration, markVatDeclarationFiled, recordVatDeclarationPayment, createVatDeadline, completeVatDeadline } from "./vat-declarations-core.js";
+import { buildVatIntelligence, answerVatQuestion } from "./vat-intelligence-core.js";
+let vatAssistantHistory = [];
 
 const currentMonth = () => new Date().toISOString().slice(0, 7);
 let demoMode = false;
@@ -134,6 +136,39 @@ function bindVatOperations(readOnly,demo,context){
    }));
   }catch(error){toast(error?.message||"Analyse du relevé impossible.");}
  });
+}
+
+function vatIntelligencePanel(intelligence, report, readOnly, demo) {
+  const rows = intelligence.currencies.map(currency => {
+    const metric = intelligence.metrics[currency], latest = metric.latest, previous = metric.previous;
+    const change = metric.changePercent === null ? "—" : (metric.changePercent > 0 ? "+" : "") + metric.changePercent + " %";
+    return '<tr><td><strong>'+esc(currency)+'</strong></td><td>'+money(latest.outputVat,currency)+'</td><td>'+money(latest.deductibleInputVat,currency)+'</td><td>'+money(latest.netVatPayable,currency)+'</td><td>'+esc(previous?.month||"—")+'</td><td>'+esc(change)+'</td></tr>';
+  }).join("");
+  const alerts = intelligence.alerts.map(item => '<article class="vat-insight-alert '+(item.severity==="warning"?"warning":"info")+'"><strong>'+esc(item.message)+'</strong><p class="muted">'+esc(item.detail)+'</p></article>').join("");
+  return '<section class="card vat-intelligence"><div class="row"><div><h2>Intelligence financière TVA</h2><p class="muted">Indicateurs calculés à partir des opérations et périodes enregistrées. Les devises restent séparées.</p></div><span class="tag">'+intelligence.summary.alertCount+' alerte(s)</span></div>'+
+    '<div class="grid cols-3">'+kpi("Devises analysées",String(intelligence.summary.currencyCount))+kpi("Alertes à vérifier",String(intelligence.summary.warningCount),"Déclarations et échéances")+kpi("Variations notables",String(intelligence.alerts.filter(x=>x.code==="vat_net_change"||x.code==="vat_new_balance").length),"Écart descriptif ≥ 30 % ou nouveau solde")+'</div>'+
+    '<h3>Comparatif par devise</h3><div class="table-wrap"><table><thead><tr><th>Devise</th><th>TVA collectée</th><th>TVA déductible</th><th>TVA nette</th><th>Mois précédent</th><th>Variation nette</th></tr></thead><tbody>'+(rows||'<tr><td colspan="6">Aucune donnée disponible sur cette année.</td></tr>')+'</tbody></table></div>'+
+    '<h3>Alertes et points de vigilance</h3>'+(alerts||'<p class="ok-msg">Aucune alerte descriptive détectée.</p>')+
+    '<h3>Assistant conversationnel TVA</h3><p class="muted">Interrogez les données de ce registre : montants, évolutions, déclarations et échéances. Les réponses sont fondées sur les informations enregistrées et ne remplacent pas une validation fiscale.</p>'+
+    '<div id="vat-assistant-history" class="vat-assistant-history" aria-live="polite">'+vatAssistantHistory.map(item=>'<div class="vat-assistant-message '+(item.role==="user"?"user":"assistant")+'"><strong>'+(item.role==="user"?"Vous":"MIZANE TVA")+'</strong><p>'+esc(item.text).replace(/\n/g,"<br>")+'</p></div>').join("")+'</div>'+
+    '<form id="vat-assistant-form" class="vat-assistant-form"><label for="vat-assistant-question">Votre question</label><div class="row"><input id="vat-assistant-question" type="text" maxlength="500" placeholder="Ex. Quelle est la TVA nette en MAD ?" required><button type="submit">Analyser</button></div></form>'+
+    '<div class="actions"><button type="button" class="secondary small" data-vat-assistant-prompt="Résume les alertes et points de vigilance">Voir les alertes</button><button type="button" class="secondary small" data-vat-assistant-prompt="Quelles déclarations restent à valider ?">Déclarations à valider</button><button type="button" class="secondary small" data-vat-assistant-prompt="Quelles échéances approchent ?">Échéances à venir</button></div>'+
+    (demo?'<p class="muted">Mode démonstration : réponses et données fictives, aucune sauvegarde.</p>':readOnly?'<p class="muted">Mode consultation : l’assistant analyse les données sans les modifier.</p>':'')+
+    '</section>';
+}
+function bindVatIntelligence(intelligence) {
+  const form=document.getElementById("vat-assistant-form"),input=document.getElementById("vat-assistant-question"),history=document.getElementById("vat-assistant-history");
+  const ask=question=>{
+    const text=String(question||"").trim();if(!text)return;
+    const state=workspace();
+    const answer=answerVatQuestion(text,intelligence,{declarations:state.declarations||[],deadlines:state.deadlines||[],countryName:getTaxCountryProfile(countryCode()).countryName,periodLabel:state.selectedMonth||""});
+    vatAssistantHistory=[...vatAssistantHistory,{role:"user",text},{role:"assistant",text:answer}].slice(-12);
+    if(history)history.innerHTML=vatAssistantHistory.map(item=>'<div class="vat-assistant-message '+(item.role==="user"?"user":"assistant")+'"><strong>'+(item.role==="user"?"Vous":"MIZANE TVA")+'</strong><p>'+esc(item.text).replace(/\n/g,"<br>")+'</p></div>').join("");
+    if(input)input.value="";
+    if(history)history.scrollTop=history.scrollHeight;
+  };
+  form?.addEventListener("submit",event=>{event.preventDefault();ask(input?.value);});
+  document.querySelectorAll("[data-vat-assistant-prompt]").forEach(button=>button.addEventListener("click",()=>ask(button.dataset.vatAssistantPrompt)));
 }
 
 function declarationStatusLabel(status) {
@@ -367,6 +402,7 @@ export async function viewVat(readOnly = false) {
   const currencies = Object.entries(report.byCurrency || {});
   const totalDocs = report.documentsCount || 0;
   const warnings = (report.warnings || []).slice(0, 6);
+  const intelligence = buildVatIntelligence({ series, declarations: workspace().declarations || [], deadlines: workspace().deadlines || [] });
   const totals = currencies.map(([currency, value]) =>
     '<section class="card"><h3>' + esc(currency) + '</h3><div class="grid cols-3">' +
     kpi("TVA collectée", money(value.outputVat, currency)) +
@@ -392,6 +428,7 @@ export async function viewVat(readOnly = false) {
     kpi("Bloqués / incomplets", String(blockedVatCountries.length), "Aucun calcul automatique autorisé") +
     '</div><details><summary>Consulter la couverture détaillée (' + String(jurisdictionProfiles.length) + ' juridictions)</summary><div class="table-wrap"><table><thead><tr><th>Pays</th><th>Devise</th><th>Version</th><th>Règles TVA</th><th>État</th></tr></thead><tbody>' + coverageRows + '</tbody></table></div></details><p class="muted">Un pays intégré dans MIZANE n’est pas automatiquement considéré comme fiscalement validé. Les juridictions bloquées restent exclues des calculs.</p></section>' +
     (demoMode ? '<section class="card"><p class="tag amber">Données fictives — démonstration sans enregistrement</p></section>' : "") + (report.ok ? totals : '<section class="card warn">' + esc((report.errors || ["Calcul TVA indisponible."]).join(" ")) + '</section>') +
+    (intelligence.ok ? vatIntelligencePanel(intelligence, report, readOnly, demoMode) : '<section class="card warn">' + esc(intelligence.errors.join(" ")) + '</section>') +
     '<section class="card"><div class="row"><div><h2>Évolution mensuelle</h2><p class="muted">TVA nette calculée, ventilée par devise.</p></div></div>' +
     (series.ok ? currencies.map(([currency]) => '<h3>' + esc(currency) + '</h3>' + monthChart(series, currency)).join("") : '<p class="warn">' + esc((series.errors || []).join(" ")) + '</p>') + '</section>' +
     '<section class="card"><h2>Détail des opérations</h2>' + (report.ok ? reportTable(report) : "") + '<p class="muted">Les opérations à taux non qualifié, les taux conditionnels et les pièces manquantes doivent être revus avant toute déclaration.</p></section>' +
@@ -408,6 +445,7 @@ export async function viewVat(readOnly = false) {
   const storageBanner = '<section class="card"><div class="row"><div><strong>' + esc(storageLabel) + '</strong><p class="muted">' + esc(storageVersion) + '</p></div>' + (readOnly ? '<span class="tag">Lecture seule</span>' : '<span class="tag">Modification autorisée</span>') + '</div></section>';
   $app.innerHTML = storageBanner + $app.innerHTML;
   bindVat(readOnly, report, range, context);
+  if (intelligence.ok) bindVatIntelligence(intelligence);
   bindVatOperations(readOnly, demoMode, context);
   bindVatDeclarations(report, range, profile, context, readOnly, demoMode);
 }

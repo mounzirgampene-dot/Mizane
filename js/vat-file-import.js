@@ -59,7 +59,7 @@ function parseAttributes(value) {
   return attributes;
 }
 function tagValue(xml, tag) {
-  const match = String(xml || "").match(new RegExp("<" + tag + "\\b[^>]*>([\\\\s\\\\S]*?)<\\/" + tag + ">", "i"));
+  const match = String(xml || "").match(new RegExp("<" + tag + "\\b[^>]*>([\\s\\S]*?)<\\/" + tag + ">", "i"));
   return match ? xmlText(match[1].replace(/<[^>]+>/g, "")) : "";
 }
 async function unzipEntries(fileBytes) {

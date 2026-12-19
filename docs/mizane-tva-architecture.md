@@ -45,7 +45,7 @@ La présence d'un pays dans le sélecteur général de MIZANE ne signifie pas qu
 
 - Tableau de bord TVA distinct, avec vues mensuelle, trimestrielle et annuelle, graphiques et ventilation par devise.
 - Mode démonstration isolé, sans écriture dans les données réelles.
-- Import CSV avec prévisualisation, validation du moteur fiscal, regroupement par facture et détection de doublons.
+- Import CSV et XLSX (première feuille) avec prévisualisation, validation du moteur fiscal, regroupement par facture et détection de doublons.
 - Registre cloud versionné par entreprise dans \`public.company_vat_workspace\` ; lecture autorisée à tout membre actif, écriture réservée aux rôles administrateur et comptable.
 - Sauvegarde locale lorsque l’application n’est pas dans un espace professionnel.
 - Rapport imprimable / PDF navigateur et export CSV compatible tableur.
@@ -53,4 +53,4 @@ La présence d'un pays dans le sélecteur général de MIZANE ne signifie pas qu
 
 ## Limites et garde-fous
 
-Ce lot n’effectue aucun dépôt, paiement, écriture comptable automatique, changement de taux fiscal ni modification de Production. Les données cloud sont stockées dans un payload JSONB versionné, limité à 10 Mo par entreprise ; la normalisation transactionnelle des lignes, les imports XLSX natifs, les encaissements détaillés, les retenues, les déclarations et le calendrier fiscal restent dans les lots suivants. Les données locales ne sont pas transférées automatiquement vers le cloud : un mécanisme de transfert explicite sera ajouté pour éviter tout écrasement silencieux.
+Ce lot n’effectue aucun dépôt, paiement, écriture comptable automatique, changement de taux fiscal ni modification de Production. Les données cloud sont stockées dans un payload JSONB versionné, limité à 10 Mo par entreprise ; la normalisation transactionnelle des lignes, les imports XLSX multi-feuilles et les correspondances avancées, les encaissements détaillés, les retenues, les déclarations et le calendrier fiscal restent dans les lots suivants. Les données locales ne sont pas transférées automatiquement vers le cloud : un mécanisme de transfert explicite sera ajouté pour éviter tout écrasement silencieux.

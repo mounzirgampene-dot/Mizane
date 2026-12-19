@@ -48,7 +48,7 @@ const VAT_IMPORT_FIELDS = {
  date:["date","invoice_date","date_facture","date_operation","jour"],
  reference:["reference","invoice_number","numero_facture","n_facture","document","numero","ref"],
  currency:["currency","devise","monnaie","code_devise"],
- baseAmount:["baseamount","base_amount","montant_ht","base_ht","ht","taxable_amount","amount_ht"],
+ baseAmount:["amount","montant","baseamount","base_amount","montant_ht","base_ht","ht","taxable_amount","amount_ht"],
  taxCode:["taxcode","tax_code","code_tva","code_tax","vat_code"],
  taxRate:["taxrate","tax_rate","taux_tva","taux","vat_rate","rate"],
  taxDeductible:["taxdeductible","tax_deductible","tva_deductible","deductible","deductibilite"],

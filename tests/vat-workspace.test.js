@@ -43,4 +43,13 @@ assert.equal(monthly.months[0].byCurrency.MAD.netVatPayable, 210);
 assert.equal(monthly.months[1].byCurrency.MAD, undefined);
 assert.equal(buildVatMonthlySeries({ countryCode: "MA", year: 2026.5 }).ok, false);
 
+
+const exactDuplicateRows=importVatRows([
+ {direction:"vente",date:"2026-01-15",reference:"DUP-1",currency:"MAD",baseAmount:100,taxCode:"MA_VAT_STANDARD"},
+ {direction:"vente",date:"2026-01-15",reference:"DUP-1",currency:"MAD",baseAmount:100,taxCode:"MA_VAT_STANDARD"}
+],{countryCode:"MA"});
+assert.equal(exactDuplicateRows.importedRows,1);
+assert.equal(exactDuplicateRows.skippedRows,1);
+assert.match(exactDuplicateRows.warnings[0].message,/identique/);
+
 console.log("MIZANE TVA — import normalisé, doublons, déductibilité et séries mensuelles : OK");

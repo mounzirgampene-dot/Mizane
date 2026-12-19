@@ -10,6 +10,7 @@ import "./central-africa-tax-coverage.test.js";
 import "./tax-interface.test.js";
 import "./tax.test.js";
 import "./vat-workspace.test.js";
+import "./vat-declarations.test.js";
 import "./vat-import-assist.test.js";
 import "./vat-operations.test.js";
 import "./vat-interface.test.js";

@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
-const migration = readFileSync(new URL("../supabase/migrations/20261219130000_harden_company_financial_alert_runs_rls.sql", import.meta.url), "utf8");
+const migration = readFileSync(new URL("../supabase/migrations/20261219123856_harden_company_financial_alert_runs_rls.sql", import.meta.url), "utf8");
 const sqlTest = readFileSync(new URL("../supabase/tests/company_financial_alert_runs_rls.test.sql", import.meta.url), "utf8");
 assert.match(migration, /enable row level security/i);
 assert.match(migration, /force row level security/i);

@@ -39,7 +39,7 @@ export function buildVatIntelligence({ series, declarations = [], deadlines = []
   return { ok:true,year:series.year,currencies,metrics,alerts,summary:{currencyCount:currencies.length,alertCount:alerts.length,warningCount:alerts.filter(x=>x.severity==="warning").length},errors:[] };
 }
 
-export function answerVatQuestion(question, intelligence, { declarations = [], deadlines = [], countryName = "", periodLabel = "" } = {}) {
+export function answerVatQuestion(question, intelligence, { declarations = [], deadlines = [], periodLabel = "" } = {}) {
   const q = String(question || "").normalize("NFD").replace(/\p{Diacritic}/gu,"").toLowerCase().trim();
   if (!q) return "Posez une question sur la TVA collectée, la TVA déductible, le solde, les variations, les déclarations ou les échéances.";
   if (!intelligence?.ok) return "Les données d'analyse ne sont pas disponibles pour le moment.";

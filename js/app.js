@@ -64,6 +64,7 @@ const NAV = [
   ["budget", "Budget et écarts"],
   ["analytical", "Comptabilité analytique"],
   ["tax", "Fiscalité"],
+  ["vat", "TVA"],
   ["payroll", "Paie"],
   ["tools", "Outils"],
   ["calculator", "Calculatrice"],

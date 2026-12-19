@@ -42,6 +42,52 @@ const documentKey = (doc, direction) => [
   String(doc?.currency || "").toUpperCase(),
 ].join("|");
 
+
+const VAT_IMPORT_FIELDS = {
+ direction:["direction","sens","type_operation","operation","type","nature"],
+ date:["date","invoice_date","date_facture","date_operation","jour"],
+ reference:["reference","invoice_number","numero_facture","n_facture","document","numero","ref"],
+ currency:["currency","devise","monnaie","code_devise"],
+ baseAmount:["baseamount","base_amount","montant_ht","base_ht","ht","taxable_amount","amount_ht"],
+ taxCode:["taxcode","tax_code","code_tva","code_tax","vat_code"],
+ taxRate:["taxrate","tax_rate","taux_tva","taux","vat_rate","rate"],
+ taxDeductible:["taxdeductible","tax_deductible","tva_deductible","deductible","deductibilite"],
+ eligibilityConfirmed:["eligibilityconfirmed","eligibility_confirmed","eligible_confirmed","eligibilite_confirmee"]
+};
+const headerKey = value => String(value??"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+export function suggestVatColumnMapping(headers=[]) {
+ const available=(Array.isArray(headers)?headers:[]).map(String), normalized=available.map(headerKey), mapping={};
+ for(const [field,aliases] of Object.entries(VAT_IMPORT_FIELDS)){
+   const index=normalized.findIndex(key=>aliases.some(alias=>headerKey(alias)===key));
+   mapping[field]=index>=0?available[index]:"";
+ }
+ return mapping;
+}
+export function applyVatColumnMapping(rows=[],mapping={}) {
+ return (Array.isArray(rows)?rows:[]).map(row=>{
+   const output={...row};
+   for(const field of Object.keys(VAT_IMPORT_FIELDS)){
+     const source=String(mapping[field]||"");
+     if(source&&Object.prototype.hasOwnProperty.call(row,source))output[field]=row[source];
+   }
+   return output;
+ });
+}
+export function fingerprintVatImportRow(row={}) {
+ return ["direction","date","reference","currency","baseAmount","taxCode","taxRate","taxDeductible"].map(key=>String(row[key]??"").trim().toLowerCase()).join("|");
+}
+export function suggestVatSettlementMatches(settlements=[], bankRows=[]) {
+ const candidates=[];
+ for(const bank of Array.isArray(bankRows)?bankRows:[]){
+   const amount=round2(bank.amount),currency=String(bank.currency||"").toUpperCase(),date=String(bank.date||"");
+   if(!Number.isFinite(amount)||amount<=0||!currency||!date)continue;
+   const matches=(Array.isArray(settlements)?settlements:[]).filter(item=>item.status!=="reconciled"&&round2(item.amount)===amount&&String(item.currency||"").toUpperCase()===currency&&String(item.date||"")===date);
+   if(matches.length===1)candidates.push({bankRow:bank,settlement:matches[0],confidence:"exact",reason:"Date, montant et devise identiques."});
+   else if(matches.length>1)candidates.push({bankRow:bank,settlement:null,confidence:"ambiguous",reason:"Plusieurs règlements correspondent ; sélection manuelle requise.",candidateIds:matches.map(item=>item.id)});
+ }
+ return candidates;
+}
+
 export function normalizeVatImportRow(row, { countryCode, direction } = {}) {
   const errors = [];
   const warnings = [];

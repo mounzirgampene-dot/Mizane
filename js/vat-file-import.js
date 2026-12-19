@@ -107,28 +107,16 @@ async function unzipEntries(fileBytes) {
   return entries;
 }
 
-export async function parseVatXlsx(file) {
-  if (!file || typeof file.arrayBuffer !== "function") throw new Error("Fichier XLSX invalide.");
-  if (file.size > MAX_FILE_SIZE) throw new Error("Le fichier XLSX dépasse 12 Mo.");
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const entries = await unzipEntries(bytes);
-  const sheet = entries.get("xl/worksheets/sheet1.xml");
-  if (!sheet) throw new Error("Aucune première feuille de calcul n'a été trouvée dans ce classeur.");
-  const sharedXml = entries.get("xl/sharedStrings.xml") || "";
-  const sharedStrings = [...sharedXml.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)].map(match =>
-    [...match[1].matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)].map(item => xmlText(item[1])).join("")
-  );
+function parseSheetRows(sheet, sharedStrings) {
   const rows = [];
-  for (const rowMatch of sheet.matchAll(/<row\b[^>]*>([\s\S]*?)<\/row>/g)) {
+  for (const rowMatch of sheet.matchAll(/<row\\b[^>]*>([\\s\\S]*?)<\\/row>/g)) {
     const values = [];
-    for (const cellMatch of rowMatch[1].matchAll(/<c\b([^>]*)>([\s\S]*?)<\/c>|<c\b([^>]*)\/>/g)) {
+    for (const cellMatch of rowMatch[1].matchAll(/<c\\b([^>]*)>([\\s\\S]*?)<\\/c>|<c\\b([^>]*)\\/>/g)) {
       const attrs = parseAttributes(cellMatch[1] || cellMatch[3]);
-      const index = columnIndex(attrs.r);
-      const cellXml = cellMatch[2] || "";
-      const raw = tagValue(cellXml, "v");
+      const index = columnIndex(attrs.r), cellXml = cellMatch[2] || "", raw = tagValue(cellXml, "v");
       let value = raw;
       if (attrs.t === "s") value = sharedStrings[Number(raw)] ?? "";
-      else if (attrs.t === "inlineStr") value = [...cellXml.matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)].map(item => xmlText(item[1])).join("");
+      else if (attrs.t === "inlineStr") value = [...cellXml.matchAll(/<t\\b[^>]*>([\\s\\S]*?)<\\/t>/g)].map(item => xmlText(item[1])).join("");
       else if (attrs.t === "b") value = raw === "1";
       values[index] = value;
     }
@@ -141,16 +129,47 @@ export async function parseVatXlsx(file) {
     headers.forEach((header, index) => {
       if (!header) return;
       const value = row[index] ?? "";
-      record[header] = /date|jour|date_facture|invoice_date/i.test(header) && typeof value === "string" && /^\d+(\.\d+)?$/.test(value)
-        ? excelDate(value) : value;
+      record[header] = /date|jour|date_facture|invoice_date/i.test(header) && typeof value === "string" && /^\\d+(\\.\\d+)?$/.test(value) ? excelDate(value) : value;
     });
     return record;
   });
 }
+export async function parseVatXlsxSheets(file) {
+  if (!file || typeof file.arrayBuffer !== "function") throw new Error("Fichier XLSX invalide.");
+  if (file.size > MAX_FILE_SIZE) throw new Error("Le fichier XLSX dépasse 12 Mo.");
+  const bytes = new Uint8Array(await file.arrayBuffer()), entries = await unzipEntries(bytes);
+  const workbook = entries.get("xl/workbook.xml"), rels = entries.get("xl/_rels/workbook.xml.rels");
+  if (!workbook) throw new Error("Structure du classeur XLSX invalide.");
+  const sharedXml = entries.get("xl/sharedStrings.xml") || "";
+  const sharedStrings = [...sharedXml.matchAll(/<si\\b[^>]*>([\\s\\S]*?)<\\/si>/g)].map(match =>
+    [...match[1].matchAll(/<t\\b[^>]*>([\\s\\S]*?)<\\/t>/g)].map(item => xmlText(item[1])).join(""));
+  const targets = new Map();
+  for (const match of (rels || "").matchAll(/<Relationship\\b([^>]*)\\/?\s*>/g)) {
+    const a = parseAttributes(match[1]); if (a.Id && a.Target) targets.set(a.Id, a.Target);
+  }
+  const sheets = [];
+  for (const match of workbook.matchAll(/<sheet\\b([^>]*)\\/?\s*>/g)) {
+    const a = parseAttributes(match[1]), target = targets.get(a["r:id"]);
+    if (!target) continue;
+    const path = target.startsWith("/") ? target.slice(1) : ("xl/" + target).replace(/\\/g, "/").replace(/(^|\\/)\\.\\.(?=\\/)/g, "/");
+    const xml = entries.get(path);
+    if (!xml) continue;
+    sheets.push({ name: a.name || "Feuille " + (sheets.length + 1), rows: parseSheetRows(xml, sharedStrings) });
+  }
+  if (!sheets.length) {
+    const fallback = entries.get("xl/worksheets/sheet1.xml");
+    if (fallback) sheets.push({ name: "Feuille 1", rows: parseSheetRows(fallback, sharedStrings) });
+  }
+  return sheets;
+}
+export async function parseVatXlsx(file) {
+  const sheets = await parseVatXlsxSheets(file);
+  return sheets[0]?.rows || [];
+}
 
-export async function parseVatFile(file) {
+export async function parseVatFile(file, { allSheets = false } = {}) {
   const name = String(file?.name || "").toLowerCase();
-  if (name.endsWith(".csv")) return parseVatCsv(await file.text());
-  if (name.endsWith(".xlsx")) return parseVatXlsx(file);
+  if (name.endsWith(".csv")) { const rows = parseVatCsv(await file.text()); return allSheets ? [{ name: "CSV", rows }] : rows; }
+  if (name.endsWith(".xlsx")) return allSheets ? parseVatXlsxSheets(file) : parseVatXlsx(file);
   throw new Error("Format non pris en charge. Utilisez un fichier CSV ou XLSX.");
 }

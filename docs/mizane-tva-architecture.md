@@ -57,7 +57,7 @@ La présence d'un pays dans le sélecteur général de MIZANE ne signifie pas qu
 
 ## Limites et garde-fous
 
-Ce lot n’effectue aucun dépôt, paiement, écriture comptable automatique, changement de taux fiscal ni modification de Production. Les données cloud sont stockées dans un payload JSONB versionné, limité à 10 Mo par entreprise ; la normalisation transactionnelle des lignes, les imports XLSX multi-feuilles et les correspondances avancées, les encaissements détaillés, les retenues, les déclarations et le calendrier fiscal restent dans les lots suivants. Les données locales ne sont pas transférées automatiquement vers le cloud : un mécanisme de transfert explicite sera ajouté pour éviter tout écrasement silencieux.
+Ce lot n’effectue aucun dépôt, paiement, écriture comptable automatique, changement de taux fiscal ni modification de Production. Les données cloud sont stockées dans un payload JSONB versionné, limité à 10 Mo par entreprise ; les opérations, encaissements partiels, retenues, imports multi-feuilles et rapprochements assistés sont couverts par les lots 2 et 3. La préparation des déclarations, le calendrier fiscal et le suivi des échéances relèvent du lot 4. Les données locales ne sont pas transférées automatiquement vers le cloud : un mécanisme de transfert explicite sera ajouté pour éviter tout écrasement silencieux.
 
 
 ## Lot 2 — opérations TVA

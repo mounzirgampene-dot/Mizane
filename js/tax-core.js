@@ -401,6 +401,24 @@ export function getTaxCountryProfile(countryCode) {
   };
 }
 
+export function listTaxCountryProfiles() {
+  return Object.values(profiles).map(profile => {
+    const vatRules = (profile.rules || []).filter(rule => rule.taxType === "VAT" || rule.taxType === "GST");
+    return {
+      countryCode: profile.countryCode,
+      countryName: profile.countryName,
+      currency: profile.currency,
+      status: profile.status,
+      authority: profile.authority || "",
+      rulesVersion: profile.rulesVersion || "",
+      rulesEffectiveFrom: profile.rulesEffectiveFrom || "",
+      vatEnabled: (profile.calculationModules || []).some(module => module === "VAT" || module === "GST"),
+      vatRulesCount: vatRules.length,
+      legalSourcesCount: (profile.legalSources || []).length,
+    };
+  }).sort((a, b) => a.countryName.localeCompare(b.countryName, "fr"));
+}
+
 export function getActiveTaxRules(countryCode, taxType, date) {
   if (!isValidTaxDate(date)) return [];
   const profile = getTaxCountryProfile(countryCode);

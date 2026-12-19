@@ -138,7 +138,7 @@ function bindVatOperations(readOnly,demo,context){
  });
 }
 
-function vatIntelligencePanel(intelligence, report, readOnly, demo) {
+function vatIntelligencePanel(intelligence, readOnly, demo) {
   const rows = intelligence.currencies.map(currency => {
     const metric = intelligence.metrics[currency], latest = metric.latest, previous = metric.previous;
     const change = metric.changePercent === null ? "—" : (metric.changePercent > 0 ? "+" : "") + metric.changePercent + " %";
@@ -161,7 +161,7 @@ function bindVatIntelligence(intelligence) {
   const ask=question=>{
     const text=String(question||"").trim();if(!text)return;
     const state=workspace();
-    const answer=answerVatQuestion(text,intelligence,{declarations:state.declarations||[],deadlines:state.deadlines||[],countryName:getTaxCountryProfile(countryCode()).countryName,periodLabel:state.selectedMonth||""});
+    const answer=answerVatQuestion(text,intelligence,{declarations:state.declarations||[],deadlines:state.deadlines||[],periodLabel:state.selectedMonth||""});
     vatAssistantHistory=[...vatAssistantHistory,{role:"user",text},{role:"assistant",text:answer}].slice(-12);
     if(history)history.innerHTML=vatAssistantHistory.map(item=>'<div class="vat-assistant-message '+(item.role==="user"?"user":"assistant")+'"><strong>'+(item.role==="user"?"Vous":"MIZANE TVA")+'</strong><p>'+esc(item.text).replace(/\n/g,"<br>")+'</p></div>').join("");
     if(input)input.value="";
@@ -428,7 +428,7 @@ export async function viewVat(readOnly = false) {
     kpi("Bloqués / incomplets", String(blockedVatCountries.length), "Aucun calcul automatique autorisé") +
     '</div><details><summary>Consulter la couverture détaillée (' + String(jurisdictionProfiles.length) + ' juridictions)</summary><div class="table-wrap"><table><thead><tr><th>Pays</th><th>Devise</th><th>Version</th><th>Règles TVA</th><th>État</th></tr></thead><tbody>' + coverageRows + '</tbody></table></div></details><p class="muted">Un pays intégré dans MIZANE n’est pas automatiquement considéré comme fiscalement validé. Les juridictions bloquées restent exclues des calculs.</p></section>' +
     (demoMode ? '<section class="card"><p class="tag amber">Données fictives — démonstration sans enregistrement</p></section>' : "") + (report.ok ? totals : '<section class="card warn">' + esc((report.errors || ["Calcul TVA indisponible."]).join(" ")) + '</section>') +
-    (intelligence.ok ? vatIntelligencePanel(intelligence, report, readOnly, demoMode) : '<section class="card warn">' + esc(intelligence.errors.join(" ")) + '</section>') +
+    (intelligence.ok ? vatIntelligencePanel(intelligence, readOnly, demoMode) : '<section class="card warn">' + esc(intelligence.errors.join(" ")) + '</section>') +
     '<section class="card"><div class="row"><div><h2>Évolution mensuelle</h2><p class="muted">TVA nette calculée, ventilée par devise.</p></div></div>' +
     (series.ok ? currencies.map(([currency]) => '<h3>' + esc(currency) + '</h3>' + monthChart(series, currency)).join("") : '<p class="warn">' + esc((series.errors || []).join(" ")) + '</p>') + '</section>' +
     '<section class="card"><h2>Détail des opérations</h2>' + (report.ok ? reportTable(report) : "") + '<p class="muted">Les opérations à taux non qualifié, les taux conditionnels et les pièces manquantes doivent être revus avant toute déclaration.</p></section>' +

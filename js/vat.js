@@ -9,7 +9,6 @@ import { printHTML } from "./print.js";
 const currentMonth = () => new Date().toISOString().slice(0, 7);
 let demoMode = false;
 let vatContext = null;
-let loadedCompanyId = null;
 const workspace = () => {
   store.settings.vatWorkspace ||= createVatWorkspace(countryCode());
   const value = store.settings.vatWorkspace;
@@ -21,11 +20,9 @@ const workspace = () => {
   return value;
 };
 async function ensureVatWorkspace() {
-  const companyId = localStorage.getItem("mizane_active_company_v1") || "";
-  if (vatContext && loadedCompanyId === companyId) return { state: workspace(), context: vatContext };
+  // Revalider session et appartenance à chaque ouverture/rendu du module.
   const loaded = await loadVatWorkspace(countryCode());
   vatContext = loaded.context;
-  loadedCompanyId = companyId;
   store.settings.vatWorkspace = loaded.state;
   return loaded;
 }
@@ -202,7 +199,7 @@ export async function viewVat(readOnly = false) {
   try { loaded = await ensureVatWorkspace(); }
   catch (error) {
     $app.innerHTML = '<section class="card"><h2>Accès au registre TVA impossible</h2><p class="error">' + esc(error?.message || "Erreur de chargement.") + '</p><button id="vat-retry" type="button">Réessayer</button></section>';
-    document.getElementById("vat-retry")?.addEventListener("click", () => { vatContext = null; loadedCompanyId = null; viewVat(readOnly); });
+    document.getElementById("vat-retry")?.addEventListener("click", () => { vatContext = null; viewVat(readOnly); });
     return;
   }
   const context = loaded.context;

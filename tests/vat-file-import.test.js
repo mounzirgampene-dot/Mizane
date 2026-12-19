@@ -1,5 +1,5 @@
 import { strict as assert } from "node:assert";
-import { parseVatCsv, parseVatXlsx, parseVatFile } from "../js/vat-file-import.js";
+import { parseVatCsv, parseVatXlsx, parseVatXlsxSheets, parseVatFile } from "../js/vat-file-import.js";
 
 function crc32(bytes) {
   let crc = 0xffffffff;
@@ -90,4 +90,18 @@ const namedFile = { name: "vat.xlsx", size: blob.size, arrayBuffer: () => blob.a
 assert.equal((await parseVatFile(namedFile)).length, 1);
 await assert.rejects(() => parseVatFile({ name: "vat.xls" }), /CSV ou XLSX/);
 
-console.log("MIZANE TVA — lecture CSV/XLSX, cellules et dates Excel : OK");
+
+const multiWorkbook=storedZip({
+ "xl/workbook.xml":'<workbook xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Ventes" sheetId="1" r:id="rId1"/><sheet name="Achats" sheetId="2" r:id="rId2"/></sheets></workbook>',
+ "xl/_rels/workbook.xml.rels":'<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Target="worksheets/sheet2.xml"/></Relationships>',
+ "xl/worksheets/sheet1.xml":'<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>reference</t></is></c></row><row r="2"><c r="A2" t="inlineStr"><is><t>FAC-MULTI</t></is></c></row></sheetData></worksheet>',
+ "xl/worksheets/sheet2.xml":'<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>reference</t></is></c></row><row r="2"><c r="A2" t="inlineStr"><is><t>ACH-MULTI</t></is></c></row></sheetData></worksheet>'
+});
+const multiFile=new Blob([multiWorkbook],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+const sheets=await parseVatXlsxSheets(multiFile);
+assert.equal(sheets.length,2);assert.equal(sheets[0].name,"Ventes");assert.equal(sheets[0].rows[0].reference,"FAC-MULTI");
+assert.equal(sheets[1].name,"Achats");assert.equal(sheets[1].rows[0].reference,"ACH-MULTI");
+const allSheets=await parseVatFile({name:"multi.xlsx",size:multiFile.size,arrayBuffer:()=>multiFile.arrayBuffer()},{allSheets:true});
+assert.equal(allSheets.length,2);
+
+console.log("MIZANE TVA — lecture CSV/XLSX multi-feuilles, cellules et dates Excel : OK");

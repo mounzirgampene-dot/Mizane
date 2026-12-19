@@ -58,3 +58,8 @@ La présence d'un pays dans le sélecteur général de MIZANE ne signifie pas qu
 ## Limites et garde-fous
 
 Ce lot n’effectue aucun dépôt, paiement, écriture comptable automatique, changement de taux fiscal ni modification de Production. Les données cloud sont stockées dans un payload JSONB versionné, limité à 10 Mo par entreprise ; la normalisation transactionnelle des lignes, les imports XLSX multi-feuilles et les correspondances avancées, les encaissements détaillés, les retenues, les déclarations et le calendrier fiscal restent dans les lots suivants. Les données locales ne sont pas transférées automatiquement vers le cloud : un mécanisme de transfert explicite sera ajouté pour éviter tout écrasement silencieux.
+
+
+## Lot 2 — opérations TVA
+
+Le registre opérationnel conserve les opérations TVA autonomes, les encaissements et décaissements partiels, les retenues à la source de TVA et les rapprochements exacts de règlements. Les factures de vente et d'achat intégrées restent maîtresses dans leurs modules d'origine ; leurs paiements ne sont pas dupliqués dans le registre autonome. Les retenues sont saisies à partir des justificatifs : aucun taux n'est présumé ou calculé automatiquement, et elles restent isolées des calculs nets tant que leur traitement légal n'est pas confirmé pour la juridiction. Le rapprochement exige l'égalité exacte de la date, de la devise et du montant et laisse les écarts à une vérification humaine. Les opérations autonomes sont incluses dans le rapport TVA et dans le coffre cloud versionné de l'entreprise.

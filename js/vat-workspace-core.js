@@ -87,6 +87,7 @@ export function normalizeVatImportRow(row, { countryCode, direction } = {}) {
     direction: resolvedDirection, date, reference, currency, baseAmount: round2(baseAmount),
     taxCode: rule.code, taxRate: rule.rate, taxDeductible: resolvedDirection === "purchases" && taxDeductible,
     eligibilityConfirmed, taxAmount: calculated.taxAmount, totalAmount: calculated.totalAmount,
+    taxRuleSnapshot: calculated.ruleSnapshot,
   };
 }
 
@@ -139,6 +140,7 @@ export function importVatRows(rows, { countryCode, direction, existingDocuments 
       taxCode: normalized.taxCode,
       taxDeductible: normalized.taxDeductible,
       eligibilityConfirmed: normalized.eligibilityConfirmed,
+      taxRuleSnapshot: normalized.taxRuleSnapshot,
     });
     importedRows += 1;
   });

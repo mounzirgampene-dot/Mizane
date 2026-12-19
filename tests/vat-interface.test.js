@@ -5,7 +5,7 @@ const vat = readFileSync(new URL("../js/vat.js", import.meta.url), "utf8");
 const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
 assert.match(app, /\["vat",\s*"TVA"\]/);
 assert.match(app, /vat:\s*\(\)\s*=>\s*viewVat\(isReader\(\)\)/);
-assert.match(app, /readerRestrictedRoutes\s*=\s*\[[^\]]*"vat"/);
+assert.doesNotMatch(app, /readerRestrictedRoutes\s*=\s*\[[^\]]*"vat"/);
 assert.match(vat, /importVatRows/);
 assert.match(vat, /buildVatMonthlySeries/);
 assert.match(vat, /readOnly \? '<p class="muted">Accès en lecture seule/);

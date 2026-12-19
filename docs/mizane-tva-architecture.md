@@ -45,11 +45,15 @@ La présence d'un pays dans le sélecteur général de MIZANE ne signifie pas qu
 
 - Tableau de bord TVA distinct, avec vues mensuelle, trimestrielle et annuelle, graphiques et ventilation par devise.
 - Mode démonstration isolé, sans écriture dans les données réelles.
-- Import CSV et XLSX (première feuille) avec prévisualisation, validation du moteur fiscal, regroupement par facture et détection de doublons.\n- Chaque ligne importée conserve un instantané de la règle fiscale : version du moteur, version du référentiel, juridiction, taux, traitement, dates d’effet et fondement juridique.\n- La fiche du référentiel affiche l’autorité fiscale, les règles applicables à la période et les sources juridiques consultables.\n- Un registre consolidé présente, pour toutes les juridictions fiscales intégrées, le nombre de règles TVA, la version et le statut (actif, revue juridique ou bloqué).
-- Registre cloud versionné par entreprise dans \`public.company_vat_workspace\` ; lecture autorisée à tout membre actif, écriture réservée aux rôles administrateur et comptable.
+- Import CSV et XLSX (première feuille) avec prévisualisation, validation du moteur fiscal, regroupement par facture et détection de doublons.
+- Chaque ligne importée conserve un instantané de la règle fiscale : version du moteur, version du référentiel, juridiction, taux, traitement, dates d’effet et fondement juridique.
+- La fiche du référentiel affiche l’autorité fiscale, les règles applicables à la période et les sources juridiques consultables.
+- Un registre consolidé présente, pour toutes les juridictions fiscales intégrées, le nombre de règles TVA, la version et le statut (actif, revue juridique ou bloqué).
+- Registre cloud versionné par entreprise dans `public.company_vat_workspace` ; lecture autorisée à tout membre actif, écriture réservée aux rôles administrateur et comptable.
 - Sauvegarde locale lorsque l’application n’est pas dans un espace professionnel.
 - Rapport imprimable / PDF navigateur et export CSV compatible tableur.
-- Tests SQL RLS exécutés en DEV ; RLS forcé, accès \`anon\` révoqué, RPC en \`SECURITY INVOKER\`.\n- La table interne de déduplication des alertes financières est également protégée par RLS forcé, sans policy client et sans privilège API.
+- Tests SQL RLS exécutés en DEV ; RLS forcé, accès `anon` révoqué, RPC en `SECURITY INVOKER`.
+- La table interne de déduplication des alertes financières est également protégée par RLS forcé, sans policy client et sans privilège API.
 
 ## Limites et garde-fous
 

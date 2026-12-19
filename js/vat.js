@@ -1,6 +1,6 @@
 // MIZANE TVA — tableau de bord de pilotage et import CSV contrôlé.
 import { store, $app, esc, saveNow, toast } from "./state.js";
-import { COUNTRIES, formatMoney } from "./countries.js";
+import { formatMoney } from "./countries.js";
 import { getTaxCountryProfile } from "./tax-core.js";
 import { buildVatWorkspaceReport, buildVatMonthlySeries, importVatRows } from "./vat-workspace-core.js";
 import { printHTML } from "./print.js";
@@ -26,11 +26,6 @@ const monthRange = month => {
   const year = Number(match[1]), index = Number(match[2]);
   if (index < 1 || index > 12) return null;
   return { start: year + "-" + match[2] + "-01", end: year + "-" + match[2] + "-" + String(new Date(Date.UTC(year, index, 0)).getUTCDate()).padStart(2, "0") };
-};
-const shiftMonth = (month, offset) => {
-  const [year, index] = month.split("-").map(Number);
-  const date = new Date(Date.UTC(year, index - 1 + offset, 1));
-  return date.getUTCFullYear() + "-" + String(date.getUTCMonth() + 1).padStart(2, "0");
 };
 function periodRange(month, period) {
   const base = monthRange(month);
@@ -128,7 +123,7 @@ function csvTemplate() {
   link.href = url; link.download = "modele-import-mizane-tva.csv"; link.click();
   URL.revokeObjectURL(url);
 }
-function bindVat(readOnly, report, range, series) {
+function bindVat(readOnly, report, range) {
   document.getElementById("vat-demo-toggle")?.addEventListener("click", () => { demoMode = !demoMode; viewVat(readOnly); });
   document.getElementById("vat-period")?.addEventListener("change", () => viewVat(readOnly));
   document.getElementById("vat-month")?.addEventListener("change", () => viewVat(readOnly));
@@ -193,7 +188,6 @@ export function viewVat(readOnly = false) {
     kpi("TVA déductible", money(value.deductibleInputVat, currency)) +
     kpi(value.netVatPayable >= 0 ? "TVA nette à payer" : "Crédit de TVA", money(Math.abs(value.netVatPayable), currency)) +
     '</div></section>').join("");
-  const selected = COUNTRIES.find(item => item.code === countryCode());
   $app.innerHTML = '<h1>MIZANE TVA</h1>' +
     '<section class="card vat-hero"><div><p class="muted">GESTION FISCALE ET PILOTAGE</p><h2>' + esc(profile.countryName) + ' · ' + esc(profile.currency) + '</h2><p>Suivi des opérations, contrôles et préparation de vos déclarations.</p><button id="vat-demo-toggle" type="button" class="secondary">' + (demoMode ? "Quitter la démonstration" : "Voir la démonstration") + '</button></div><div class="vat-period-controls"><label for="vat-period">Périodicité d’analyse</label><select id="vat-period"><option value="month" ' + (period === "month" ? "selected" : "") + '>Mois</option><option value="quarter" ' + (period === "quarter" ? "selected" : "") + '>Trimestre</option><option value="year" ' + (period === "year" ? "selected" : "") + '>Année</option></select><label for="vat-month">Mois de référence</label><input id="vat-month" type="month" value="' + month + '"></div></section>' +
     '<section class="grid cols-3">' +
@@ -211,5 +205,5 @@ export function viewVat(readOnly = false) {
     '<section class="card"><h2>Contrôles et avertissements</h2>' +
     (warnings.length ? '<ul class="warn">' + warnings.map(item => '<li>' + esc(item.message) + '</li>').join("") + '</ul>' : '<p class="ok-msg">Aucune anomalie signalée par le moteur sur cette période.</p>') +
     '<p class="muted">MIZANE prépare les calculs ; la validation de la déclaration reste humaine. Aucun dépôt ni paiement automatique.</p></section>';
-  bindVat(readOnly, report, range, series);
+  bindVat(readOnly, report, range);
 }

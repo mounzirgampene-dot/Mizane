@@ -1,0 +1,13 @@
+import { strict as assert } from "node:assert";
+import { readFileSync } from "node:fs";
+const migration = readFileSync(new URL("../supabase/migrations/20261219130000_harden_company_financial_alert_runs_rls.sql", import.meta.url), "utf8");
+const sqlTest = readFileSync(new URL("../supabase/tests/company_financial_alert_runs_rls.test.sql", import.meta.url), "utf8");
+assert.match(migration, /enable row level security/i);
+assert.match(migration, /force row level security/i);
+assert.match(migration, /revoke all on table private\.company_financial_alert_runs\s+from public, anon, authenticated, service_role/i);
+assert.match(migration, /aucune policy client intentionnellement définie/i);
+assert.match(sqlTest, /not has_table_privilege\('anon'/i);
+assert.match(sqlTest, /not has_table_privilege\('authenticated'/i);
+assert.match(sqlTest, /not has_table_privilege\('service_role'/i);
+assert.match(sqlTest, /username='postgres'/i);
+console.log("MIZANE — table interne des alertes : RLS forcé et privilèges API révoqués : OK");

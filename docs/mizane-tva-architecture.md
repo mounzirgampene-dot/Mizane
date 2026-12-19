@@ -77,3 +77,12 @@ Le module prépare des dossiers de déclaration à partir du rapport TVA contrô
 Le workflow distingue les états brouillon, à vérifier, validée, déposée manuellement, partiellement payée et payée. Seuls les rôles Administrateur et Comptable peuvent valider, enregistrer un dépôt ou saisir un paiement ; le Lecteur reste en consultation. Le dépôt exige une date et une référence d'accusé ou de dépôt saisies par l'utilisateur. Les paiements sont enregistrés manuellement, plafonnés au solde restant et conservés avec leur date, leur devise, leur mode et leur référence. Aucun transfert bancaire n'est initié.
 
 Le calendrier fiscal accepte des échéances documentées par l'utilisateur, avec intitulé, date, période, source officielle ou juridique et URL. Aucune échéance nationale n'est préremplie tant qu'elle n'a pas été vérifiée et rattachée à une source fiable pour le régime concerné. Les dossiers de déclaration peuvent être imprimés ou enregistrés en PDF depuis le navigateur ; leur instantané reste archivé dans le coffre TVA versionné de l'entreprise. Les reçus et pièces externes sont référencés par leur identifiant ou leur référence de dépôt, sans prétendre téléverser automatiquement un fichier binaire dans le coffre JSONB.
+
+
+## Lot 5 — pilotage, alertes et assistant conversationnel
+
+Le tableau de bord d'intelligence financière calcule les indicateurs mensuels par devise : TVA collectée, TVA déductible, TVA nette et variation par rapport au dernier mois disposant de données. Les montants de devises différentes ne sont jamais additionnés. Une variation absolue de TVA nette d'au moins 30 % ou l'apparition d'un solde après un mois à zéro produit une alerte descriptive, sans qualifier automatiquement l'écart d'erreur.
+
+Le centre d'alertes signale les échéances ouvertes dépassées ou proches (dans les sept jours), ainsi que les déclarations encore en brouillon ou en revue. Les alertes sont des rappels de contrôle ; elles ne constituent pas une interprétation juridique ni une déclaration d'anomalie fiscale.
+
+L'assistant conversationnel répond à partir du registre TVA chargé : TVA collectée, TVA déductible, solde net, comparaisons mensuelles, déclarations et échéances. Il demande une devise lorsque plusieurs monnaies sont présentes et n'effectue aucune écriture, aucun changement de données ni aucune transmission. Les réponses sont explicatives et doivent être vérifiées avec les pièces et les règles fiscales applicables.

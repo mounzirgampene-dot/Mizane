@@ -72,6 +72,6 @@ export function answerVatQuestion(question, intelligence, { declarations = [], d
   }
   if (/collect|vente|sortie/.test(q)) return "TVA collectée en "+(latest.month||periodLabel)+" : "+round(latest.outputVat)+" "+currency+".";
   if (/deduct|achat|recuper/.test(q)) return "TVA déductible en "+(latest.month||periodLabel)+" : "+round(latest.deductibleInputVat)+" "+currency+".";
-  if (/solde|net|payer|credit/.test(q)) return "TVA nette en "+(latest.month||periodLabel)+" : "+round(latest.netVatPayable)+" "+currency+(Number(latest.netVatPayable||0)<0+"".length?" (crédit net selon le calcul enregistré).":".");
+  if (/solde|net|payer|credit/.test(q)) return "TVA nette en "+(latest.month||periodLabel)+" : "+round(latest.netVatPayable)+" "+currency+(Number(latest.netVatPayable||0)<0?" (crédit net selon le calcul enregistré).":".");
   return "Je peux résumer la TVA collectée, la TVA déductible, le solde net, les variations mensuelles, les déclarations et les échéances. Précisez la devise si plusieurs devises sont présentes.";
 }

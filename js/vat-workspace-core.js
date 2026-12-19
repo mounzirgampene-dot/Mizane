@@ -54,7 +54,7 @@ const VAT_IMPORT_FIELDS = {
  taxDeductible:["taxdeductible","tax_deductible","tva_deductible","deductible","deductibilite"],
  eligibilityConfirmed:["eligibilityconfirmed","eligibility_confirmed","eligible_confirmed","eligibilite_confirmee"]
 };
-const headerKey = value => String(value??"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+const headerKey = value => String(value??"").normalize("NFD").replace(/\p{Diacritic}/gu,"").toLowerCase().replace(/[^a-z0-9]/g,"");
 export function suggestVatColumnMapping(headers=[]) {
  const available=(Array.isArray(headers)?headers:[]).map(String), normalized=available.map(headerKey), mapping={};
  for(const [field,aliases] of Object.entries(VAT_IMPORT_FIELDS)){

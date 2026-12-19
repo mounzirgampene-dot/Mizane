@@ -180,6 +180,17 @@ export async function viewVat(readOnly = false) {
   const context = loaded.context;
   readOnly = readOnly || context?.canWrite === false;
   const profile = getTaxCountryProfile(countryCode());
+  const applicableRules = (profile.rules || []).filter(rule =>
+    rule.taxType === "VAT" && rule.validFrom <= range.end && (!rule.validTo || rule.validTo >= range.start)
+  );
+  const legalSources = (profile.legalSources || []).slice(0, 5);
+  const rulesSummary = applicableRules.length
+    ? applicableRules.map(rule => '<tr><td>' + esc(rule.code) + '</td><td>' + esc(String(rule.rate) + ' %') + '</td><td>' + esc(rule.treatment) + '</td><td>' + esc(rule.legalReference || 'Référence à compléter') + '</td></tr>').join("")
+    : '<tr><td colspan="4">Aucune règle TVA active sur cette période.</td></tr>';
+  const sourcesSummary = legalSources.length
+    ? '<ul>' + legalSources.map(source => '<li><a href="' + esc(source.url) + '" target="_blank" rel="noopener noreferrer">' + esc(source.label) + '</a></li>').join("") + '</ul>'
+    : '<p class="muted">Aucune source juridique publiée pour ce pays.</p>';
+  const profileStatusLabel = profile.status === "active" ? "Actif" : profile.status === "review_required" ? "Revue juridique requise" : profile.status === "research_required" ? "Calculs bloqués — recherche requise" : "Non configuré";
   const month = requestedMonth;
   const period = requestedPeriod;
   const data = documents();
@@ -205,7 +216,13 @@ export async function viewVat(readOnly = false) {
     '<section class="grid cols-3">' +
     kpi("Opérations analysées", String(totalDocs), "Factures et avoirs inclus") +
     kpi("Lignes importées", String(data.imported.reduce((sum, doc) => sum + (doc.lines?.length || 0), 0)), "Imports autonomes") +
-    kpi("État du référentiel", profile.status === "active" ? "Actif" : profile.status === "review_required" ? "À vérifier" : "Bloqué", profile.rulesVersion || "") +
+    kpi("État du référentiel", profileStatusLabel, profile.rulesVersion || "") +
+    '</section>' +
+    '<section class="card"><div class="row"><div><h2>Référentiel fiscal du pays</h2><p class="muted">' + esc(profile.authority || "Autorité fiscale non renseignée") + ' · Version ' + esc(profile.rulesVersion || "non définie") + ' · Effet au ' + esc(profile.rulesEffectiveFrom || "non précisé") + '</p></div><span class="tag">' + esc(profileStatusLabel) + '</span></div>' +
+    '<p class="muted">Moteur ' + esc("TAX-" + "1.0.0") + ' · ' + String(applicableRules.length) + ' règle(s) TVA applicable(s) à la période sélectionnée.</p>' +
+    '<div class="table-wrap"><table><thead><tr><th>Code</th><th>Taux</th><th>Traitement</th><th>Fondement juridique</th></tr></thead><tbody>' + rulesSummary + '</tbody></table></div>' +
+    '<details><summary>Sources juridiques du référentiel</summary>' + sourcesSummary + '</details>' +
+    (profile.status === "review_required" ? '<p class="warn">Référentiel en revue juridique : toute déclaration doit être vérifiée par un professionnel avant validation.</p>' : profile.status !== "active" ? '<p class="warn">Les calculs de ce pays ne sont pas activés tant que son référentiel n’est pas validé.</p>' : '') +
     '</section>' +
     (demoMode ? '<section class="card"><p class="tag amber">Données fictives — démonstration sans enregistrement</p></section>' : "") + (report.ok ? totals : '<section class="card warn">' + esc((report.errors || ["Calcul TVA indisponible."]).join(" ")) + '</section>') +
     '<section class="card"><div class="row"><div><h2>Évolution mensuelle</h2><p class="muted">TVA nette calculée, ventilée par devise.</p></div></div>' +

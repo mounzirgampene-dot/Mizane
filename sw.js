@@ -46,6 +46,7 @@ const ASSETS = [
   "js/tax-core.js",
   "js/vat-workspace-core.js",
   "js/vat.js",
+  "js/vat-cloud.js",
   "js/tax-compliance-core.js",
   "js/tax-documents-core.js",
   "js/tax-documents-store.js",

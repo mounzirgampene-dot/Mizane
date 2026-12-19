@@ -14,7 +14,7 @@ on:
       - "sw.js"
       - "tests/vat*.test.js"
       - "tests/run.mjs"
-      - "docs/mizane-tva-architecture.md"
+      - "docs/mizane-tva-architecture.md"\n      - "supabase/migrations/**"\n      - "supabase/tests/**"
       - ".github/workflows/mizane-tva-tests.yml"
 
 permissions:

@@ -11,6 +11,7 @@ import "./tax-interface.test.js";
 import "./tax.test.js";
 import "./vat-workspace.test.js";
 import "./vat-interface.test.js";
+import "./vat-file-import.test.js";
 import "./customer-followups.test.js";
 import "./fixed-assets.test.js";
 import "./asset-disposals.test.js";

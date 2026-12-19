@@ -3,7 +3,7 @@ import { store, $app, esc, toast } from "./state.js";
 import { loadVatWorkspace, saveVatWorkspace, createVatWorkspace } from "./vat-cloud.js";
 import { formatMoney } from "./countries.js";
 import { TAX_ENGINE_VERSION, getTaxCountryProfile, getActiveTaxRules, listTaxCountryProfiles } from "./tax-core.js";
-import { buildVatWorkspaceReport, buildVatMonthlySeries, importVatRows } from "./vat-workspace-core.js";
+import { buildVatWorkspaceReport, buildVatMonthlySeries, importVatRows, suggestVatColumnMapping, applyVatColumnMapping, suggestVatSettlementMatches } from "./vat-workspace-core.js";
 import { printHTML } from "./print.js";
 import { parseVatFile } from "./vat-file-import.js";
 import { createVatOperation, normalizeVatOperations, recordVatSettlement, recordVatWithholding, reconcileVatSettlement, summarizeVatOperations } from "./vat-operations-core.js";
@@ -158,37 +158,48 @@ function bindVat(readOnly, report, range, context) {
   });
   const input = document.getElementById("vat-import-file");
   input?.addEventListener("change", async () => {
-    const file = input.files?.[0];
-    if (!file) return;
-    if (!/\.(csv|xlsx)$/i.test(file.name)) { toast("Format non pris en charge. Choisissez un fichier CSV ou XLSX."); input.value = ""; return; }
-    try {
-      const rows = await parseVatFile(file);
-      const data = documents();
-      const preview = importVatRows(rows, { countryCode: countryCode(), existingDocuments: [...data.sales.map(doc => ({ ...doc, direction: "sales" })), ...data.purchases.map(doc => ({ ...doc, direction: "purchases" })), ...data.imported] });
-      const box = document.getElementById("vat-import-preview");
-      if (!box) return;
-      window.__mizaneVatImportPreview = preview;
-      box.innerHTML = '<h3>Aperçu de l’import</h3><p>' + esc(preview.message) + '</p><p>' + preview.importedRows + ' ligne(s) acceptée(s), ' + preview.skippedRows + ' ignorée(s), ' + preview.documentCount + ' facture(s) regroupée(s).</p>' +
-        (preview.errors.length ? '<ul class="errors">' + preview.errors.map(item => '<li>Ligne ' + item.row + ' : ' + esc(item.messages.join(" ")) + '</li>').join("") + '</ul>' : "") +
-        (preview.warnings.length ? '<ul class="warn">' + preview.warnings.map(item => '<li>Ligne ' + item.row + ' : ' + esc(item.message) + '</li>').join("") + '</ul>' : "") +
-        (preview.documents.length ? '<button id="vat-import-confirm" type="button" ' + (preview.errors.length ? 'disabled' : '') + '>Enregistrer les lignes valides</button>' : "");
-      document.getElementById("vat-import-confirm")?.addEventListener("click", async () => {
-        const current = window.__mizaneVatImportPreview;
-        if (!current?.ok) { toast("Corrigez les erreurs avant l'enregistrement."); return; }
-        const previous = workspace();
-        const nextState = {
-          ...previous,
-          importedDocuments: [...previous.importedDocuments, ...current.documents],
-          importHistory: [...previous.importHistory, { fileName: file.name, importedRows: current.importedRows, documentCount: current.documentCount, importedAt: new Date().toISOString() }],
-          updatedAt: new Date().toISOString(),
-        };
-        try {
-          await saveVatWorkspace(nextState, context);
-          toast(context?.mode === "cloud" ? "Import TVA enregistré dans le coffre cloud de l’entreprise." : "Import TVA enregistré sur cet appareil.");
-          await viewVat(readOnly);
-        } catch (error) { toast(error?.message || "Enregistrement TVA impossible."); }
-      });
-    } catch (error) { toast(error?.message || "Lecture du fichier impossible."); }
+    const file=input.files?.[0];if(!file)return;
+    if(!/\\.(csv|xlsx)$/i.test(file.name)){toast("Format non pris en charge. Choisissez un fichier CSV ou XLSX.");input.value="";return;}
+    try{
+      const sheets=await parseVatFile(file,{allSheets:true});
+      const usable=sheets.filter(sheet=>Array.isArray(sheet.rows)&&sheet.rows.length);
+      if(!usable.length){toast("Aucune ligne exploitable dans le classeur.");return;}
+      window.__mizaneVatImportSheets=usable;window.__mizaneVatImportFileName=file.name;
+      const box=document.getElementById("vat-import-preview");if(!box)return;
+      let selected=0,mapping=suggestVatColumnMapping(Object.keys(usable[0].rows[0]||{}));
+      const fields=[["direction","Sens / type"],["date","Date"],["reference","Référence facture"],["currency","Devise"],["baseAmount","Montant HT"],["taxCode","Code TVA"],["taxRate","Taux TVA"],["taxDeductible","TVA déductible"],["eligibilityConfirmed","Éligibilité confirmée"]];
+      const render=()=>{
+        const sheet=usable[selected],headers=Object.keys(sheet.rows[0]||{});
+        const options='<option value="">— Non associé —</option>'+headers.map(h=>'<option value="'+esc(h)+'">'+esc(h)+'</option>').join("");
+        const selects=fields.map(([key,label])=>'<label>'+label+'<select data-vat-map="'+key+'">'+options+'</select></label>').join("");
+        box.innerHTML='<h3>Assistant d’importation</h3><p>'+esc(file.name)+' · '+usable.length+' feuille(s) détectée(s). Choisissez une feuille et vérifiez la correspondance des colonnes avant validation.</p>'+
+          '<label>Feuille du classeur<select id="vat-import-sheet">'+usable.map((s,i)=>'<option value="'+i+'">'+esc(s.name)+' ('+s.rows.length+' lignes)</option>').join("")+'</select></label>'+
+          '<div class="grid cols-2">'+selects+'</div><div id="vat-import-result"></div>';
+        box.querySelector("#vat-import-sheet").value=String(selected);
+        for(const [key] of fields){const select=box.querySelector('[data-vat-map="'+key+'"]');select.value=mapping[key]||"";select.addEventListener("change",()=>{mapping={...mapping,[key]:select.value};preview();});}
+        box.querySelector("#vat-import-sheet").addEventListener("change",event=>{selected=Number(event.target.value);mapping=suggestVatColumnMapping(Object.keys(usable[selected].rows[0]||{}));render();preview();});
+        preview();
+      };
+      const preview=()=>{
+        const sheet=usable[selected],mapped=applyVatColumnMapping(sheet.rows,mapping),data=documents();
+        const existing=[...data.sales.map(doc=>({...doc,direction:"sales"})),...data.purchases.map(doc=>({...doc,direction:"purchases"})),...data.imported,...workspace().importedDocuments];
+        const result=importVatRows(mapped,{countryCode:countryCode(),existingDocuments:existing});
+        window.__mizaneVatImportPreview={...result,sheetName:sheet.name,columnMapping:{...mapping}};
+        const target=box.querySelector("#vat-import-result");if(!target)return;
+        target.innerHTML='<p>'+esc(result.message)+'</p><p>'+result.importedRows+' ligne(s) acceptée(s), '+result.skippedRows+' ignorée(s), '+result.documentCount+' facture(s) regroupée(s).</p>'+
+          (result.errors.length?'<ul class="errors">'+result.errors.map(item=>'<li>Ligne '+item.row+' : '+esc(item.messages.join(" "))+'</li>').join("")+'</ul>':"")+
+          (result.warnings.length?'<ul class="warn">'+result.warnings.map(item=>'<li>Ligne '+item.row+' : '+esc(item.message)+'</li>').join("")+'</ul>':"")+
+          (result.documents.length?'<button id="vat-import-confirm" type="button" '+(result.errors.length?'disabled':'')+'>Enregistrer les lignes valides</button>':"");
+        target.querySelector("#vat-import-confirm")?.addEventListener("click",async()=>{
+          const current=window.__mizaneVatImportPreview;if(!current?.ok){toast("Corrigez les erreurs avant l'enregistrement.");return;}
+          const previous=workspace(),nextState={...previous,importedDocuments:[...previous.importedDocuments,...current.documents],
+            importHistory:[...previous.importHistory,{fileName:file.name,sheetName:current.sheetName,columnMapping:current.columnMapping,importedRows:current.importedRows,documentCount:current.documentCount,importedAt:new Date().toISOString()}],updatedAt:new Date().toISOString()};
+          try{await saveVatWorkspace(nextState,context);toast(context?.mode==="cloud"?"Import TVA enregistré dans le coffre cloud de l’entreprise.":"Import TVA enregistré sur cet appareil.");await viewVat(readOnly);}
+          catch(error){toast(error?.message||"Enregistrement TVA impossible.");}
+        });
+      };
+      render();
+    }catch(error){toast(error?.message||"Lecture du fichier impossible.");}
   });
 }
 export async function viewVat(readOnly = false) {

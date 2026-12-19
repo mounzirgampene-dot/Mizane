@@ -143,8 +143,8 @@ export async function parseVatXlsxSheets(file) {
     const fallback = entries.get("xl/worksheets/sheet1.xml");
     if (!fallback) throw new Error("Structure du classeur XLSX invalide.");
     const sharedXmlFallback = entries.get("xl/sharedStrings.xml") || "";
-    const stringsFallback = [...sharedXmlFallback.matchAll(/<si\\b[^>]*>([\\s\\S]*?)<\\/si>/g)].map(match =>
-      [...match[1].matchAll(/<t\\b[^>]*>([\\s\\S]*?)<\\/t>/g)].map(item => xmlText(item[1])).join(""));
+    const stringsFallback = [...sharedXmlFallback.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)].map(match =>
+      [...match[1].matchAll(/<t\b[^>]*>([\s\S]*?)<\/t>/g)].map(item => xmlText(item[1])).join(""));
     return [{ name: "Feuille 1", rows: parseSheetRows(fallback, stringsFallback) }];
   }
   const sharedXml = entries.get("xl/sharedStrings.xml") || "";

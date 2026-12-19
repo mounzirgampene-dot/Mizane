@@ -194,10 +194,22 @@ function bindVat(readOnly, report, range, context) {
     } catch (error) { toast(error?.message || "Lecture du fichier impossible."); }
   });
 }
-export function viewVat(readOnly = false) {
+export async function viewVat(readOnly = false) {
+  const requestedMonth = document.getElementById("vat-month")?.value || workspace().selectedMonth || currentMonth();
+  const requestedPeriod = document.getElementById("vat-period")?.value || workspace().period || "month";
+  $app.innerHTML = '<section class="card"><p>Chargement du registre TVA sécurisé…</p></section>';
+  let loaded;
+  try { loaded = await ensureVatWorkspace(); }
+  catch (error) {
+    $app.innerHTML = '<section class="card"><h2>Accès au registre TVA impossible</h2><p class="error">' + esc(error?.message || "Erreur de chargement.") + '</p><button id="vat-retry" type="button">Réessayer</button></section>';
+    document.getElementById("vat-retry")?.addEventListener("click", () => { vatContext = null; loadedCompanyId = null; viewVat(readOnly); });
+    return;
+  }
+  const context = loaded.context;
+  readOnly = readOnly || context?.canWrite === false;
   const profile = getTaxCountryProfile(countryCode());
-  const month = document.getElementById("vat-month")?.value || workspace().selectedMonth || currentMonth();
-  const period = document.getElementById("vat-period")?.value || workspace().period || "month";
+  const month = requestedMonth;
+  const period = requestedPeriod;
   const data = documents();
   const range = periodRange(month, period) || monthRange(currentMonth());
   workspace().selectedMonth = month;
@@ -233,5 +245,9 @@ export function viewVat(readOnly = false) {
     '<section class="card"><h2>Contrôles et avertissements</h2>' +
     (warnings.length ? '<ul class="warn">' + warnings.map(item => '<li>' + esc(item.message) + '</li>').join("") + '</ul>' : '<p class="ok-msg">Aucune anomalie signalée par le moteur sur cette période.</p>') +
     '<p class="muted">MIZANE prépare les calculs ; la validation de la déclaration reste humaine. Aucun dépôt ni paiement automatique.</p></section>';
-  bindVat(readOnly, report, range);
+  const storageLabel = context?.mode === "cloud" ? "Coffre cloud sécurisé" : "Stockage local de cet appareil";
+  const storageVersion = context?.mode === "cloud" ? "Version " + String(context.version || 0) + " · " + String(context.role || "membre") : "Non synchronisé";
+  const storageBanner = '<section class="card"><div class="row"><div><strong>' + esc(storageLabel) + '</strong><p class="muted">' + esc(storageVersion) + '</p></div>' + (readOnly ? '<span class="tag">Lecture seule</span>' : '<span class="tag">Modification autorisée</span>') + '</div></section>';
+  $app.innerHTML = storageBanner + $app.innerHTML;
+  bindVat(readOnly, report, range, context);
 }

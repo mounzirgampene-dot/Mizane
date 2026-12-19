@@ -11,6 +11,9 @@ assert.equal(imported.ok, true);
 assert.equal(imported.documentCount, 2);
 assert.equal(imported.importedRows, 3);
 assert.equal(imported.documents[0].lines.length, 2);
+assert.equal(imported.documents[0].lines[0].taxRuleSnapshot.engineVersion, "1.0.0");
+assert.equal(imported.documents[0].lines[0].taxRuleSnapshot.rulesVersion, "2026.1");
+assert.equal(imported.documents[0].lines[0].taxRuleSnapshot.legalReference, "CGI 2026, article 99");
 assert.equal(imported.documents.find(x => x.reference === "ACH-001").lines[0].taxDeductible, true);
 
 const report = buildVatWorkspaceReport({

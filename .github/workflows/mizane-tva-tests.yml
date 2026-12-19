@@ -1,0 +1,42 @@
+name: MIZANE TVA — tests et qualité
+
+on:
+  push:
+    branches:
+      - feat/mizane-tva-foundation
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "js/vat*.js"
+      - "js/app.js"
+      - "css/style.css"
+      - "sw.js"
+      - "tests/vat*.test.js"
+      - "tests/run.mjs"
+      - "docs/mizane-tva-architecture.md"
+      - ".github/workflows/mizane-tva-tests.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mizane-tva-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Installer les dépendances
+        run: npm install --no-audit --no-fund
+      - name: Vérifier le style
+        run: npm run lint
+      - name: Exécuter la suite fonctionnelle
+        run: npm test

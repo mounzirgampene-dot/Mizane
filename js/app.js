@@ -17,6 +17,7 @@ import { viewPurchases } from "./purchases.js";
 import { viewCommercialMargins } from "./commercial-margins.js";
 import { viewCustomerFollowups } from "./customer-followups.js";
 import { viewTax } from "./tax.js";
+import { viewVat } from "./vat.js";
 import { initPayroll, viewPayroll } from "./payroll.js";
 import { initWorkHistory, canAccessWorkHistory, viewActivityHistory, viewMyWork } from "./work-history.js";
 import { syncCloudIfReady, getCurrentCompanyRole } from "./cloud-sync.js";
@@ -42,7 +43,7 @@ async function refreshCompanyRole() {
 }
 
 const isReader = () => currentCompanyRole === "reader";
-const readerRestrictedRoutes = ["entry", "tools", "financial", "billing", "stock", "purchases", "commercial-margins", "customer-followups", "budget", "analytical", "tax", "payroll", "notifications", "assistant", "settings"];
+const readerRestrictedRoutes = ["entry", "tools", "financial", "billing", "stock", "purchases", "commercial-margins", "customer-followups", "budget", "analytical", "tax", "vat", "payroll", "notifications", "assistant", "settings"];
 
 const NAV = [
   ["dashboard", "Tableau de bord"],
@@ -74,7 +75,7 @@ const NAV = [
 const VIEWS = {
   dashboard: () => viewDashboard(isReader()), entry: viewEntry, entries: () => viewEntries(isReader()), ledger: viewLedger,
   balance: viewBalance, income: viewIncome, sheet: viewSheet, thirds: () => viewThirds(isReader()),
-  tools: viewTools, financial: viewFinancial, "financial-intelligence": viewFinancialIntelligence, billing: viewBilling, stock: () => viewStock(isReader(), currentCompanyRole), purchases: () => viewPurchases(isReader(), currentCompanyRole), "commercial-margins": viewCommercialMargins, "customer-followups": viewCustomerFollowups, budget: viewBudget, analytical: viewAnalytical, tax: viewTax, payroll: viewPayroll, calculator: viewCalculator,
+  tools: viewTools, financial: viewFinancial, "financial-intelligence": viewFinancialIntelligence, billing: viewBilling, stock: () => viewStock(isReader(), currentCompanyRole), purchases: () => viewPurchases(isReader(), currentCompanyRole), "commercial-margins": viewCommercialMargins, "customer-followups": viewCustomerFollowups, budget: viewBudget, analytical: viewAnalytical, tax: viewTax, vat: () => viewVat(isReader()), payroll: viewPayroll, calculator: viewCalculator,
   assistant: viewAssistant, settings: viewSettings,
   history: viewActivityHistory, "my-work": viewMyWork, notifications: viewNotifications,
 };

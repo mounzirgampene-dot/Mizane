@@ -36,6 +36,7 @@ export function normalizeVatWorkspace(value, countryCode = "MA") {
     declarations: Array.isArray(value.declarations) ? value.declarations : [],
     withholdings: Array.isArray(value.withholdings) ? value.withholdings : [],
     payments: Array.isArray(value.payments) ? value.payments : [],
+    deadlines: Array.isArray(value.deadlines) ? value.deadlines : [],
   };
 }
 

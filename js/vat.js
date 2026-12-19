@@ -6,6 +6,7 @@ import { buildVatWorkspaceReport, buildVatMonthlySeries, importVatRows } from ".
 import { printHTML } from "./print.js";
 
 const currentMonth = () => new Date().toISOString().slice(0, 7);
+let demoMode = false;
 const workspace = () => {
   store.settings.vatWorkspace ||= { importedDocuments: [], importHistory: [], declarations: [] };
   const value = store.settings.vatWorkspace;
@@ -70,6 +71,22 @@ function parseCsv(source) {
   return rows.slice(1).map(values => Object.fromEntries(headers.map((header, index) => [header, values[index] ?? ""])));
 }
 function documents() {
+  if (demoMode) {
+    const month = currentMonth();
+    const date = month + "-12";
+    return {
+      sales: [
+        { id: "demo-sale-1", type: "invoice", status: "validated", number: "FAC-DEMO-001", date, currency: "MAD", lines: [{ amount: 25000, taxRate: 20, taxCode: "MA_VAT_STANDARD" }] },
+        { id: "demo-sale-2", type: "invoice", status: "validated", number: "FAC-DEMO-002", date, currency: "MAD", lines: [{ amount: 12000, taxRate: 10, taxCode: "MA_VAT_REDUCED_10" }] },
+        { id: "demo-sale-3", type: "credit_note", status: "validated", number: "AV-DEMO-001", date, currency: "MAD", lines: [{ amount: 2000, taxRate: 20, taxCode: "MA_VAT_STANDARD" }] },
+      ],
+      purchases: [
+        { id: "demo-purchase-1", type: "invoice", status: "validated", number: "ACH-DEMO-001", date, currency: "MAD", lines: [{ amount: 10000, taxRate: 20, taxCode: "MA_VAT_STANDARD", taxDeductible: true }] },
+        { id: "demo-purchase-2", type: "invoice", status: "validated", number: "ACH-DEMO-002", date, currency: "MAD", lines: [{ amount: 4500, taxRate: 10, taxCode: "MA_VAT_REDUCED_10", taxDeductible: false }] },
+      ],
+      imported: [],
+    };
+  }
   const billing = store.billing || {};
   return {
     sales: Array.isArray(billing.documents) ? billing.documents : [],
@@ -112,6 +129,7 @@ function csvTemplate() {
   URL.revokeObjectURL(url);
 }
 function bindVat(readOnly, report, range, series) {
+  document.getElementById("vat-demo-toggle")?.addEventListener("click", () => { demoMode = !demoMode; viewVat(readOnly); });
   document.getElementById("vat-period")?.addEventListener("change", () => viewVat(readOnly));
   document.getElementById("vat-month")?.addEventListener("change", () => viewVat(readOnly));
   document.getElementById("vat-import-template")?.addEventListener("click", csvTemplate);
@@ -177,18 +195,18 @@ export function viewVat(readOnly = false) {
     '</div></section>').join("");
   const selected = COUNTRIES.find(item => item.code === countryCode());
   $app.innerHTML = '<h1>MIZANE TVA</h1>' +
-    '<section class="card vat-hero"><div><p class="muted">GESTION FISCALE ET PILOTAGE</p><h2>' + esc(profile.countryName) + ' · ' + esc(profile.currency) + '</h2><p>Suivi des opérations, contrôles et préparation de vos déclarations.</p></div><div class="vat-period-controls"><label for="vat-period">Périodicité d’analyse</label><select id="vat-period"><option value="month" ' + (period === "month" ? "selected" : "") + '>Mois</option><option value="quarter" ' + (period === "quarter" ? "selected" : "") + '>Trimestre</option><option value="year" ' + (period === "year" ? "selected" : "") + '>Année</option></select><label for="vat-month">Mois de référence</label><input id="vat-month" type="month" value="' + month + '"></div></section>' +
+    '<section class="card vat-hero"><div><p class="muted">GESTION FISCALE ET PILOTAGE</p><h2>' + esc(profile.countryName) + ' · ' + esc(profile.currency) + '</h2><p>Suivi des opérations, contrôles et préparation de vos déclarations.</p><button id="vat-demo-toggle" type="button" class="secondary">' + (demoMode ? "Quitter la démonstration" : "Voir la démonstration") + '</button></div><div class="vat-period-controls"><label for="vat-period">Périodicité d’analyse</label><select id="vat-period"><option value="month" ' + (period === "month" ? "selected" : "") + '>Mois</option><option value="quarter" ' + (period === "quarter" ? "selected" : "") + '>Trimestre</option><option value="year" ' + (period === "year" ? "selected" : "") + '>Année</option></select><label for="vat-month">Mois de référence</label><input id="vat-month" type="month" value="' + month + '"></div></section>' +
     '<section class="grid cols-3">' +
     kpi("Opérations analysées", String(totalDocs), "Factures et avoirs inclus") +
     kpi("Lignes importées", String(data.imported.reduce((sum, doc) => sum + (doc.lines?.length || 0), 0)), "Imports autonomes") +
     kpi("État du référentiel", profile.status === "active" ? "Actif" : profile.status === "review_required" ? "À vérifier" : "Bloqué", profile.rulesVersion || "") +
     '</section>' +
-    (report.ok ? totals : '<section class="card warn">' + esc((report.errors || ["Calcul TVA indisponible."]).join(" ")) + '</section>') +
+    (demoMode ? '<section class="card"><p class="tag amber">Données fictives — démonstration sans enregistrement</p></section>' : "") + (report.ok ? totals : '<section class="card warn">' + esc((report.errors || ["Calcul TVA indisponible."]).join(" ")) + '</section>') +
     '<section class="card"><div class="row"><div><h2>Évolution mensuelle</h2><p class="muted">TVA nette calculée, ventilée par devise.</p></div></div>' +
     (series.ok ? currencies.map(([currency]) => '<h3>' + esc(currency) + '</h3>' + monthChart(series, currency)).join("") : '<p class="warn">' + esc((series.errors || []).join(" ")) + '</p>') + '</section>' +
     '<section class="card"><h2>Détail des opérations</h2>' + (report.ok ? reportTable(report) : "") + '<p class="muted">Les opérations à taux non qualifié, les taux conditionnels et les pièces manquantes doivent être revus avant toute déclaration.</p></section>' +
     '<section class="card"><h2>Importation et archivage</h2><p>Importez les ventes et achats depuis un fichier CSV. Les doublons sont ignorés et chaque ligne est contrôlée par le référentiel fiscal du pays.</p>' +
-    (readOnly ? '<p class="muted">Accès en lecture seule.</p>' : '<div class="actions"><button id="vat-import-template" type="button" class="secondary">Télécharger le modèle CSV</button><label class="vat-file-label" for="vat-import-file">Choisir un fichier CSV</label><input id="vat-import-file" type="file" accept=".csv,text/csv"><button id="vat-print" type="button" class="secondary">Rapport PDF / impression</button><button id="vat-export" type="button" class="secondary">Exporter Excel-compatible CSV</button></div><div id="vat-import-preview"></div>') +
+    (readOnly ? '<p class="muted">Accès en lecture seule.</p>' : demoMode ? '<p class="muted">Quittez la démonstration pour importer vos propres données.</p>' : '<div class="actions"><button id="vat-import-template" type="button" class="secondary">Télécharger le modèle CSV</button><label class="vat-file-label" for="vat-import-file">Choisir un fichier CSV</label><input id="vat-import-file" type="file" accept=".csv,text/csv"><button id="vat-print" type="button" class="secondary">Rapport PDF / impression</button><button id="vat-export" type="button" class="secondary">Exporter Excel-compatible CSV</button></div><div id="vat-import-preview"></div>') +
     '</section>' +
     '<section class="card"><h2>Contrôles et avertissements</h2>' +
     (warnings.length ? '<ul class="warn">' + warnings.map(item => '<li>' + esc(item.message) + '</li>').join("") + '</ul>' : '<p class="ok-msg">Aucune anomalie signalée par le moteur sur cette période.</p>') +

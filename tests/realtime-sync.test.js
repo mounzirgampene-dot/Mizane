@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 const realtime = readFileSync(new URL("../js/realtime-sync.js", import.meta.url), "utf8");
 const migration = readFileSync(new URL("../supabase/migrations/20261220123000_company_realtime_sync.sql", import.meta.url), "utf8");
 const privateMigration = readFileSync(new URL("../supabase/migrations/20261220124500_company_realtime_private_broadcast.sql", import.meta.url), "utf8");
+const deleteMigration = readFileSync(new URL("../supabase/migrations/20261220130000_company_realtime_delete_broadcast.sql", import.meta.url), "utf8");
 const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
 const serviceWorker = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
 
@@ -23,6 +24,8 @@ assert.ok(migration.includes("alter publication supabase_realtime add table"), "
 assert.ok(privateMigration.includes("realtime.send("), "La migration doit utiliser Broadcast.");
 assert.ok(privateMigration.includes("jsonb_build_object('table', tg_table_name)"), "Le Broadcast ne doit contenir que le nom de table.");
 assert.ok(privateMigration.includes("membership.status::text = 'active'"), "La réception doit être réservée aux membres actifs.");
+assert.ok(deleteMigration.includes("target_company_id := old.company_id"), "Les suppressions doivent notifier l'entreprise d'origine.");
+assert.equal((deleteMigration.match(/after insert or update or delete on public\./g) || []).length, 3, "Les trois tables doivent notifier les suppressions.");
 assert.ok(serviceWorker.includes('"js/realtime-sync.js"'), "Le module Realtime doit être inclus dans le cache PWA.");
 
 console.log("Realtime cross-device sync: garde-fous vérifiés.");

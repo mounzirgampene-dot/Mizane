@@ -21,6 +21,7 @@ import { viewVat } from "./vat.js";
 import { initPayroll, viewPayroll, refreshPayrollFromCloud } from "./payroll.js";
 import { initWorkHistory, canAccessWorkHistory, viewActivityHistory, viewMyWork } from "./work-history.js";
 import { syncCloudIfReady, getCurrentCompanyRole } from "./cloud-sync.js";
+import { initRealtimeSync } from "./realtime-sync.js";
 import { getCompanyStorageStatus } from "./company-storage.js";
 import { initNotifications, getUnreadNotificationCount, notifySyncFailure, refreshUnreadCount, viewNotifications } from "./notifications.js";
 import { initBoussole, setBoussoleContext } from "./boussole.js";
@@ -308,6 +309,11 @@ async function start() {
   } catch (error) {
     await handleSyncError(error, "Synchronisation cloud automatique impossible : ");
   }
+  try {
+    await initRealtimeSync();
+  } catch (error) {
+    console.warn("Initialisation Realtime MIZANE impossible ; la synchronisation à la reprise reste active :", error?.message || error);
+  }
 }
 
 // Si le portail SaaS met à jour le stockage local dans un autre onglet,
@@ -329,6 +335,10 @@ window.addEventListener("mizane:billing-changed", () => {
   void syncCloudIfReady().catch(error => {
     void handleSyncError(error, "Synchronisation de la facturation impossible : ");
   });
+});
+
+window.addEventListener("mizane:realtime-payroll-refreshed", () => {
+  if (currentRoute === "payroll") render();
 });
 
 window.addEventListener("mizane:cloud-synced", (event) => {

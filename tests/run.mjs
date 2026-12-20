@@ -1581,20 +1581,24 @@ await testAsync("rôle lecteur : les données locales en attente ne sont jamais 
 });
 
 await testAsync("synchronisation multi-onglets : Web Locks sérialise par entreprise", async () => {
-  const previousNavigator = globalThis.navigator;
+  const previousNavigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
   const previousStorage = globalThis.localStorage;
   let captured = null;
-  globalThis.navigator = { locks: { request: async (name, options, callback) => {
-    captured = { name, mode: options.mode };
-    return callback();
-  } } };
+  Object.defineProperty(globalThis, "navigator", {
+    configurable: true,
+    writable: true,
+    value: { locks: { request: async (name, options, callback) => {
+      captured = { name, mode: options.mode };
+      return callback();
+    } } },
+  });
   globalThis.localStorage = { getItem: () => null };
   try {
     await assert.rejects(syncAccounting({}, "company-test", "admin"), /Aucune comptabilité locale/);
     assert.deepEqual(captured, { name: "mizane-accounting-sync:company-test", mode: "exclusive" });
   } finally {
-    if (previousNavigator === undefined) delete globalThis.navigator;
-    else globalThis.navigator = previousNavigator;
+    if (previousNavigator) Object.defineProperty(globalThis, "navigator", previousNavigator);
+    else delete globalThis.navigator;
     if (previousStorage === undefined) delete globalThis.localStorage;
     else globalThis.localStorage = previousStorage;
   }

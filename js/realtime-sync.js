@@ -88,17 +88,13 @@ export async function initRealtimeSync() {
   if (activeChannel && activeScope === scope) return { subscribed: true, reused: true };
   await stopRealtimeSync();
   clientRef = supabase;
-  const channel = supabase.channel("mizane-company-sync:" + companyId + ":" + userId);
-  for (const table of SYNC_TABLES) {
-    for (const event of ["INSERT", "UPDATE"]) {
-      channel.on("postgres_changes", {
-        event,
-        schema: "public",
-        table,
-        filter: "company_id=eq." + companyId,
-      }, () => scheduleRefresh(table));
-    }
-  }
+  const channel = supabase.channel("mizane-company-sync:" + companyId, {
+    config: { private: true },
+  });
+  channel.on("broadcast", { event: "company_changed" }, (message) => {
+    const table = message?.payload?.table;
+    if (SYNC_TABLES.includes(table)) scheduleRefresh(table);
+  });
   activeChannel = channel;
   activeScope = scope;
   channel.subscribe((status, error) => {
@@ -110,8 +106,8 @@ export async function initRealtimeSync() {
     authSubscription = supabase.auth.onAuthStateChange((event) => {
       if (["SIGNED_OUT", "SIGNED_IN", "TOKEN_REFRESHED", "USER_UPDATED"].includes(event)) {
         setTimeout(() => {
-        void initRealtimeSync().catch(error => console.warn("Réinitialisation Realtime impossible :", error?.message || error));
-      }, 0);
+          void initRealtimeSync().catch(error => console.warn("Réinitialisation Realtime impossible :", error?.message || error));
+        }, 0);
       }
     }).data.subscription;
   }

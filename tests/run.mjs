@@ -113,6 +113,8 @@ const stockCoreSource = readFileSync(new URL("../js/stock-core.js", import.meta.
 test("paie : actualisation cloud et synchronisation des écritures comptables liées", () => {
   assert.match(appSource, /refreshPayrollFromCloud/);
   assert.match(appSource, /await refreshPayrollIfVisible\(\)/);
+  assert.match(appSource, /void syncOnNavigation\(\)/);
+  assert.match(appSource, /await syncCloudIfReady\(\);\s*await refreshPayrollIfVisible\(\)/);
   assert.match(payrollUiSource, /export async function refreshPayrollFromCloud\(\)/);
   assert.match(payrollUiSource, /const payrollSaved = await persistPayroll/);
   assert.match(payrollUiSource, /mizane:billing-changed/);

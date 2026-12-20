@@ -90,12 +90,14 @@ export async function initRealtimeSync() {
   clientRef = supabase;
   const channel = supabase.channel("mizane-company-sync:" + companyId + ":" + userId);
   for (const table of SYNC_TABLES) {
-    channel.on("postgres_changes", {
-      event: "*",
-      schema: "public",
-      table,
-      filter: "company_id=eq." + companyId,
-    }, () => scheduleRefresh(table));
+    for (const event of ["INSERT", "UPDATE"]) {
+      channel.on("postgres_changes", {
+        event,
+        schema: "public",
+        table,
+        filter: "company_id=eq." + companyId,
+      }, () => scheduleRefresh(table));
+    }
   }
   activeChannel = channel;
   activeScope = scope;
@@ -107,7 +109,9 @@ export async function initRealtimeSync() {
   if (!authSubscription) {
     authSubscription = supabase.auth.onAuthStateChange((event) => {
       if (["SIGNED_OUT", "SIGNED_IN", "TOKEN_REFRESHED", "USER_UPDATED"].includes(event)) {
+        setTimeout(() => {
         void initRealtimeSync().catch(error => console.warn("Réinitialisation Realtime impossible :", error?.message || error));
+      }, 0);
       }
     }).data.subscription;
   }

@@ -10,6 +10,7 @@ on:
       - "js/realtime-sync.js"
       - "js/cloud-sync.js"
       - "js/app.js"
+      - "sw.js"
       - "tests/realtime-sync.test.js"
       - "supabase/migrations/**"
       - ".github/workflows/realtime-sync-tests.yml"

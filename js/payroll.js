@@ -16,6 +16,7 @@ let payrollLoadError = "";
 let persistedPayrollState = createPayrollState();
 const clonePayroll = value => JSON.parse(JSON.stringify(value));
 let activeTab = "dashboard";
+let payrollPersisting = false;
 
 const currentPeriod = () => new Date().toISOString().slice(0, 7);
 const fmt = (value, currency = store.settings.currency) => {
@@ -45,6 +46,8 @@ export async function initPayroll() {
 }
 
 async function persistPayroll(message = "Modifications de paie enregistrées.") {
+  if (payrollPersisting) return false;
+  payrollPersisting = true;
   try {
     const result = await savePayrollState(payrollState, payrollContext);
     if (result?.version != null && payrollContext) payrollContext.version = result.version;
@@ -59,7 +62,15 @@ async function persistPayroll(message = "Modifications de paie enregistrées.") 
     else { payrollState = clonePayroll(persistedPayrollState); store.payroll = payrollState; }
     renderPayroll();
     return false;
+  } finally {
+    payrollPersisting = false;
   }
+}
+
+export async function refreshPayrollFromCloud() {
+  if (payrollPersisting) return false;
+  await initPayroll();
+  return true;
 }
 
 function countryRule() {
@@ -349,7 +360,18 @@ async function handlePayrollClick(event) {
     if (!posted.ok) return toast("Écriture refusée : " + posted.errors.join(" "));
     run.accountingEntryId = posted.entry.id;
     if (!saveStore(store)) { run.accountingEntryId = null; store.entries.pop(); store.nextId = Math.max(1, Number(store.nextId || 1) - 1); return toast("Écriture annulée : sauvegarde comptable impossible."); }
-    await persistPayroll("Écriture comptable #" + posted.entry.id + " créée et liée à la paie.");
+    const payrollSaved = await persistPayroll("Écriture comptable #" + posted.entry.id + " créée et liée à la paie.");
+    if (!payrollSaved) {
+      store.entries = (store.entries || []).filter(entry => Number(entry.id) !== Number(posted.entry.id));
+      if (!saveStore(store)) {
+        toast("La liaison de paie a échoué et l’écriture comptable n’a pas pu être annulée localement. Une synchronisation comptable est lancée pour préserver l’écriture.", 7000);
+        window.dispatchEvent(new Event("mizane:billing-changed"));
+      }
+      return;
+    }
+    // La paie et son lien sont confirmés avant de pousser l’écriture comptable
+    // vers le cloud via le circuit de synchronisation comptable existant.
+    window.dispatchEvent(new Event("mizane:billing-changed"));
     return;
   }
   if (button.dataset.payrollSlip) {

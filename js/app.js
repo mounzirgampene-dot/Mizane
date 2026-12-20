@@ -18,7 +18,7 @@ import { viewCommercialMargins } from "./commercial-margins.js";
 import { viewCustomerFollowups } from "./customer-followups.js";
 import { viewTax } from "./tax.js";
 import { viewVat } from "./vat.js";
-import { initPayroll, viewPayroll } from "./payroll.js";
+import { initPayroll, viewPayroll, refreshPayrollFromCloud } from "./payroll.js";
 import { initWorkHistory, canAccessWorkHistory, viewActivityHistory, viewMyWork } from "./work-history.js";
 import { syncCloudIfReady, getCurrentCompanyRole } from "./cloud-sync.js";
 import { getCompanyStorageStatus } from "./company-storage.js";
@@ -143,6 +143,13 @@ function displayHistoryRoute(route) {
   render();
   updateBackButton();
   window.scrollTo(0, 0);
+  void refreshPayrollIfVisible();
+}
+
+async function refreshPayrollIfVisible() {
+  if (currentRoute !== "payroll" || isReader()) return;
+  const refreshed = await refreshPayrollFromCloud();
+  if (refreshed && currentRoute === "payroll") render();
 }
 
 function go(route) {
@@ -344,6 +351,7 @@ async function syncWhenActive() {
   if (currentRoute !== "settings") render();
   try {
     await syncCloudIfReady();
+    await refreshPayrollIfVisible();
   } catch (error) {
     await handleSyncError(error, "Synchronisation cloud automatique impossible : ");
   }

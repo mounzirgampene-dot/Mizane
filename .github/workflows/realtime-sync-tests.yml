@@ -1,0 +1,40 @@
+name: MIZANE — tests synchronisation Realtime
+
+on:
+  push:
+    branches:
+      - feat/realtime-cross-device-sync
+  pull_request:
+    branches: [main]
+    paths:
+      - "js/realtime-sync.js"
+      - "js/cloud-sync.js"
+      - "js/app.js"
+      - "sw.js"
+      - "tests/realtime-sync.test.js"
+      - "supabase/migrations/**"
+      - ".github/workflows/realtime-sync-tests.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: realtime-sync-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Installer les dépendances
+        run: npm install --no-audit --no-fund
+      - name: Vérifier le style
+        run: npm run lint
+      - name: Exécuter la suite fonctionnelle
+        run: npm test

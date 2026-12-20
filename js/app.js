@@ -143,7 +143,16 @@ function displayHistoryRoute(route) {
   render();
   updateBackButton();
   window.scrollTo(0, 0);
-  void refreshPayrollIfVisible();
+  void syncOnNavigation();
+}
+
+async function syncOnNavigation() {
+  try {
+    await syncCloudIfReady();
+    await refreshPayrollIfVisible();
+  } catch (error) {
+    await handleSyncError(error, "Synchronisation cloud après navigation impossible : ");
+  }
 }
 
 async function refreshPayrollIfVisible() {

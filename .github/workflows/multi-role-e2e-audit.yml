@@ -1,0 +1,52 @@
+name: MIZANE DEV multi-role E2E audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - test/multi-role-e2e-audit
+    paths:
+      - ".github/workflows/multi-role-e2e-audit.yml"
+      - "tests/e2e/multi-role-access.mjs"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mizane-dev-multi-role-e2e
+  cancel-in-progress: false
+
+jobs:
+  multi-role-access:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Vérifier la présence des secrets sans les afficher
+        env:
+          ADMIN_EMAIL: ${{ secrets.MIZANE_ADMIN_TEST_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.MIZANE_ADMIN_TEST_PASSWORD }}
+          ACCOUNTANT_EMAIL: ${{ secrets.MIZANE_ACCOUNTANT_TEST_EMAIL || secrets.MIZANE_TEST_EMAIL }}
+          ACCOUNTANT_PASSWORD: ${{ secrets.MIZANE_ACCOUNTANT_TEST_PASSWORD || secrets.MIZANE_TEST_PASSWORD }}
+          READER_EMAIL: ${{ secrets.MIZANE_READER_TEST_EMAIL }}
+          READER_PASSWORD: ${{ secrets.MIZANE_READER_TEST_PASSWORD }}
+        run: |
+          test -n "$ADMIN_EMAIL" && test -n "$ADMIN_PASSWORD" || (echo "Secrets Administrateur manquants" && exit 1)
+          test -n "$ACCOUNTANT_EMAIL" && test -n "$ACCOUNTANT_PASSWORD" || (echo "Secrets Comptable manquants" && exit 1)
+          test -n "$READER_EMAIL" && test -n "$READER_PASSWORD" || (echo "Secrets Lecteur manquants" && exit 1)
+      - name: Exécuter les tests multi-rôles sur DEV uniquement
+        env:
+          MIZANE_ADMIN_TEST_EMAIL: ${{ secrets.MIZANE_ADMIN_TEST_EMAIL }}
+          MIZANE_ADMIN_TEST_PASSWORD: ${{ secrets.MIZANE_ADMIN_TEST_PASSWORD }}
+          MIZANE_ACCOUNTANT_TEST_EMAIL: ${{ secrets.MIZANE_ACCOUNTANT_TEST_EMAIL }}
+          MIZANE_ACCOUNTANT_TEST_PASSWORD: ${{ secrets.MIZANE_ACCOUNTANT_TEST_PASSWORD }}
+          MIZANE_TEST_EMAIL: ${{ secrets.MIZANE_TEST_EMAIL }}
+          MIZANE_TEST_PASSWORD: ${{ secrets.MIZANE_TEST_PASSWORD }}
+          MIZANE_READER_TEST_EMAIL: ${{ secrets.MIZANE_READER_TEST_EMAIL }}
+          MIZANE_READER_TEST_PASSWORD: ${{ secrets.MIZANE_READER_TEST_PASSWORD }}
+        run: node tests/e2e/multi-role-access.mjs

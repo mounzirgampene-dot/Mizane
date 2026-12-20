@@ -10,7 +10,7 @@ let activeChannel = null;
 let activeScope = "";
 let clientRef = null;
 let authSubscription = null;
-let pendingTables = new Set();
+const pendingTables = new Set();
 let flushTimer = null;
 let flushPromise = null;
 

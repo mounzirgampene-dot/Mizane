@@ -62,6 +62,7 @@ const notificationsMigration = readFileSync(new URL("../supabase/migrations/2026
 const accountingAnomalyReportingMigration = readFileSync(new URL("../supabase/migrations/20261123210000_accounting_anomaly_reporting.sql", import.meta.url), "utf8");
 const notificationsSource = readFileSync(new URL("../js/notifications.js", import.meta.url), "utf8");
 const appSource = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+const payrollUiSource = readFileSync(new URL("../js/payroll.js", import.meta.url), "utf8");
 const settingsUiSource = readFileSync(new URL("../js/views/assistant.js", import.meta.url), "utf8");
 const coreSource = readFileSync(new URL("../js/views/core.js", import.meta.url), "utf8");
 const printSource = readFileSync(new URL("../js/print.js", import.meta.url), "utf8");
@@ -108,6 +109,15 @@ const billingSyncSource = readFileSync(new URL("../js/billing-sync.js", import.m
 const billingUiSource = readFileSync(new URL("../js/billing.js", import.meta.url), "utf8");
 const stockCloudSource = readFileSync(new URL("../js/cloud-sync.js", import.meta.url), "utf8");
 const stockCoreSource = readFileSync(new URL("../js/stock-core.js", import.meta.url), "utf8");
+
+test("paie : actualisation cloud et synchronisation des écritures comptables liées", () => {
+  assert.match(appSource, /refreshPayrollFromCloud/);
+  assert.match(appSource, /await refreshPayrollIfVisible\(\)/);
+  assert.match(payrollUiSource, /export async function refreshPayrollFromCloud\(\)/);
+  assert.match(payrollUiSource, /const payrollSaved = await persistPayroll/);
+  assert.match(payrollUiSource, /mizane:billing-changed/);
+  assert.match(payrollUiSource, /payrollPersisting/);
+});
 
 const invitationFunction = readFileSync(new URL("../supabase/functions/manage-company-members/index.ts", import.meta.url), "utf8");
 test("invitations : création atomique protégée par verrou et vérification admin", () => {

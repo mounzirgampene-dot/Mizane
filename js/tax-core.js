@@ -401,6 +401,24 @@ export function getTaxCountryProfile(countryCode) {
   };
 }
 
+export function listTaxCountryProfiles() {
+  return Object.values(profiles).map(profile => {
+    const vatRules = (profile.rules || []).filter(rule => rule.taxType === "VAT" || rule.taxType === "GST");
+    return {
+      countryCode: profile.countryCode,
+      countryName: profile.countryName,
+      currency: profile.currency,
+      status: profile.status,
+      authority: profile.authority || "",
+      rulesVersion: profile.rulesVersion || "",
+      rulesEffectiveFrom: profile.rulesEffectiveFrom || "",
+      vatEnabled: (profile.calculationModules || []).some(module => module === "VAT" || module === "GST"),
+      vatRulesCount: vatRules.length,
+      legalSourcesCount: (profile.legalSources || []).length,
+    };
+  }).sort((a, b) => a.countryName.localeCompare(b.countryName, "fr"));
+}
+
 export function getActiveTaxRules(countryCode, taxType, date) {
   if (!isValidTaxDate(date)) return [];
   const profile = getTaxCountryProfile(countryCode);
@@ -428,6 +446,29 @@ export function resolveTaxRule({ countryCode, taxType = "VAT", taxCode, date } =
   return getActiveTaxRules(countryCode, taxType, date).find(rule => rule.code === taxCode) || null;
 }
 
+export function getTaxRuleSnapshot({ countryCode, taxType = "VAT", taxCode, date } = {}) {
+  const profile = getTaxCountryProfile(countryCode);
+  const rule = resolveTaxRule({ countryCode, taxType, taxCode, date });
+  if (!rule) return null;
+  return Object.freeze({
+    engineVersion: TAX_ENGINE_VERSION,
+    rulesVersion: profile.rulesVersion,
+    countryCode: profile.countryCode,
+    countryName: profile.countryName,
+    authority: profile.authority,
+    profileStatus: profile.status,
+    taxType: rule.taxType,
+    taxCode: rule.code,
+    rate: rule.rate,
+    treatment: rule.treatment,
+    eligibilityRequired: Boolean(rule.eligibilityRequired),
+    validFrom: rule.validFrom,
+    validTo: rule.validTo,
+    legalReference: rule.legalReference || "",
+    effectiveDate: date,
+  });
+}
+
 export function calculateTaxLine({ baseAmount, taxCode, countryCode, taxType = "VAT", date, eligibilityConfirmed = false } = {}) {
   const base = Number(baseAmount);
   if (!Number.isFinite(base) || base < 0) return { ok: false, errors: ["Base imposable invalide."] };
@@ -436,7 +477,8 @@ export function calculateTaxLine({ baseAmount, taxCode, countryCode, taxType = "
   if (rule.eligibilityRequired && eligibilityConfirmed !== true) return { ok: false, errors: ["Ce taux réduit exige la confirmation documentée de l'éligibilité de l'opération."] };
   const taxAmount = round2(base * rule.rate / 100);
   const profile=getTaxCountryProfile(countryCode);
-  return { ok: true, errors: [], countryCode: rule.countryCode, taxCode: rule.code, taxType: rule.taxType, rate: rule.rate, treatment: rule.treatment, eligibilityRequired: Boolean(rule.eligibilityRequired), baseAmount: round2(base), taxAmount, totalAmount: round2(base + taxAmount), ruleVersion: profile.rulesVersion, reviewRequired:profile.status==="review_required", warnings:profile.status==="review_required"?["Référentiel en revue juridique : confirmer les textes en vigueur et l’éligibilité avant toute déclaration."]:[] };
+  const ruleSnapshot = getTaxRuleSnapshot({ countryCode, taxType, taxCode, date });
+  return { ok: true, errors: [], countryCode: rule.countryCode, taxCode: rule.code, taxType: rule.taxType, rate: rule.rate, treatment: rule.treatment, eligibilityRequired: Boolean(rule.eligibilityRequired), baseAmount: round2(base), taxAmount, totalAmount: round2(base + taxAmount), ruleVersion: profile.rulesVersion, ruleSnapshot, reviewRequired:profile.status==="review_required", warnings:profile.status==="review_required"?["Référentiel en revue juridique : confirmer les textes en vigueur et l’éligibilité avant toute déclaration."]:[] };
 }
 
 export function buildVatReport({ countryCode, startDate, endDate, salesDocuments = [], purchaseDocuments = [] } = {}) {

@@ -188,6 +188,19 @@ export async function suggestEntry(store, text, imageDataUrl = null) {
   throw new Error("Réponse IA inexploitable : " + content.slice(0, 300));
 }
 
+export async function chatWithContext(store, systemMessage, history, userMessage) {
+  const system = String(systemMessage || "").trim();
+  if (!system) throw new Error("Contexte de l'assistant absent.");
+  const prior = (Array.isArray(history) ? history : []).filter(item =>
+    ["user", "assistant"].includes(item?.role) && typeof item?.content === "string"
+  ).slice(-12).map(item => ({ role: item.role, content: item.content }));
+  return aiChat(store, [
+    { role: "system", content: system },
+    ...prior,
+    { role: "user", content: String(userMessage || "") },
+  ], { temperature: 0.25 });
+}
+
 export async function chat(store, history, userMessage) {
   const messages = [
     { role: "system", content: systemPrompt(store) },

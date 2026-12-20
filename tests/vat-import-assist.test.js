@@ -1,0 +1,11 @@
+import {strict as assert} from "node:assert";
+import {suggestVatColumnMapping,applyVatColumnMapping,fingerprintVatImportRow,suggestVatSettlementMatches} from "../js/vat-workspace-core.js";
+const headers=["Sens","Date facture","N° facture","Devise","Montant HT","Code TVA","TVA déductible"];
+const mapping=suggestVatColumnMapping(headers);
+assert.equal(mapping.direction,"Sens");assert.equal(mapping.date,"Date facture");assert.equal(mapping.reference,"N° facture");assert.equal(mapping.baseAmount,"Montant HT");assert.equal(mapping.taxCode,"Code TVA");
+const mapped=applyVatColumnMapping([{Sens:"vente","Date facture":"2026-12-01","N° facture":"F-1",Devise:"MAD","Montant HT":"100", "Code TVA":"MA_VAT_STANDARD"}],mapping);
+assert.equal(mapped[0].direction,"vente");assert.equal(mapped[0].baseAmount,"100");assert.equal(fingerprintVatImportRow(mapped[0]),fingerprintVatImportRow(mapped[0]));
+const matches=suggestVatSettlementMatches([{id:"s1",date:"2026-12-01",amount:100,currency:"MAD",status:"recorded"}],[{date:"2026-12-01",amount:100,currency:"MAD"}]);
+assert.equal(matches.length,1);assert.equal(matches[0].settlement.id,"s1");
+const ambiguous=suggestVatSettlementMatches([{id:"s1",date:"2026-12-01",amount:100,currency:"MAD"},{id:"s2",date:"2026-12-01",amount:100,currency:"MAD"}],[{date:"2026-12-01",amount:100,currency:"MAD"}]);
+assert.equal(ambiguous[0].confidence,"ambiguous");console.log("MIZANE TVA — mapping avancé et rapprochement assisté : OK");

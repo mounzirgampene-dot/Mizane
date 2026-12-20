@@ -1,5 +1,5 @@
 // MIZANE — Service worker : cache hors-ligne.
-const CACHE = "mizane-v190";
+const CACHE = "mizane-v201";
 const ASSETS = [
   "./",
   "index.html",
@@ -44,6 +44,13 @@ const ASSETS = [
   "js/customer-followups-core.js",
   "js/customer-followups.js",
   "js/tax-core.js",
+  "js/vat-workspace-core.js",
+  "js/vat-operations-core.js",
+  "js/vat.js",
+  "js/vat-cloud.js",
+  "js/vat-file-import.js",
+  "js/vat-declarations-core.js",
+  "js/vat-intelligence-core.js",
   "js/tax-compliance-core.js",
   "js/tax-documents-core.js",
   "js/tax-documents-store.js",
